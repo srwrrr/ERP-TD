@@ -1,0 +1,57 @@
+services:
+  app:
+    build: ./docker/php
+    container_name: erp-app
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  queue:
+    build: ./docker/php
+    container_name: erp-queue
+    working_dir: /var/www/html
+    command: php artisan queue:work --tries=3 --sleep=3
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  vite:
+    # Opt-in: `docker compose --profile dev up vite` for hot reload. Normally use `npm run build` (see README).
+    profiles: [dev]
+    image: node:22-bookworm
+    container_name: erp-vite
+    working_dir: /var/www/html
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - .:/var/www/html
+      - node_modules:/var/www/html/node_modules
+    ports:
+      - "5173:5173"
+
+  db:
+    image: postgres:17
+    container_name: erp-db
+    environment:
+      POSTGRES_DB: erp
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: erp_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp -d erp"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  node_modules:
