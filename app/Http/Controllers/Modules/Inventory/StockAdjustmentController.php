@@ -21,12 +21,12 @@ class StockAdjustmentController extends Controller
 
     public function index(Request $request): Response
     {
-        $ids = $request->user()->accessibleWarehouseIds();
+        $user = $request->user();
 
         $adjustments = StockAdjustment::query()
             ->with(['warehouse:id,name', 'creator:id,name'])->withCount('items')
             ->withSum('items as net_change', 'quantity_change')
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids))
+            ->tap(fn ($q) => $user->scopeQuery($q, 'inventory.stock-adjustments.view'))
             ->when($request->input('warehouse_id'), fn ($q, $w) => $q->where('warehouse_id', $w))
             ->when($request->input('reason'), fn ($q, $r) => $q->where('reason', $r))
             ->latest('id')->paginate(15)->withQueryString();
@@ -76,7 +76,7 @@ class StockAdjustmentController extends Controller
 
             foreach ($data['items'] as $line) {
                 $adjustment->items()->create($line);
-                $stock->change((int) $data['warehouse_id'], (int) $line['item_id'], $line['item_variant_id'] ?? null, (int) $line['quantity_change']);
+                $stock->change((int) $data['warehouse_id'], (int) $line['item_id'], $line['item_variant_id'] ?? null, (int) $line['quantity_change'], 'adjustment', $adjustment);
             }
 
             return $adjustment;

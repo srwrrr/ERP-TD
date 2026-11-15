@@ -171,10 +171,6 @@ class InventoryTest extends BaselineTestCase
         $this->assertSame($manager->id, $m->fresh()->approved_by);
     }
 
-    /** BASELINE WEAKNESS W-ledger: quantities are overwritten in place, no movement history exists. */
-    public function test_baseline_stock_is_a_mutable_row_without_a_ledger(): void
-    {
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('stock_ledger'));
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('stock_ledger_entries'));
-    }
+    // W-ledger (stock was a mutable row with no history) is fixed by improvement I-2;
+    // see tests/Feature/Improvements/StockLedgerTest.php.
 }

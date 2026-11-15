@@ -90,7 +90,7 @@ class InvoiceService
 
             foreach ($lines as $line) {
                 $invoice->items()->create($line);
-                $this->stock->change((int) $data['warehouse_id'], $line['item_id'], $line['item_variant_id'], -$line['quantity']);
+                $this->stock->change((int) $data['warehouse_id'], $line['item_id'], $line['item_variant_id'], -$line['quantity'], 'sale', $invoice);
             }
             foreach ($payments as $p) {
                 $invoice->payments()->create([...$p, 'received_by' => $user->id]);
@@ -116,7 +116,7 @@ class InvoiceService
 
         DB::transaction(function () use ($invoice) {
             foreach ($invoice->items as $line) {
-                $this->stock->change($invoice->warehouse_id, $line->item_id, $line->item_variant_id, $line->quantity);
+                $this->stock->change($invoice->warehouse_id, $line->item_id, $line->item_variant_id, $line->quantity, 'sale_cancel', $invoice);
             }
             if ($invoice->due_amount > 0) {
                 Customer::whereKey($invoice->customer_id)->decrement('current_balance', $invoice->due_amount);

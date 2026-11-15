@@ -17,6 +17,8 @@ interface Row {
     status: string;
     reason: string;
     refund_amount: string;
+    tier: 'standard' | 'high' | null;
+    blocked: string | null;
     invoice: string;
     invoice_id: number;
     customer: string;
@@ -69,11 +71,15 @@ function act(r: Row, action: 'approve' | 'reject') {
                         <td>{{ r.customer }}</td>
                         <td class="capitalize">{{ r.reason.replace(/_/g, ' ') }}</td>
                         <td class="text-right tabular-nums">{{ formatBDT(r.refund_amount) }}</td>
-                        <td><StatusBadge :value="r.status" /></td>
+                        <td>
+                            <StatusBadge :value="r.status" />
+                            <div v-if="r.status === 'pending' && r.tier === 'high'" class="mt-1 text-xs text-amber-700 dark:text-amber-400">Needs senior approval</div>
+                            <div v-if="r.status === 'pending' && r.blocked" class="mt-1 max-w-48 text-xs text-muted-foreground">{{ r.blocked }}</div>
+                        </td>
                         <td class="whitespace-nowrap text-muted-foreground">{{ r.requested_by }} · {{ formatDateTime(r.at) }}</td>
                         <td class="text-right">
                             <div v-if="r.status === 'pending'" class="flex justify-end gap-1">
-                                <Button v-if="can.approve" size="sm" @click="act(r, 'approve')">Approve</Button>
+                                <Button v-if="can.approve" size="sm" :disabled="!!r.blocked" :title="r.blocked ?? ''" @click="act(r, 'approve')">Approve</Button>
                                 <Button v-if="can.reject" size="sm" variant="outline" @click="act(r, 'reject')">Reject</Button>
                             </div>
                         </td>

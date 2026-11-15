@@ -3,20 +3,26 @@
 namespace App\Services;
 
 use App\Models\Stock;
+use App\Models\StockLedger;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * BASELINE stock handling: quantities live in a mutable `stocks` row and are changed in place.
- * There is no movement ledger, so history is only reconstructable from the documents
- * (adjustments / transfers). The improved version replaces this with an append-only ledger.
+ * IMPROVEMENT I-2: every change is written to the append-only `stock_ledger` in the same transaction as the
+ * `stocks` update. `stocks.quantity` stays as a fast read model; StockLedger::discrepancies() proves it.
  */
 class StockService
 {
-    /** Add (+) or remove (−) quantity. Refuses to go below zero. */
-    public function change(int $warehouseId, int $itemId, ?int $variantId, int $delta): Stock
+    /**
+     * Add (+) or remove (−) quantity and record why. Refuses to go below zero.
+     *
+     * @param  string  $type  opening | purchase_receipt | sale | sale_cancel | sale_return | adjustment | transfer_out | transfer_in | transfer_cancel
+     * @param  Model|null  $reference  the document that caused the change (invoice, receipt, adjustment, transfer...)
+     */
+    public function change(int $warehouseId, int $itemId, ?int $variantId, int $delta, string $type, ?Model $reference = null): Stock
     {
-        return DB::transaction(function () use ($warehouseId, $itemId, $variantId, $delta) {
+        return DB::transaction(function () use ($warehouseId, $itemId, $variantId, $delta, $type, $reference) {
             $stock = Stock::query()
                 ->where(['warehouse_id' => $warehouseId, 'item_id' => $itemId, 'item_variant_id' => $variantId])
                 ->lockForUpdate()
@@ -33,6 +39,13 @@ class StockService
             }
 
             $stock->update(['quantity' => $new]);
+
+            StockLedger::create([
+                'warehouse_id' => $warehouseId, 'item_id' => $itemId, 'item_variant_id' => $variantId,
+                'delta' => $delta, 'balance_after' => $new, 'type' => $type,
+                'reference_type' => $reference ? class_basename($reference) : null, 'reference_id' => $reference?->getKey(),
+                'user_id' => auth()->id(),
+            ]);
 
             return $stock;
         });

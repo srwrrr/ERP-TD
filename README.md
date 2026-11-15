@@ -28,6 +28,7 @@ Open http://localhost:8000 and sign in with a demo account (password for all: `p
 | manager.fs@demo.test / manager.ut@demo.test | Manager | Flagship / Uttara |
 | warehouse.fs@demo.test / warehouse.ut@demo.test | Warehouse Staff | Flagship / Uttara |
 | staff.fs@demo.test | Staff (view only) | Flagship |
+| supervisor.fs@demo.test | Sales Supervisor (approves returns up to ৳20,000) | Flagship |
 | cashier.fs@demo.test / cashier.ut@demo.test | Cashier (POS only) | Flagship / Uttara |
 | purchasing@demo.test | Purchasing | Head Office |
 
@@ -47,7 +48,7 @@ docker compose run --rm vite npx vue-tsc --noEmit   # TypeScript check
 |---|---|
 | ACL | Role management (module × screen × action matrix), user management, audit log |
 | Item | Categories, brands, items with variants |
-| Inventory | Stock summary, warehouses, stock adjustments, transfers (request → approve → ship → receive), serial numbers |
+| Inventory | Stock summary, warehouses, stock adjustments, transfers (request → approve → ship → receive), serial numbers, stock ledger |
 | Customer | Customers (credit limit, balance, +880 phone matching, purchase history), customer types |
 | Sale | Invoices (take stock out, partial payments, credit limit, cancel), returns & refunds (request → approve restocks) |
 | Purchase | Suppliers, requisitions, purchase orders (draft → approved → received), goods receipts (add stock, partial allowed) |
@@ -62,10 +63,10 @@ Each is pinned by a test named `test_baseline_*` in `tests/Feature/Baseline/`; f
 
 | ID | Weakness | Improvement |
 |---|---|---|
-| W1 | Permissions have a `data_scope` that is always `all`; only a per-user branch list restricts data | Real own / department / branch / all scopes |
+| ~~W1~~ | ~~Permissions have a `data_scope` that is always `all`~~ | **Fixed (I-1)**: own / branch / all scope per role grant, see [docs/improvements/I-1-data-scopes.md](docs/improvements/I-1-data-scopes.md) |
 | W5 | No two-factor login | TOTP, mandatory for privileged roles |
-| W6 | A requester can approve their own transfer; no approval engine | One approval engine with separation of duties |
-| W-ledger | Stock is a mutable quantity row; no movement history | Append-only stock ledger |
+| W6 | A requester can approve their own transfer; no approval engine | **Partly fixed (I-3)**: engine built and applied to sale returns; transfers and purchase orders not yet wired, see [docs/improvements/I-3-approvals.md](docs/improvements/I-3-approvals.md) |
+| ~~W-ledger~~ | ~~Stock is a mutable quantity row; no movement history~~ | **Fixed (I-2)**: append-only ledger + `php artisan stock:verify`, see [docs/improvements/I-2-stock-ledger.md](docs/improvements/I-2-stock-ledger.md) |
 | W2 | Over-privilege is not detected | Least-privilege report and templates |
-| W6b | Returns and purchase orders can be approved by the person who raised them | Same approval engine, no self-approval |
+| W6b | Returns and purchase orders can be approved by the person who raised them | **Returns fixed (I-3)**; purchase orders still open |
 | W7 | Invoices and receipts change stock directly, no serial numbers captured at sale or receipt | Ledger postings and serial capture |

@@ -23,6 +23,7 @@ class ModuleRegistry
                     ['name' => 'Role Management', 'slug' => 'role-management'],
                     ['name' => 'User Management', 'slug' => 'user-management', 'extras' => ['reset-password']],
                     ['name' => 'Audit Logs', 'slug' => 'audit-logs', 'extras' => ['export']],
+                    ['name' => 'Approval Policies', 'slug' => 'approval-policies', 'actions' => ['view', 'update']],
                 ],
             ],
             [
@@ -41,6 +42,8 @@ class ModuleRegistry
                     ['name' => 'Stock Adjustments', 'slug' => 'stock-adjustments'],
                     ['name' => 'Stock Operations', 'slug' => 'stock-operations', 'extras' => ['approve', 'ship', 'receive', 'cancel']],
                     ['name' => 'Serial Numbers', 'slug' => 'serial-numbers', 'extras' => ['export']],
+                    // Append-only: the only action that makes sense is viewing (and the integrity check).
+                    ['name' => 'Stock Ledger', 'slug' => 'stock-ledger', 'actions' => ['view']],
                 ],
             ],
             [
@@ -54,7 +57,7 @@ class ModuleRegistry
                 'name' => 'Sale', 'slug' => 'sale', 'icon' => 'receipt',
                 'screens' => [
                     ['name' => 'Direct Invoice', 'slug' => 'direct-invoices', 'extras' => ['cancel', 'export']],
-                    ['name' => 'Returns & Refunds', 'slug' => 'returns', 'extras' => ['approve', 'reject']],
+                    ['name' => 'Returns & Refunds', 'slug' => 'returns', 'extras' => ['approve', 'approve-high', 'reject']],
                 ],
             ],
             [
@@ -77,6 +80,12 @@ class ModuleRegistry
                 ],
             ],
         ];
+    }
+
+    /** Actions a screen offers: CRUD + extras, unless it lists its own `actions`. */
+    public static function actions(array $screen): array
+    {
+        return $screen['actions'] ?? [...self::CRUD, ...($screen['extras'] ?? [])];
     }
 
     /** Human label for a permission action. */

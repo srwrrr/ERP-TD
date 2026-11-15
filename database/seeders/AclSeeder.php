@@ -19,6 +19,7 @@ class AclSeeder extends Seeder
         $this->seedModulesAndPermissions();
         $this->seedBranches();
         $this->seedRoles();
+        $this->seedApprovalPolicies();
         $this->seedUsers();
     }
 
@@ -35,13 +36,13 @@ class AclSeeder extends Seeder
                     'name' => $s['name'], 'url' => "/modules/{$m['slug']}/{$s['slug']}", 'sort_order' => $si,
                 ]);
 
-                foreach ([...ModuleRegistry::CRUD, ...($s['extras'] ?? [])] as $action) {
+                foreach (ModuleRegistry::actions($s) as $action) {
                     Permission::updateOrCreate(
                         ['slug' => ModuleRegistry::slug($m['slug'], $s['slug'], $action)],
                         [
                             'module_id' => $module->id, 'sub_module_id' => $sub->id,
                             'name' => ModuleRegistry::actionLabel($action).' '.$s['name'],
-                            'action' => $action, 'data_scope' => 'all',
+                            'action' => $action,
                         ],
                     );
                 }
@@ -73,6 +74,9 @@ class AclSeeder extends Seeder
             ['Cashier', 'cashier', 'Rings up sales at a POS counter', false, false,
                 fn () => $pick(fn ($s) => str_starts_with($s, 'pos.terminal.') || str_starts_with($s, 'pos.sessions.')
                     || in_array($s, ['customer.customers.view', 'customer.customers.create', 'sale.direct-invoices.view', 'item.items.view', 'inventory.stock-summary.view'], true))],
+            ['Sales Supervisor', 'sales-supervisor', 'Handles sales and returns, but only approves returns up to the policy limit', false, false,
+                fn () => $pick(fn ($s) => (preg_match('/^(sale|customer)\./', $s) === 1 && $s !== 'sale.returns.approve-high')
+                    || in_array($s, ['item.items.view', 'inventory.stock-summary.view'], true))],
             ['Purchasing', 'purchasing', 'Raises requisitions and purchase orders, receives goods', false, false,
                 fn () => $pick(fn ($s) => str_starts_with($s, 'purchase.') || in_array($s, ['item.items.view', 'inventory.stock-summary.view', 'inventory.warehouses.view'], true))],
             ['Warehouse Staff', 'warehouse-staff', 'Receives stock and processes transfers', false, false,
@@ -85,8 +89,29 @@ class AclSeeder extends Seeder
             $role = Role::updateOrCreate(['slug' => $slug], [
                 'name' => $name, 'description' => $desc, 'is_system' => $system, 'is_default' => $default,
             ]);
-            $role->permissions()->sync($perms());
+            // Data scope per grant: administrators see everything, cashiers only the invoices they rang up,
+            // everyone else the records of their own branches.
+            $grants = [];
+            foreach ($perms() as $id) {
+                $slugOf = $all->search($id);
+                $scope = match (true) {
+                    $slug === 'admin' => 'all',
+                    $slug === 'cashier' && $slugOf === 'sale.direct-invoices.view' => 'own',
+                    default => 'branch',
+                };
+                $grants[$id] = ['data_scope' => $scope];
+            }
+            $role->permissions()->sync($grants);
         }
+    }
+
+    /** Who may approve what, and above which amount the senior tier is needed. */
+    private function seedApprovalPolicies(): void
+    {
+        \App\Models\ApprovalPolicy::updateOrCreate(['action' => 'sale.return'], [
+            'label' => 'Sale returns & refunds', 'threshold' => 20000,
+            'standard_permission' => 'sale.returns.approve', 'high_permission' => 'sale.returns.approve-high',
+        ]);
     }
 
     private function seedUsers(): void
@@ -102,6 +127,7 @@ class AclSeeder extends Seeder
             ['Flagship Warehouse', 'warehouse.fs@demo.test', 'warehouse-staff', false, ['FS']],
             ['Uttara Warehouse', 'warehouse.ut@demo.test', 'warehouse-staff', false, ['UT']],
             ['Flagship Staff', 'staff.fs@demo.test', 'staff', false, ['FS']],
+            ['Flagship Supervisor', 'supervisor.fs@demo.test', 'sales-supervisor', false, ['FS']],
             ['Flagship Cashier', 'cashier.fs@demo.test', 'cashier', false, ['FS']],
             ['Uttara Cashier', 'cashier.ut@demo.test', 'cashier', false, ['UT']],
             ['Purchasing Officer', 'purchasing@demo.test', 'purchasing', false, ['HO']],

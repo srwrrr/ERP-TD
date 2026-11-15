@@ -20,7 +20,7 @@ class Role extends Model
 
     public function permissions(): BelongsToMany
     {
-        return $this->belongsToMany(Permission::class, 'role_permissions');
+        return $this->belongsToMany(Permission::class, 'role_permissions')->withPivot('data_scope');
     }
 
     public function users(): HasMany

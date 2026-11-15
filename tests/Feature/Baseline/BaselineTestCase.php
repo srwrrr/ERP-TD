@@ -50,7 +50,7 @@ abstract class BaselineTestCase extends TestCase
 
     protected function stock(Warehouse $w, Item $i, int $qty): Stock
     {
-        return Stock::create(['warehouse_id' => $w->id, 'item_id' => $i->id, 'quantity' => $qty]);
+        return app(\App\Services\StockService::class)->change($w->id, $i->id, null, $qty, 'opening');
     }
 
     protected function onHand(Warehouse $w, Item $i): int

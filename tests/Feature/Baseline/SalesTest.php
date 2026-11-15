@@ -138,7 +138,7 @@ class SalesTest extends BaselineTestCase
         $return = SaleReturn::firstOrFail();
         $this->assertSame(7, $this->onHand($w, $item), 'stock does not move until the return is approved');
 
-        $this->actingAs($user)->post("/modules/sale/returns/{$return->id}/approve")->assertRedirect();
+        $this->actingAs($this->userWithRole('manager', ['FS']))->post("/modules/sale/returns/{$return->id}/approve")->assertRedirect();
         $this->assertSame(9, $this->onHand($w, $item));
         $this->assertSame(2, $line->fresh()->returned_quantity);
         $this->assertEquals(2000, $return->fresh()->refund_amount);
@@ -155,7 +155,7 @@ class SalesTest extends BaselineTestCase
         $line = Invoice::firstOrFail()->items->first();
 
         $this->actingAs($user)->post('/modules/sale/returns', ['invoice_id' => $line->invoice_id, 'reason' => 'wrong_item', 'items' => [['invoice_item_id' => $line->id, 'quantity' => 1]]]);
-        $this->actingAs($user)->post('/modules/sale/returns/'.SaleReturn::firstOrFail()->id.'/approve');
+        $this->actingAs($this->userWithRole('manager', ['FS']))->post('/modules/sale/returns/'.SaleReturn::firstOrFail()->id.'/approve');
 
         $this->assertEquals(2000, $buyer->fresh()->current_balance);
         $this->assertEquals(2000, Invoice::first()->due_amount);
@@ -196,21 +196,5 @@ class SalesTest extends BaselineTestCase
         $this->assertNotSoftDeleted($buyer);
     }
 
-    /** BASELINE WEAKNESS W6: the person who requested a return can also approve it. */
-    public function test_baseline_requester_can_approve_their_own_return(): void
-    {
-        $user = $this->userWithRole('manager', ['FS']);
-        $w = $this->warehouseIn('FS', 'W1');
-        $item = $this->item();
-        $this->stock($w, $item, 5);
-        $this->actingAs($user)->post('/modules/sale/direct-invoices', $this->payload($w, $this->customer(), $item, 1, 1000));
-        $line = Invoice::firstOrFail()->items->first();
-        $this->actingAs($user)->post('/modules/sale/returns', ['invoice_id' => $line->invoice_id, 'reason' => 'other', 'items' => [['invoice_item_id' => $line->id, 'quantity' => 1]]]);
-        $return = SaleReturn::firstOrFail();
-
-        $this->actingAs($user)->post("/modules/sale/returns/{$return->id}/approve");
-
-        $this->assertSame('approved', $return->fresh()->status);
-        $this->assertSame($return->requested_by, $return->fresh()->approved_by);
-    }
+    // W6b for returns (requester could approve their own return) is fixed by I-3; see Improvements/ApprovalTest.php.
 }

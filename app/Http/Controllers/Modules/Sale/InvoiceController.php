@@ -20,10 +20,10 @@ class InvoiceController extends Controller
 
     public function index(Request $request): Response
     {
-        $ids = $request->user()->accessibleWarehouseIds();
+        $user = $request->user();
 
         $invoices = Invoice::query()->with(['customer:id,name', 'warehouse:id,name'])
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids))
+            ->tap(fn ($q) => $user->scopeQuery($q, 'sale.direct-invoices.view'))
             ->when($request->string('search')->toString(), fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('invoice_number', 'ilike', "%{$s}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', "%{$s}%"))))
             ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
@@ -33,7 +33,7 @@ class InvoiceController extends Controller
             ->when($request->input('to'), fn ($q, $d) => $q->whereDate('sale_date', '<=', $d))
             ->latest('id')->paginate(15)->withQueryString();
 
-        $totals = Invoice::query()->where('status', 'approved')->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids));
+        $totals = Invoice::query()->where('status', 'approved')->tap(fn ($q) => $user->scopeQuery($q, 'sale.direct-invoices.view'));
 
         return Inertia::render('sale/invoices/Index', [
             'invoices' => $invoices->through(fn (Invoice $i) => [
@@ -95,7 +95,7 @@ class InvoiceController extends Controller
 
     public function show(Request $request, Invoice $invoice): Response
     {
-        $this->authorizeWarehouse($request, $invoice);
+        $this->authorizeRecord($request, $invoice, 'sale.direct-invoices.view');
         $invoice->load(['customer', 'warehouse:id,name', 'creator:id,name', 'items.item:id,name,sku', 'items.variant:id,name', 'payments', 'returns:id,invoice_id,return_number,status,refund_amount']);
 
         return Inertia::render('sale/invoices/Show', [
@@ -119,16 +119,16 @@ class InvoiceController extends Controller
 
     public function cancel(Request $request, Invoice $invoice, InvoiceService $service): RedirectResponse
     {
-        $this->authorizeWarehouse($request, $invoice);
+        $this->authorizeRecord($request, $invoice, 'sale.direct-invoices.cancel');
         $service->cancel($invoice);
         AuditLog::record('invoice.cancelled', $invoice, "Invoice {$invoice->invoice_number} cancelled");
 
         return back()->with('success', 'Invoice cancelled and stock restored.');
     }
 
-    private function authorizeWarehouse(Request $request, Invoice $invoice): void
+    /** A record outside the user's data scope looks like it does not exist (404). */
+    private function authorizeRecord(Request $request, Invoice $invoice, string $slug): void
     {
-        $ids = $request->user()->accessibleWarehouseIds();
-        abort_if($ids !== null && ! in_array($invoice->warehouse_id, $ids, true), 404);
+        abort_unless($request->user()->canAccessRecord($slug, $invoice->warehouse_id, $invoice->created_by), 404);
     }
 }

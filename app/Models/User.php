@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -60,6 +62,46 @@ class User extends Authenticatable
     public function hasPermission(string $slug): bool
     {
         return $this->has_full_access || in_array($slug, $this->permissionSlugs(), true);
+    }
+
+    public const SCOPES = ['own', 'branch', 'all'];
+
+    /**
+     * IMPROVEMENT I-1: how far this user's grant of a permission reaches: own | branch | all.
+     * Full-access users are always 'all'; an ungranted or unknown slug falls back to the narrowest-but-useful 'branch'.
+     */
+    public function dataScope(string $slug): string
+    {
+        if ($this->has_full_access) {
+            return 'all';
+        }
+
+        $map = once(fn () => $this->role_id
+            ? DB::table('role_permissions')->join('permissions', 'permissions.id', '=', 'role_permissions.permission_id')
+                ->where('role_permissions.role_id', $this->role_id)->pluck('role_permissions.data_scope', 'permissions.slug')->all()
+            : []);
+
+        return $map[$slug] ?? 'branch';
+    }
+
+    /** Restrict a query to the records this user may see under the scope of $slug. */
+    public function scopeQuery(Builder $query, string $slug, string $warehouseColumn = 'warehouse_id', string $ownerColumn = 'created_by'): Builder
+    {
+        return match ($this->dataScope($slug)) {
+            'all' => $query,
+            'own' => $query->where($ownerColumn, $this->id),
+            default => $query->whereIn($warehouseColumn, $this->accessibleWarehouseIds() ?? []),
+        };
+    }
+
+    /** Same rule as scopeQuery(), for a single record. */
+    public function canAccessRecord(string $slug, ?int $warehouseId, ?int $ownerId): bool
+    {
+        return match ($this->dataScope($slug)) {
+            'all' => true,
+            'own' => $ownerId !== null && $ownerId === $this->id,
+            default => $this->accessibleWarehouseIds() === null || in_array($warehouseId, $this->accessibleWarehouseIds(), true),
+        };
     }
 
     /**

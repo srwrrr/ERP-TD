@@ -51,7 +51,7 @@ class ReceivingService
                     'item_variant_id' => $poItem->item_variant_id, 'quantity' => $qty, 'unit_cost' => $poItem->unit_cost,
                 ]);
                 $poItem->increment('received_quantity', $qty);
-                $this->stock->change($order->warehouse_id, $poItem->item_id, $poItem->item_variant_id, $qty);
+                $this->stock->change($order->warehouse_id, $poItem->item_id, $poItem->item_variant_id, $qty, 'purchase_receipt', $receipt);
                 $any = true;
             }
 

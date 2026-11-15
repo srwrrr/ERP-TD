@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Module;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
 use App\Support\ModuleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class RoleController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('acl/roles/Form', ['role' => null, 'matrix' => $this->matrix(), 'granted' => []]);
+        return Inertia::render('acl/roles/Form', ['role' => null, 'matrix' => $this->matrix(), 'granted' => [], 'scopes' => (object) []]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -53,7 +54,7 @@ class RoleController extends Controller
             'name' => $data['name'], 'slug' => $this->uniqueSlug($data['name']),
             'description' => $data['description'] ?? null, 'is_default' => $data['is_default'] ?? false,
         ]);
-        $role->permissions()->sync($data['permission_ids'] ?? []);
+        $role->permissions()->sync($this->grants($data));
 
         AuditLog::record('role.created', $role, "Created role {$role->name}", ['permissions' => count($data['permission_ids'] ?? [])]);
 
@@ -66,6 +67,7 @@ class RoleController extends Controller
             'role' => $role->only('id', 'name', 'slug', 'description', 'is_system', 'is_default'),
             'matrix' => $this->matrix(),
             'granted' => $role->permissions()->pluck('permissions.id'),
+            'scopes' => $role->permissions()->get()->mapWithKeys(fn ($p) => [$p->id => $p->pivot->data_scope]),
         ]);
     }
 
@@ -74,17 +76,24 @@ class RoleController extends Controller
         $data = $this->validated($request, $role);
 
         $before = $role->permissions()->pluck('permissions.slug')->sort()->values();
+        $scopesBefore = $role->permissions()->pluck('role_permissions.data_scope', 'permissions.slug');
 
         $role->update([
             'name' => $data['name'], 'description' => $data['description'] ?? null,
             'is_default' => $data['is_default'] ?? false,
         ]);
-        $role->permissions()->sync($data['permission_ids'] ?? []);
+        $role->permissions()->sync($this->grants($data));
 
         $after = $role->permissions()->pluck('permissions.slug')->sort()->values();
+        $scopesAfter = $role->permissions()->pluck('role_permissions.data_scope', 'permissions.slug');
+
+        // Scope changes on permissions that stayed granted (new grants are already listed under "added").
+        $scopeChanges = $scopesAfter->filter(fn ($scope, $slug) => $scopesBefore->has($slug) && $scopesBefore[$slug] !== $scope)
+            ->map(fn ($scope, $slug) => "{$scopesBefore[$slug]} → {$scope}");
 
         AuditLog::record('role.updated', $role, "Updated role {$role->name}", [
             'added' => $after->diff($before)->values(), 'removed' => $before->diff($after)->values(),
+            'scope_changed' => $scopeChanges,
         ]);
 
         return to_route('acl.roles.index')->with('success', 'Role updated.');
@@ -115,7 +124,17 @@ class RoleController extends Controller
             'is_default' => ['boolean'],
             'permission_ids' => ['array'],
             'permission_ids.*' => ['integer', 'exists:permissions,id'],
+            'scopes' => ['array'],
+            'scopes.*' => ['in:'.implode(',', User::SCOPES)],
         ]);
+    }
+
+    /** @return array<int,array{data_scope:string}> permission id => pivot attributes (default scope: branch) */
+    private function grants(array $data): array
+    {
+        $scopes = $data['scopes'] ?? [];
+
+        return collect($data['permission_ids'] ?? [])->mapWithKeys(fn ($id) => [(int) $id => ['data_scope' => $scopes[$id] ?? 'branch']])->all();
     }
 
     private function uniqueSlug(string $name): string

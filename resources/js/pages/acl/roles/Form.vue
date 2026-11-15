@@ -28,14 +28,36 @@ const props = defineProps<{
     role: { id: number; name: string; slug: string; description: string | null; is_system: boolean; is_default: boolean } | null;
     matrix: Mod[];
     granted: number[];
+    scopes: Record<number, Scope>;
 }>();
+
+type Scope = 'own' | 'branch' | 'all';
+const SCOPES: { value: Scope; label: string }[] = [
+    { value: 'own', label: 'Own records' },
+    { value: 'branch', label: 'My branches' },
+    { value: 'all', label: 'All branches' },
+];
 
 const form = useForm({
     name: props.role?.name ?? '',
     description: props.role?.description ?? '',
     is_default: props.role?.is_default ?? false,
     permission_ids: [...props.granted] as number[],
+    scopes: { ...props.scopes } as Record<number, Scope>,
 });
+
+/** The scope shown for a screen: its granted permissions' common scope, or 'branch' when they differ / none are granted. */
+function screenScope(s: Screen): Scope {
+    const used = new Set(s.permissions.filter((p) => selected.value.has(p.id)).map((p) => form.scopes[p.id] ?? 'branch'));
+
+    return used.size === 1 ? ([...used][0] as Scope) : 'branch';
+}
+
+function setScreenScope(s: Screen, scope: Scope) {
+    const next = { ...form.scopes };
+    s.permissions.forEach((p) => (next[p.id] = scope));
+    form.scopes = next;
+}
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'ACL', href: '/modules/acl/role-management' },
@@ -112,6 +134,7 @@ function submit() {
                                 <th class="px-4 py-2 font-medium">Screen</th>
                                 <th v-for="a in columns(m)" :key="a" class="px-3 py-2 text-center font-medium capitalize">{{ a.replace('-', ' ') }}</th>
                                 <th class="px-3 py-2 text-center font-medium">All</th>
+                                <th class="px-3 py-2 text-left font-medium">Data scope</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -129,6 +152,17 @@ function submit() {
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
                                     <input type="checkbox" class="size-4 rounded border-input" :checked="allOn(screenIds(s))" @change="set(screenIds(s), ($event.target as HTMLInputElement).checked)" />
+                                </td>
+                                <td class="px-3 py-2.5">
+                                    <select
+                                        class="h-8 rounded-md border border-input bg-background px-2 text-xs disabled:opacity-40"
+                                        :disabled="!screenIds(s).some((id) => selected.has(id))"
+                                        :value="screenScope(s)"
+                                        :aria-label="`Data scope for ${s.name}`"
+                                        @change="setScreenScope(s, ($event.target as HTMLSelectElement).value as Scope)"
+                                    >
+                                        <option v-for="o in SCOPES" :key="o.value" :value="o.value">{{ o.label }}</option>
+                                    </select>
                                 </td>
                             </tr>
                         </tbody>

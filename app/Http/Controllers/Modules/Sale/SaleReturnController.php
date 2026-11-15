@@ -8,6 +8,8 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\SaleReturn;
+use App\Models\ApprovalRequest;
+use App\Services\ApprovalService;
 use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,18 +26,23 @@ class SaleReturnController extends Controller
 {
     public const REASONS = ['defective', 'wrong_item', 'changed_mind', 'damaged_in_transit', 'other'];
 
-    public function index(Request $request): Response
+    public function index(Request $request, ApprovalService $approvals): Response
     {
-        $ids = $request->user()->accessibleWarehouseIds();
+        $user = $request->user();
 
         $returns = SaleReturn::query()->with(['invoice:id,invoice_number', 'customer:id,name', 'requester:id,name'])
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids))
+            ->tap(fn ($q) => $user->scopeQuery($q, 'sale.returns.view', 'warehouse_id', 'requested_by'))
             ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
             ->latest('id')->paginate(15)->withQueryString();
+
+        $pending = ApprovalRequest::where(['action' => 'sale.return', 'subject_type' => 'SaleReturn', 'status' => 'pending'])
+            ->whereIn('subject_id', $returns->pluck('id'))->get()->keyBy('subject_id');
 
         return Inertia::render('sale/returns/Index', [
             'returns' => $returns->through(fn (SaleReturn $r) => [
                 ...$r->only('id', 'return_number', 'status', 'reason', 'refund_amount'),
+                'tier' => $pending[$r->id]->tier ?? null,
+                'blocked' => isset($pending[$r->id]) ? $approvals->blockReason($user, $pending[$r->id]) : null,
                 'invoice' => $r->invoice->invoice_number, 'invoice_id' => $r->invoice_id, 'customer' => $r->customer->name,
                 'requested_by' => $r->requester?->name, 'at' => $r->created_at->toIso8601String(),
             ]),
@@ -67,7 +74,7 @@ class SaleReturnController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ApprovalService $approvals): RedirectResponse
     {
         $data = $request->validate([
             'invoice_id' => ['required', 'exists:invoices,id'],
@@ -78,7 +85,7 @@ class SaleReturnController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        $return = DB::transaction(function () use ($data, $request) {
+        $return = DB::transaction(function () use ($data, $request, $approvals) {
             $invoice = Invoice::findOrFail($data['invoice_id']);
             if ($invoice->status !== 'approved') {
                 throw ValidationException::withMessages(['invoice_id' => 'Only approved invoices can have returns.']);
@@ -110,6 +117,7 @@ class SaleReturnController extends Controller
                 $total += $amount;
             }
             $return->update(['refund_amount' => $total]);
+            $approvals->request($return, 'sale.return', $total, $request->user());
 
             return $return;
         });
@@ -119,16 +127,23 @@ class SaleReturnController extends Controller
         return to_route('sale.returns.index')->with('success', "Return {$return->return_number} requested.");
     }
 
-    public function approve(Request $request, SaleReturn $return, StockService $stock): RedirectResponse
+    public function approve(Request $request, SaleReturn $return, StockService $stock, ApprovalService $approvals): RedirectResponse
     {
+        abort_unless($request->user()->canAccessRecord('sale.returns.approve', $return->warehouse_id, $return->requested_by), 404);
         if ($return->status !== 'pending') {
             return back()->with('error', 'Only pending returns can be approved.');
         }
 
-        DB::transaction(function () use ($return, $request, $stock) {
+        $approval = $approvals->for($return, 'sale.return', (float) $return->refund_amount, $return->requested_by);
+        if ($reason = $approvals->blockReason($request->user(), $approval)) {
+            return back()->with('error', $reason);
+        }
+
+        DB::transaction(function () use ($return, $request, $stock, $approvals, $approval) {
+            $approvals->approve($approval, $request->user());
             $return->load('items');
             foreach ($return->items as $line) {
-                $stock->change($return->warehouse_id, $line->item_id, $line->item_variant_id, $line->quantity);
+                $stock->change($return->warehouse_id, $line->item_id, $line->item_variant_id, $line->quantity, 'sale_return', $return);
                 InvoiceItem::whereKey($line->invoice_item_id)->increment('returned_quantity', $line->quantity);
             }
 
@@ -148,11 +163,13 @@ class SaleReturnController extends Controller
         return back()->with('success', 'Return approved. Stock restored.');
     }
 
-    public function reject(Request $request, SaleReturn $return): RedirectResponse
+    public function reject(Request $request, SaleReturn $return, ApprovalService $approvals): RedirectResponse
     {
         if ($return->status !== 'pending') {
             return back()->with('error', 'Only pending returns can be rejected.');
         }
+
+        $approvals->reject($approvals->for($return, 'sale.return', (float) $return->refund_amount, $return->requested_by), $request->user());
 
         $return->update(['status' => 'rejected', 'approved_by' => $request->user()->id, 'approved_at' => now()]);
         AuditLog::record('return.rejected', $return, "Return {$return->return_number} rejected");

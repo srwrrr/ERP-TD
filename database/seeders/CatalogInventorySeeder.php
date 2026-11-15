@@ -91,10 +91,10 @@ class CatalogInventorySeeder extends Seeder
                 foreach ($variants as $variant) {
                     foreach ($warehouses as $w) {
                         $qty = mt_rand(0, 100) < 15 ? 0 : mt_rand(1, $w->is_default ? 40 : 12);
-                        Stock::updateOrCreate(
-                            ['warehouse_id' => $w->id, 'item_id' => $item->id, 'item_variant_id' => $variant?->id],
-                            ['quantity' => $qty],
-                        );
+                        $exists = Stock::where(['warehouse_id' => $w->id, 'item_id' => $item->id, 'item_variant_id' => $variant?->id])->exists();
+                        if (! $exists && $qty > 0) {
+                            app(\App\Services\StockService::class)->change($w->id, $item->id, $variant?->id, $qty, 'opening');
+                        }
 
                         if ($serialized) {
                             for ($s = 1; $s <= min($qty, 5); $s++) {

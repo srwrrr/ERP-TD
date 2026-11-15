@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Permission extends Model
 {
-    protected $fillable = ['module_id', 'sub_module_id', 'name', 'slug', 'action', 'data_scope', 'is_system'];
+    protected $fillable = ['module_id', 'sub_module_id', 'name', 'slug', 'action', 'is_system'];
 
     protected function casts(): array
     {

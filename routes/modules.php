@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Modules\Acl\ApprovalPolicyController;
 use App\Http\Controllers\Modules\Acl\AuditLogController;
 use App\Http\Controllers\Modules\Acl\RoleController;
 use App\Http\Controllers\Modules\Acl\UserController;
 use App\Http\Controllers\Modules\Inventory\SerialNumberController;
 use App\Http\Controllers\Modules\Inventory\StockAdjustmentController;
+use App\Http\Controllers\Modules\Inventory\StockLedgerController;
 use App\Http\Controllers\Modules\Inventory\StockOperationController;
 use App\Http\Controllers\Modules\Inventory\StockSummaryController;
 use App\Http\Controllers\Modules\Inventory\WarehouseController;
@@ -45,6 +47,9 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('user-management', [UserController::class, 'store'])->middleware('permission:acl.user-management.create')->name('users.store');
         Route::put('user-management/{user}', [UserController::class, 'update'])->middleware('permission:acl.user-management.update')->name('users.update');
         Route::delete('user-management/{user}', [UserController::class, 'destroy'])->middleware('permission:acl.user-management.delete')->name('users.destroy');
+
+        Route::get('approval-policies', [ApprovalPolicyController::class, 'index'])->middleware('permission:acl.approval-policies.view')->name('policies.index');
+        Route::put('approval-policies/{policy}', [ApprovalPolicyController::class, 'update'])->middleware('permission:acl.approval-policies.update')->name('policies.update');
 
         Route::get('audit-logs', [AuditLogController::class, 'index'])->middleware('permission:acl.audit-logs.view')->name('audit.index');
     });
@@ -90,6 +95,8 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('stock-operations/{movement}/ship', [StockOperationController::class, 'ship'])->middleware('permission:inventory.stock-operations.ship')->name('operations.ship');
         Route::post('stock-operations/{movement}/receive', [StockOperationController::class, 'receive'])->middleware('permission:inventory.stock-operations.receive')->name('operations.receive');
         Route::post('stock-operations/{movement}/cancel', [StockOperationController::class, 'cancel'])->middleware('permission:inventory.stock-operations.cancel')->name('operations.cancel');
+
+        Route::get('stock-ledger', [StockLedgerController::class, 'index'])->middleware('permission:inventory.stock-ledger.view')->name('ledger.index');
 
         Route::get('serial-numbers', [SerialNumberController::class, 'index'])->middleware('permission:inventory.serial-numbers.view')->name('serials.index');
         Route::post('serial-numbers', [SerialNumberController::class, 'store'])->middleware('permission:inventory.serial-numbers.create')->name('serials.store');

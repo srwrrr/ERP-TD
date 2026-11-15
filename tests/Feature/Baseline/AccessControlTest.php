@@ -50,7 +50,7 @@ class AccessControlTest extends BaselineTestCase
     public function test_registry_generates_a_permission_for_every_screen_action(): void
     {
         $expected = collect(ModuleRegistry::all())->flatMap(fn ($m) => collect($m['screens'])->flatMap(
-            fn ($s) => collect([...ModuleRegistry::CRUD, ...($s['extras'] ?? [])])->map(fn ($a) => ModuleRegistry::slug($m['slug'], $s['slug'], $a))
+            fn ($s) => collect(ModuleRegistry::actions($s))->map(fn ($a) => ModuleRegistry::slug($m['slug'], $s['slug'], $a))
         ));
 
         $this->assertEqualsCanonicalizing($expected->all(), Permission::pluck('slug')->all());
@@ -98,11 +98,7 @@ class AccessControlTest extends BaselineTestCase
         $this->assertNotNull($system->fresh());
     }
 
-    /** BASELINE WEAKNESS W1: permissions carry a data scope, but it is always 'all'. */
-    public function test_baseline_every_permission_has_scope_all(): void
-    {
-        $this->assertSame(['all'], Permission::distinct()->pluck('data_scope')->all());
-    }
+    // W1 (data scope always 'all') is fixed by improvement I-1; see tests/Feature/Improvements/DataScopeTest.php.
 
     /** BASELINE WEAKNESS W5: two-factor authentication is not available. */
     public function test_baseline_nobody_has_two_factor_enabled(): void

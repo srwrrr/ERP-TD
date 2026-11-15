@@ -140,7 +140,7 @@ class StockOperationController extends Controller
 
         DB::transaction(function () use ($movement, $stock) {
             foreach ($movement->items as $l) {
-                $stock->change($movement->source_warehouse_id, $l->item_id, $l->item_variant_id, -$l->quantity);
+                $stock->change($movement->source_warehouse_id, $l->item_id, $l->item_variant_id, -$l->quantity, 'transfer_out', $movement);
             }
             $movement->update(['status' => 'in_transit', 'shipped_at' => now()]);
         });
@@ -158,7 +158,7 @@ class StockOperationController extends Controller
 
         DB::transaction(function () use ($movement, $stock, $request) {
             foreach ($movement->items as $l) {
-                $stock->change($movement->destination_warehouse_id, $l->item_id, $l->item_variant_id, $l->quantity);
+                $stock->change($movement->destination_warehouse_id, $l->item_id, $l->item_variant_id, $l->quantity, 'transfer_in', $movement);
             }
             $movement->update(['status' => 'completed', 'received_at' => now(), 'received_by' => $request->user()->id]);
         });
@@ -177,7 +177,7 @@ class StockOperationController extends Controller
         DB::transaction(function () use ($movement, $stock) {
             if ($movement->status === 'in_transit') { // return goods to the source
                 foreach ($movement->items as $l) {
-                    $stock->change($movement->source_warehouse_id, $l->item_id, $l->item_variant_id, $l->quantity);
+                    $stock->change($movement->source_warehouse_id, $l->item_id, $l->item_variant_id, $l->quantity, 'transfer_cancel', $movement);
                 }
             }
             $movement->update(['status' => 'cancelled']);
