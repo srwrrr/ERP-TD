@@ -1,0 +1,109 @@
+# Where we left off — 2026-11-20
+
+A pick-up note so you don't have to scroll back through the chat. Read this top to bottom (≈5 min).
+
+---
+
+## 1. The goal
+
+- **Internship report** on **one module of Sors ERP: the Item module** (https://erp.techdiversitybd.com).
+- Due **≈ 2026-12-20**, written in **LaTeX** following the IUB sample report structure:
+  attestation, transmittal, abstract → ch.1 intro → ch.2 literature + related courses → ch.3 project management (WBS, Gantt, costing) → ch.4 methodology → ch.5 requirements / feasibility / design / implementation / testing → ch.6 results → ch.7 sustainability & social → ch.8 lessons → ch.9 future work → bibliography.
+- The "engineering contribution" of the report: rebuild the Sors Item module in **ERP-TD** (this repo), then port your own **CQARS** project (https://github.com/srwrrr/CQARS--Content-Quality-Assurance-and-Review-System) into it natively as **"Item Quality"**, and measure the before/after.
+
+### Honest timeline (this is what goes in the Gantt chart)
+
+| Month | What actually happened |
+|---|---|
+| September | Orientation: learning how the office works, what the company does, what your role is |
+| October | Built CQARS |
+| November | ERP-TD rebuild + Item module baseline (this repo) → Item Quality port |
+| December | Evaluation + writing the report |
+
+We agreed **not** to back-date work or fake commits/dates. Keep it that way.
+
+### Standing rules
+
+- **I don't commit.** You commit yourself (commit messages written in plain human style).
+- **Synthetic data only** — no real Sors data copied into the repo.
+- Sors browsing = **read-only**, through your own logged-in Chrome session (navigate / read / screenshot). No API or fetch scripting.
+- Don't crawl techdiversitybd.com.
+
+---
+
+## 2. What exists now
+
+### Stack / how to run
+
+- Laravel 12, PHP 8.4, Inertia 2, Vue 3 + TypeScript, Tailwind, shadcn-vue, PostgreSQL 17 — all in Docker.
+- If Docker is down, start Docker Desktop: `C:\Users\sarwa\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe`
+- Tests: `docker compose exec -T app php artisan test` → **128 passing / 825 assertions** at last run.
+- Front-end check + build: `docker compose run --rm vite sh -c "npx vue-tsc --noEmit && npm run build"` → clean.
+- Dev DB is migrated and seeded; `public/storage` link exists (needed for item images).
+
+### Your commits so far
+
+```
+9c50d46 Add item content, specs, images and change history
+733d0cb Add units, attribute sets and spec templates
+8a0883b Add data scopes, stock ledger, and approvals
+3ae674a Initial ERP baseline with sales, purchase and POS
+```
+
+### Research docs (report raw material)
+
+- **[docs/item-module/01-observed-sors.md](item-module/01-observed-sors.md)** — what the real Sors Item module looks like (screens, 3-step item form) and the weaknesses found:
+  - **IQ-1…IQ-11** data quality: missing specs, ৳0 items published, sale price > regular price, no images/weight, duplicates, overlapping units, brands inside the category tree, test data in production, AI-builder style not checked, spec templates not applied, test roles.
+  - **IC-1…IC-4** consistency: out-of-stock count 1,388 vs 121, brands "121 total / 15 active / 0 inactive", page titles saying "Laravel", outdated user guide.
+  - **IP-1…IP-4** process: no review step, completeness not stored, price changes ungated, items created at ৳0.
+  - **IA-1** access: roles with ≈1,470 permissions each.
+  - Still *not* observed: category & brand edit forms, import file format, per-role permissions, frontend (website) mapping.
+- **[docs/item-module/02-requirements.md](item-module/02-requirements.md)** — scope (in/out), **FR-B1–B9** (baseline = what Sors does), **FR-Q1–Q10** (Item Quality improvements), **NFR-1–6**, and a table tracing each weakness → requirement.
+
+### Item module baseline (built, tested)
+
+Deliberately reproduces Sors, *including its weaknesses* (price 0 allowed, sale price above regular allowed, no review gate, completeness shown but not stored) so Item Quality can show a measurable improvement later. A test pins these weaknesses on purpose.
+
+| Area | What's there | Key files |
+|---|---|---|
+| Units | CRUD; base unit + multiplier (g→kg ×0.001 etc.); can't change code/delete while used; 9 seeded | `UnitController`, `pages/item/units/Index.vue` |
+| Attribute sets | CRUD; values one-per-line, case-insensitive unique; "required" flag | `AttributeSetController`, `pages/item/attribute-sets/Index.vue` |
+| Spec templates | CRUD; rows of group + label | `SpecificationTemplateController`, `pages/item/specification-templates/Index.vue` |
+| Item form | 3-step-style sections: basics, pricing (regular price, VAT, warranty), weight & size, website content (short/long description, key features, SEO), specifications (apply template keeps already-typed values), client-side completeness bar | `pages/item/items/Form.vue`, `ItemController` |
+| Item page | Summary cards + tabs Overview / Specifications / Images / Variants / History | `pages/item/items/Show.vue` |
+| Images | Upload jpg/png/webp ≤4 MB, up to 10 at once; alt text; remove; can't touch another item's image | `ItemController::storeImages/updateImage/destroyImage` |
+| History | Every tracked field change logged automatically (who, old → new, when) via model events | `Item::booted()`, `Item::TRACKED`, `item_changes` table |
+| Permissions | Screens registered in `app/Support/ModuleRegistry.php` (`item.<screen>.<action>`); staff = view, manager = all | `AclSeeder` |
+| Seed data | Fictional units, 5 attribute sets, 4 templates (Keyboard, Mouse, Headphone, Storage) | `CatalogInventorySeeder` |
+| Tests | `tests/Feature/Baseline/ItemReferenceDataTest.php` (10), `ItemContentTest.php` (7) | |
+
+Migrations: `2026_11_20_000001_create_item_reference_tables.php`, `2026_11_20_000002_add_content_fields_to_items.php`.
+
+**Not yet done in the baseline:** hand-clicking the new screens in a browser; item list low-stock / out-of-stock summary cards (FR-B7); import/export (FR-B9).
+
+---
+
+## 3. What's next
+
+### Week 3 — Item Quality (the CQARS port) ← start here
+
+Bring CQARS's ideas into Laravel, mapped to FR-Q1–Q10:
+
+1. **Rules engine** — required fields, length limits, allowed values, URL checks, image alt text, rule scope (per category) and severity; include the Sors AI-builder "house style" as rules.
+2. **Stored quality score** per item (fixes IP-2 "completeness not stored").
+3. **Issues** — open / assigned / resolved / dismissed lifecycle.
+4. **Duplicate detection** (CQARS `DuplicateFinder`).
+5. **Review workflow + publish gate** — item can't go to the website until it passes; **no self-approval** (reuse the existing approvals engine, "I-3").
+6. **Reason required on price changes.**
+7. **Quality dashboard** + **consistent counts** (fixes IC-1/IC-2).
+
+### Then
+
+- **Evaluation:** a synthetic messy catalog + defect generator with known "ground truth", then precision/recall of the rules (like CQARS's `evaluate.php`), and before/after numbers baseline vs Item Quality.
+- **Finish Sors observations** listed above (read-only).
+- **Write the report in LaTeX**: Gantt chart starting with September orientation, architecture/ER/sequence diagrams, lessons learned, related work (you'll need to verify every citation yourself).
+- Optional: CQARS's open to-dos (supervisor decisions D1–D14, auditing ~30 real items, a usability session).
+
+### To resume
+
+Just say **"start item quality"** (or "next") and I'll pick up from section 3.
