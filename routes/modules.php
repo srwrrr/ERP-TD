@@ -12,7 +12,10 @@ use App\Http\Controllers\Modules\Inventory\StockSummaryController;
 use App\Http\Controllers\Modules\Inventory\WarehouseController;
 use App\Http\Controllers\Modules\Item\BrandController;
 use App\Http\Controllers\Modules\Item\CategoryController;
+use App\Http\Controllers\Modules\Item\AttributeSetController;
 use App\Http\Controllers\Modules\Item\ItemController;
+use App\Http\Controllers\Modules\Item\SpecificationTemplateController;
+use App\Http\Controllers\Modules\Item\UnitController;
 use App\Http\Controllers\Modules\Customer\CustomerController;
 use App\Http\Controllers\Modules\Customer\CustomerTypeController;
 use App\Http\Controllers\Modules\Pos\CounterController;
@@ -65,6 +68,21 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('category', [CategoryController::class, 'store'])->middleware('permission:item.category.create')->name('categories.store');
         Route::put('category/{category}', [CategoryController::class, 'update'])->middleware('permission:item.category.update')->name('categories.update');
         Route::delete('category/{category}', [CategoryController::class, 'destroy'])->middleware('permission:item.category.delete')->name('categories.destroy');
+
+        Route::get('units', [UnitController::class, 'index'])->middleware('permission:item.units.view')->name('units.index');
+        Route::post('units', [UnitController::class, 'store'])->middleware('permission:item.units.create')->name('units.store');
+        Route::put('units/{unit}', [UnitController::class, 'update'])->middleware('permission:item.units.update')->name('units.update');
+        Route::delete('units/{unit}', [UnitController::class, 'destroy'])->middleware('permission:item.units.delete')->name('units.destroy');
+
+        Route::get('attribute-sets', [AttributeSetController::class, 'index'])->middleware('permission:item.attribute-sets.view')->name('attribute-sets.index');
+        Route::post('attribute-sets', [AttributeSetController::class, 'store'])->middleware('permission:item.attribute-sets.create')->name('attribute-sets.store');
+        Route::put('attribute-sets/{attributeSet}', [AttributeSetController::class, 'update'])->middleware('permission:item.attribute-sets.update')->name('attribute-sets.update');
+        Route::delete('attribute-sets/{attributeSet}', [AttributeSetController::class, 'destroy'])->middleware('permission:item.attribute-sets.delete')->name('attribute-sets.destroy');
+
+        Route::get('specification-templates', [SpecificationTemplateController::class, 'index'])->middleware('permission:item.specification-templates.view')->name('specification-templates.index');
+        Route::post('specification-templates', [SpecificationTemplateController::class, 'store'])->middleware('permission:item.specification-templates.create')->name('specification-templates.store');
+        Route::put('specification-templates/{specificationTemplate}', [SpecificationTemplateController::class, 'update'])->middleware('permission:item.specification-templates.update')->name('specification-templates.update');
+        Route::delete('specification-templates/{specificationTemplate}', [SpecificationTemplateController::class, 'destroy'])->middleware('permission:item.specification-templates.delete')->name('specification-templates.destroy');
 
         Route::get('items', [ItemController::class, 'index'])->middleware('permission:item.items.view')->name('items.index');
         Route::get('items/create', [ItemController::class, 'create'])->middleware('permission:item.items.create')->name('items.create');

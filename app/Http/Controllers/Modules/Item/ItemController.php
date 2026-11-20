@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,7 @@ class ItemController extends Controller
         return [
             'brands' => Brand::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'categories' => Category::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::where('is_active', true)->orderBy('name')->get(['code', 'name']),
         ];
     }
 
@@ -131,7 +133,7 @@ class ItemController extends Controller
             'type' => ['required', Rule::in(['standard', 'service', 'package'])],
             'status' => ['required', Rule::in(['draft', 'active', 'inactive'])],
             'brand_id' => ['nullable', 'exists:brands,id'],
-            'unit' => ['required', 'string', 'max:20'],
+            'unit' => ['required', 'string', 'max:20', 'exists:units,code'],
             'selling_price' => ['required', 'numeric', 'min:0'],
             'purchasing_price' => ['required', 'numeric', 'min:0'],
             'reorder_level' => ['required', 'integer', 'min:0'],

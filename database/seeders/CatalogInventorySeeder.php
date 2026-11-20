@@ -2,11 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Models\AttributeSet;
 use App\Models\Brand;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\SerialNumber;
+use App\Models\SpecificationTemplate;
 use App\Models\Stock;
 use App\Models\Warehouse;
 use Illuminate\Database\Seeder;
@@ -37,6 +39,8 @@ class CatalogInventorySeeder extends Seeder
                 $cats[$c] = Category::updateOrCreate(['slug' => Str::slug($c)], ['name' => $c, 'parent_id' => $p->id]);
             }
         }
+
+        $this->seedAttributesAndSpecTemplates();
 
         $templates = [
             // category => [name pattern, price range, serialized, variant options]
@@ -110,6 +114,49 @@ class CatalogInventorySeeder extends Seeder
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /** A few attribute sets and specification templates, so those screens have something to show. */
+    private function seedAttributesAndSpecTemplates(): void
+    {
+        foreach ([
+            ['Color', 'color', true, ['Black', 'White', 'Gray', 'Pink', 'Navy']],
+            ['Switch Type', 'switch_type', false, ['Red (linear)', 'Brown (tactile)', 'Blue (clicky)']],
+            ['Connection', 'connection', false, ['Wired', '2.4 GHz wireless', 'Bluetooth', 'Tri-mode']],
+            ['Capacity', 'capacity', false, ['256GB', '500GB', '1TB', '2TB']],
+            ['DPI', 'dpi', false, ['8,000', '16,000', '26,000']],
+        ] as [$name, $code, $required, $values]) {
+            $set = AttributeSet::updateOrCreate(['code' => $code], ['name' => $name, 'is_required' => $required]);
+            $set->values()->delete();
+            foreach ($values as $i => $v) {
+                $set->values()->create(['value' => $v, 'position' => $i]);
+            }
+        }
+
+        foreach ([
+            'Keyboard' => ['Every keyboard lists the same specs', [
+                ['General', 'Layout'], ['General', 'Form factor'], ['Switches', 'Switch type'], ['Switches', 'Hot-swappable'],
+                ['Connectivity', 'Connection'], ['Connectivity', 'Battery'], ['Physical', 'Weight'], ['Physical', 'Dimensions'],
+            ]],
+            'Mouse' => ['Gaming and office mice', [
+                ['Sensor', 'Sensor'], ['Sensor', 'Max DPI'], ['Sensor', 'Polling rate'], ['Connectivity', 'Connection'],
+                ['Physical', 'Buttons'], ['Physical', 'Weight'],
+            ]],
+            'Headphone' => [null, [
+                ['Audio', 'Driver size'], ['Audio', 'Frequency response'], ['Connectivity', 'Connection'], ['Connectivity', 'Battery life'],
+                ['Microphone', 'Microphone type'], ['Physical', 'Weight'],
+            ]],
+            'Storage' => ['Internal and portable SSDs', [
+                ['General', 'Capacity'], ['General', 'Interface'], ['Performance', 'Read speed'], ['Performance', 'Write speed'],
+                ['Reliability', 'TBW'], ['Reliability', 'Warranty'],
+            ]],
+        ] as $name => [$description, $rows]) {
+            $template = SpecificationTemplate::updateOrCreate(['name' => $name], ['description' => $description]);
+            $template->rows()->delete();
+            foreach ($rows as $i => [$group, $label]) {
+                $template->rows()->create(['group' => $group, 'label' => $label, 'position' => $i]);
             }
         }
     }

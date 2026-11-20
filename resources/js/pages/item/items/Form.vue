@@ -22,6 +22,7 @@ const props = defineProps<{
     item: Record<string, any> | null;
     brands: { id: number; name: string }[];
     categories: { id: number; name: string }[];
+    units: { code: string; name: string }[];
 }>();
 
 const i = props.item;
@@ -101,7 +102,11 @@ function submit() {
                         <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
                     </SelectInput>
                 </FormField>
-                <FormField label="Unit" :error="form.errors.unit"><Input v-model="form.unit" /></FormField>
+                <FormField label="Unit" :error="form.errors.unit">
+                    <SelectInput v-model="form.unit">
+                        <option v-for="u in units" :key="u.code" :value="u.code">{{ u.name }} ({{ u.code }})</option>
+                    </SelectInput>
+                </FormField>
                 <FormField label="Type" :error="form.errors.type">
                     <SelectInput v-model="form.type">
                         <option value="standard">Standard</option>
