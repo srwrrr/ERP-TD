@@ -7,10 +7,13 @@ use App\Models\AuditLog;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ItemImage;
+use App\Models\SpecificationTemplate;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -63,6 +66,7 @@ class ItemController extends Controller
             ]);
             $item->categories()->sync($data['category_ids'] ?? []);
             $this->syncVariants($item, $data['variants'] ?? []);
+            $this->syncSpecifications($item, $data['specifications'] ?? []);
 
             return $item;
         });
@@ -72,17 +76,49 @@ class ItemController extends Controller
         return to_route('item.items.index')->with('success', 'Item created.');
     }
 
+    public function show(Item $item): Response
+    {
+        $item->load(['brand:id,name', 'categories:id,name', 'variants', 'specificationTemplate:id,name', 'specifications', 'images',
+            'history' => fn ($q) => $q->with('user:id,name')->limit(100)]);
+        $stock = (int) $item->stocks()->sum('quantity');
+
+        return Inertia::render('item/items/Show', [
+            'item' => [
+                ...$item->only('id', 'name', 'sku', 'barcode', 'slug', 'type', 'status', 'unit', 'selling_price', 'regular_price',
+                    'vat_rate', 'purchasing_price', 'reorder_level', 'warranty_days', 'weight_kg', 'length_cm', 'width_cm', 'height_cm',
+                    'short_description', 'description', 'key_features', 'meta_title', 'meta_description',
+                    'available_in_pos', 'available_in_ecommerce', 'is_saleable', 'is_purchaseable', 'is_returnable',
+                    'is_serialized', 'is_track_inventory', 'featured'),
+                'brand' => $item->brand?->name,
+                'unit_name' => Unit::where('code', $item->unit)->value('name'),
+                'categories' => $item->categories->pluck('name'),
+                'template' => $item->specificationTemplate?->name,
+                'stock' => $stock,
+                'variants' => $item->variants->map->only('id', 'name', 'sku', 'selling_price', 'is_active'),
+                'specifications' => $item->specifications->map->only('group', 'label', 'value'),
+                'images' => $item->images->map->only('id', 'url', 'alt_text'),
+            ],
+            'history' => $item->history->map(fn ($h) => [
+                'id' => $h->id, 'field' => $h->field, 'old' => $h->old_value, 'new' => $h->new_value,
+                'user' => $h->user?->name, 'at' => $h->created_at->toIso8601String(),
+            ]),
+        ]);
+    }
+
     public function edit(Item $item): Response
     {
-        $item->load(['categories:id', 'variants']);
+        $item->load(['categories:id', 'variants', 'specifications']);
 
         return Inertia::render('item/items/Form', [
             'item' => [
                 ...$item->only('id', 'name', 'sku', 'barcode', 'type', 'status', 'brand_id', 'unit', 'selling_price',
-                    'purchasing_price', 'available_in_pos', 'available_in_ecommerce', 'is_saleable', 'is_purchaseable',
-                    'is_returnable', 'is_serialized', 'is_track_inventory', 'featured', 'reorder_level'),
+                    'regular_price', 'vat_rate', 'purchasing_price', 'available_in_pos', 'available_in_ecommerce', 'is_saleable',
+                    'is_purchaseable', 'is_returnable', 'is_serialized', 'is_track_inventory', 'featured', 'reorder_level',
+                    'warranty_days', 'weight_kg', 'length_cm', 'width_cm', 'height_cm', 'short_description', 'description',
+                    'key_features', 'meta_title', 'meta_description', 'specification_template_id'),
                 'category_ids' => $item->categories->pluck('id'),
                 'variants' => $item->variants->map->only('id', 'name', 'sku', 'barcode', 'selling_price', 'is_active'),
+                'specifications' => $item->specifications->map->only('group', 'label', 'value'),
             ],
             ...$this->lookups(),
         ]);
@@ -96,6 +132,7 @@ class ItemController extends Controller
             $item->update([...$this->itemColumns($data), 'has_variants' => ! empty($data['variants'])]);
             $item->categories()->sync($data['category_ids'] ?? []);
             $this->syncVariants($item, $data['variants'] ?? []);
+            $this->syncSpecifications($item, $data['specifications'] ?? []);
         });
 
         AuditLog::record('item.updated', $item, "Updated item {$item->sku}");
@@ -121,7 +158,42 @@ class ItemController extends Controller
             'brands' => Brand::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'categories' => Category::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'units' => Unit::where('is_active', true)->orderBy('name')->get(['code', 'name']),
+            'templates' => SpecificationTemplate::where('is_active', true)->with('rows:id,specification_template_id,group,label,position')
+                ->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'rows' => $t->rows->map->only('group', 'label')]),
         ];
+    }
+
+    /** Add images on the item page. Several at once, each up to 4 MB. */
+    public function storeImages(Request $request, Item $item): RedirectResponse
+    {
+        $request->validate(['images' => ['required', 'array', 'max:10'], 'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096']]);
+
+        $position = (int) $item->images()->max('position');
+        foreach ($request->file('images') as $file) {
+            $item->images()->create(['path' => $file->store("items/{$item->id}", 'public'), 'position' => ++$position]);
+        }
+        AuditLog::record('item.images_added', $item, "Added images to item {$item->sku}", ['count' => count($request->file('images'))]);
+
+        return back()->with('success', 'Images added.');
+    }
+
+    public function updateImage(Request $request, Item $item, ItemImage $image): RedirectResponse
+    {
+        abort_unless($image->item_id === $item->id, 404);
+        $image->update($request->validate(['alt_text' => ['nullable', 'string', 'max:160']]));
+
+        return back()->with('success', 'Image updated.');
+    }
+
+    public function destroyImage(Item $item, ItemImage $image): RedirectResponse
+    {
+        abort_unless($image->item_id === $item->id, 404);
+        Storage::disk('public')->delete($image->path);
+        $image->delete();
+        AuditLog::record('item.image_removed', $item, "Removed an image from item {$item->sku}");
+
+        return back()->with('success', 'Image removed.');
     }
 
     private function validated(Request $request, ?Item $item = null): array
@@ -134,8 +206,27 @@ class ItemController extends Controller
             'status' => ['required', Rule::in(['draft', 'active', 'inactive'])],
             'brand_id' => ['nullable', 'exists:brands,id'],
             'unit' => ['required', 'string', 'max:20', 'exists:units,code'],
+            // Baseline, as in Sors: a price of 0 and a selling price above the regular price are both accepted.
             'selling_price' => ['required', 'numeric', 'min:0'],
+            'regular_price' => ['nullable', 'numeric', 'min:0'],
+            'vat_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'purchasing_price' => ['required', 'numeric', 'min:0'],
+            'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'length_cm' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'width_cm' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'height_cm' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'short_description' => ['nullable', 'string', 'max:500'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'key_features' => ['nullable', 'array', 'max:20'],
+            'key_features.*' => ['nullable', 'string', 'max:200'],
+            'meta_title' => ['nullable', 'string', 'max:120'],
+            'meta_description' => ['nullable', 'string', 'max:300'],
+            'specification_template_id' => ['nullable', 'exists:specification_templates,id'],
+            'specifications' => ['nullable', 'array', 'max:100'],
+            'specifications.*.group' => ['nullable', 'string', 'max:60'],
+            'specifications.*.label' => ['required', 'string', 'max:80'],
+            'specifications.*.value' => ['nullable', 'string', 'max:255'],
             'reorder_level' => ['required', 'integer', 'min:0'],
             'available_in_pos' => ['boolean'], 'available_in_ecommerce' => ['boolean'],
             'is_saleable' => ['boolean'], 'is_purchaseable' => ['boolean'], 'is_returnable' => ['boolean'],
@@ -167,6 +258,17 @@ class ItemController extends Controller
         $item->variants()->whereNotIn('id', $keep)->delete();
     }
 
+    private function syncSpecifications(Item $item, array $rows): void
+    {
+        $item->specifications()->delete();
+        foreach (array_values($rows) as $i => $row) {
+            $item->specifications()->create([
+                'group' => ($row['group'] ?? null) ?: null, 'label' => $row['label'],
+                'value' => ($row['value'] ?? null) ?: null, 'position' => $i,
+            ]);
+        }
+    }
+
     private function slug(string $name): string
     {
         return Str::slug($name).'-'.Str::lower(Str::random(5));
@@ -175,7 +277,20 @@ class ItemController extends Controller
     /** Columns of the items table that come straight from the validated request. */
     private function itemColumns(array $data): array
     {
-        return collect($data)->except('category_ids', 'variants')
+        $columns = collect($data)->except('category_ids', 'variants', 'specifications')
             ->map(fn ($v, $k) => $k === 'barcode' && $v === '' ? null : $v)->all();
+
+        // Blank bullets are dropped; an empty list is stored as null. Missing numbers fall back to the column default.
+        if (array_key_exists('key_features', $columns)) {
+            $features = array_values(array_filter(array_map('trim', $columns['key_features'] ?? []), fn ($f) => $f !== ''));
+            $columns['key_features'] = $features ?: null;
+        }
+        foreach (['vat_rate', 'warranty_days'] as $k) {
+            if (array_key_exists($k, $columns) && $columns[$k] === null) {
+                $columns[$k] = 0;
+            }
+        }
+
+        return $columns;
     }
 }

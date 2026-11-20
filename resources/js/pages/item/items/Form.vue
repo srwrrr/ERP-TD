@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Plus, Trash2 } from 'lucide-vue-next';
+import { Plus, Trash2, X } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 type Variant = {
     id?: number | null;
@@ -23,7 +24,10 @@ const props = defineProps<{
     brands: { id: number; name: string }[];
     categories: { id: number; name: string }[];
     units: { code: string; name: string }[];
+    templates: { id: number; name: string; rows: { group: string | null; label: string }[] }[];
 }>();
+
+type SpecRow = { group: string | null; label: string; value: string | null };
 
 const i = props.item;
 const form = useForm({
@@ -47,6 +51,38 @@ const form = useForm({
     featured: i?.featured ?? false,
     category_ids: (i?.category_ids ?? []) as number[],
     variants: (i?.variants ?? []) as Variant[],
+    regular_price: (i?.regular_price ?? '') as string | number,
+    vat_rate: (i?.vat_rate ?? 0) as string | number,
+    warranty_days: (i?.warranty_days ?? 0) as string | number,
+    weight_kg: (i?.weight_kg ?? '') as string | number,
+    length_cm: (i?.length_cm ?? '') as string | number,
+    width_cm: (i?.width_cm ?? '') as string | number,
+    height_cm: (i?.height_cm ?? '') as string | number,
+    short_description: i?.short_description ?? '',
+    description: i?.description ?? '',
+    key_features: ((i?.key_features as string[] | null)?.length ? [...i!.key_features] : ['']) as string[],
+    meta_title: i?.meta_title ?? '',
+    meta_description: i?.meta_description ?? '',
+    specification_template_id: (i?.specification_template_id ?? '') as string | number,
+    specifications: (i?.specifications ?? []) as SpecRow[],
+});
+
+/** Fills the specification rows from the chosen template, keeping values already typed for the same label. */
+function applyTemplate() {
+    const t = props.templates.find((x) => x.id === Number(form.specification_template_id));
+    if (!t) return;
+    const typed = new Map(form.specifications.map((s) => [s.label, s.value]));
+    form.specifications = t.rows.map((r) => ({ group: r.group, label: r.label, value: typed.get(r.label) ?? '' }));
+}
+
+/** Shown while editing, as in Sors. It is not stored or enforced anywhere (that comes with Item Quality). */
+const completeness = computed(() => {
+    const checks = [
+        !!form.name, !!form.sku, form.brand_id !== '', form.category_ids.length > 0, Number(form.selling_price) > 0,
+        !!form.short_description, !!form.description, form.key_features.some((f) => f.trim()), form.specifications.some((s) => s.value),
+        Number(form.weight_kg) > 0, !!form.meta_title,
+    ];
+    return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 });
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -75,7 +111,19 @@ function toggleCategory(id: number, on: boolean) {
 }
 
 function submit() {
-    form.transform((d) => ({ ...d, brand_id: d.brand_id === '' ? null : d.brand_id }));
+    const blankToNull = (v: string | number) => (v === '' ? null : v);
+    form.transform((d) => ({
+        ...d,
+        brand_id: blankToNull(d.brand_id),
+        specification_template_id: blankToNull(d.specification_template_id),
+        regular_price: blankToNull(d.regular_price),
+        weight_kg: blankToNull(d.weight_kg),
+        length_cm: blankToNull(d.length_cm),
+        width_cm: blankToNull(d.width_cm),
+        height_cm: blankToNull(d.height_cm),
+        // A row left completely empty is dropped rather than reported as an error.
+        specifications: d.specifications.filter((s) => s.label.trim() || (s.value ?? '').trim()),
+    }));
     if (i) form.put(route('item.items.update', i.id));
     else form.post(route('item.items.store'));
 }
@@ -123,11 +171,73 @@ function submit() {
                 </FormField>
             </section>
 
+            <div class="rounded-lg border bg-card p-3">
+                <div class="mb-1 flex justify-between text-xs text-muted-foreground"><span>Completeness</span><span>{{ completeness }}%</span></div>
+                <div class="h-2 overflow-hidden rounded bg-muted"><div class="h-full bg-primary transition-all" :style="{ width: `${completeness}%` }" /></div>
+            </div>
+
             <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
                 <h2 class="font-medium md:col-span-3">Pricing and stock</h2>
                 <FormField label="Selling price (৳)" :error="form.errors.selling_price" required><Input v-model="form.selling_price" type="number" step="0.01" min="0" /></FormField>
+                <FormField label="Regular / MSRP price (৳)" :error="form.errors.regular_price"><Input v-model="form.regular_price" type="number" step="0.01" min="0" /></FormField>
                 <FormField label="Purchase price (৳)" :error="form.errors.purchasing_price" required><Input v-model="form.purchasing_price" type="number" step="0.01" min="0" /></FormField>
+                <FormField label="Selling VAT (%)" :error="form.errors.vat_rate"><Input v-model="form.vat_rate" type="number" step="0.01" min="0" max="100" /></FormField>
                 <FormField label="Reorder level" :error="form.errors.reorder_level" hint="Low-stock alert at or below this."><Input v-model="form.reorder_level" type="number" min="0" /></FormField>
+                <FormField label="Warranty (days)" :error="form.errors.warranty_days" hint="0 for none, 365 for one year."><Input v-model="form.warranty_days" type="number" min="0" /></FormField>
+            </section>
+
+            <section class="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 md:grid-cols-4">
+                <h2 class="font-medium sm:col-span-2 md:col-span-4">Weight and size</h2>
+                <FormField label="Weight (kg)" :error="form.errors.weight_kg"><Input v-model="form.weight_kg" type="number" step="0.001" min="0" /></FormField>
+                <FormField label="Length (cm)" :error="form.errors.length_cm"><Input v-model="form.length_cm" type="number" step="0.01" min="0" /></FormField>
+                <FormField label="Width (cm)" :error="form.errors.width_cm"><Input v-model="form.width_cm" type="number" step="0.01" min="0" /></FormField>
+                <FormField label="Height (cm)" :error="form.errors.height_cm"><Input v-model="form.height_cm" type="number" step="0.01" min="0" /></FormField>
+            </section>
+
+            <section class="grid gap-4 rounded-lg border bg-card p-4">
+                <h2 class="font-medium">Website content</h2>
+                <FormField label="Short description" :error="form.errors.short_description" hint="One line, shown on product cards.">
+                    <Input v-model="form.short_description" maxlength="500" />
+                </FormField>
+                <FormField label="Description" :error="form.errors.description">
+                    <textarea v-model="form.description" rows="6" class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                </FormField>
+                <FormField label="Key features" :error="(form.errors as any)['key_features']">
+                    <div class="grid gap-2">
+                        <div v-for="(_, k) in form.key_features" :key="k" class="flex gap-2">
+                            <Input v-model="form.key_features[k]" :placeholder="`Feature ${k + 1}`" maxlength="200" />
+                            <Button type="button" variant="ghost" size="icon" :aria-label="`Remove feature ${k + 1}`" @click="form.key_features.splice(k, 1)"><X /></Button>
+                        </div>
+                        <Button type="button" variant="outline" size="sm" class="justify-self-start" @click="form.key_features.push('')"><Plus /> Add feature</Button>
+                    </div>
+                </FormField>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <FormField label="SEO title" :error="form.errors.meta_title"><Input v-model="form.meta_title" maxlength="120" /></FormField>
+                    <FormField label="SEO description" :error="form.errors.meta_description"><Input v-model="form.meta_description" maxlength="300" /></FormField>
+                </div>
+            </section>
+
+            <section class="grid gap-3 rounded-lg border bg-card p-4">
+                <h2 class="font-medium">Specifications</h2>
+                <div class="flex flex-wrap items-end gap-2">
+                    <FormField label="Template" :error="form.errors.specification_template_id" class="min-w-60">
+                        <SelectInput v-model="form.specification_template_id">
+                            <option value="">No template</option>
+                            <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
+                        </SelectInput>
+                    </FormField>
+                    <Button type="button" variant="outline" :disabled="form.specification_template_id === ''" @click="applyTemplate">Use template rows</Button>
+                </div>
+                <p v-if="!form.specifications.length" class="text-sm text-muted-foreground">No specifications. Pick a template and use its rows, or add rows by hand.</p>
+                <div v-for="(s, k) in form.specifications" :key="k" class="grid items-start gap-2 md:grid-cols-[1fr_1.2fr_1.6fr_auto]">
+                    <Input v-model="(s.group as string)" placeholder="Group" />
+                    <Input v-model="s.label" placeholder="Label" :aria-invalid="!!(form.errors as any)[`specifications.${k}.label`]" />
+                    <Input v-model="(s.value as string)" placeholder="Value" />
+                    <Button type="button" variant="ghost" size="icon" :aria-label="`Remove row ${k + 1}`" @click="form.specifications.splice(k, 1)"><X /></Button>
+                </div>
+                <Button type="button" variant="outline" size="sm" class="justify-self-start" @click="form.specifications.push({ group: form.specifications.at(-1)?.group ?? '', label: '', value: '' })">
+                    <Plus /> Add row
+                </Button>
             </section>
 
             <section class="rounded-lg border bg-card p-4">

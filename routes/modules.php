@@ -90,6 +90,10 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::get('items/{item}/edit', [ItemController::class, 'edit'])->middleware('permission:item.items.update')->name('items.edit');
         Route::put('items/{item}', [ItemController::class, 'update'])->middleware('permission:item.items.update')->name('items.update');
         Route::delete('items/{item}', [ItemController::class, 'destroy'])->middleware('permission:item.items.delete')->name('items.destroy');
+        Route::get('items/{item}', [ItemController::class, 'show'])->middleware('permission:item.items.view')->name('items.show');
+        Route::post('items/{item}/images', [ItemController::class, 'storeImages'])->middleware('permission:item.items.update')->name('items.images.store');
+        Route::put('items/{item}/images/{image}', [ItemController::class, 'updateImage'])->middleware('permission:item.items.update')->name('items.images.update');
+        Route::delete('items/{item}/images/{image}', [ItemController::class, 'destroyImage'])->middleware('permission:item.items.update')->name('items.images.destroy');
     });
 
     // ── Inventory ──────────────────────────────────────────────────────────

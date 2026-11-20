@@ -95,7 +95,7 @@ function remove(i: Row) {
                 <tbody>
                     <tr v-for="i in items.data" :key="i.id">
                         <td class="max-w-sm">
-                            <div class="truncate font-medium">{{ i.name }}</div>
+                            <Link :href="route('item.items.show', i.id)" class="block truncate font-medium hover:underline">{{ i.name }}</Link>
                             <div class="text-xs text-muted-foreground">
                                 {{ i.sku }}<span v-if="i.categories.length"> · {{ i.categories.join(', ') }}</span>
                                 <span v-if="i.has_variants"> · variants</span><span v-if="i.is_serialized"> · serial</span>

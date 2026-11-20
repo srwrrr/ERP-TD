@@ -14,9 +14,20 @@ class Item extends Model
 
     protected $fillable = [
         'name', 'sku', 'slug', 'barcode', 'type', 'status', 'brand_id', 'unit', 'has_variants',
-        'selling_price', 'purchasing_price', 'available_in_pos', 'available_in_ecommerce',
+        'selling_price', 'regular_price', 'vat_rate', 'purchasing_price', 'available_in_pos', 'available_in_ecommerce',
         'is_saleable', 'is_purchaseable', 'is_returnable', 'is_serialized', 'is_track_inventory',
         'featured', 'reorder_level', 'created_by',
+        'warranty_days', 'weight_kg', 'length_cm', 'width_cm', 'height_cm',
+        'short_description', 'description', 'key_features', 'meta_title', 'meta_description', 'specification_template_id',
+    ];
+
+    /** Columns whose changes are written to item_changes (bookkeeping columns are left out). */
+    public const TRACKED = [
+        'name', 'sku', 'barcode', 'type', 'status', 'brand_id', 'unit', 'selling_price', 'regular_price', 'vat_rate',
+        'purchasing_price', 'available_in_pos', 'available_in_ecommerce', 'is_saleable', 'is_purchaseable', 'is_returnable',
+        'is_serialized', 'is_track_inventory', 'featured', 'reorder_level', 'warranty_days', 'weight_kg', 'length_cm',
+        'width_cm', 'height_cm', 'short_description', 'description', 'key_features', 'meta_title', 'meta_description',
+        'specification_template_id',
     ];
 
     protected function casts(): array
@@ -25,8 +36,36 @@ class Item extends Model
             'has_variants' => 'boolean', 'available_in_pos' => 'boolean', 'available_in_ecommerce' => 'boolean',
             'is_saleable' => 'boolean', 'is_purchaseable' => 'boolean', 'is_returnable' => 'boolean',
             'is_serialized' => 'boolean', 'is_track_inventory' => 'boolean', 'featured' => 'boolean',
-            'selling_price' => 'decimal:2', 'purchasing_price' => 'decimal:2',
+            'selling_price' => 'decimal:2', 'regular_price' => 'decimal:2', 'purchasing_price' => 'decimal:2',
+            'vat_rate' => 'decimal:2', 'weight_kg' => 'decimal:3', 'length_cm' => 'decimal:2', 'width_cm' => 'decimal:2',
+            'height_cm' => 'decimal:2', 'key_features' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (Item $item) {
+            $item->history()->create(['user_id' => auth()->id(), 'field' => 'created']);
+        });
+
+        static::updated(function (Item $item) {
+            foreach (array_intersect(array_keys($item->getChanges()), self::TRACKED) as $field) {
+                $item->history()->create([
+                    'user_id' => auth()->id(), 'field' => $field,
+                    'old_value' => self::asText($item->getOriginal($field)), 'new_value' => self::asText($item->getAttribute($field)),
+                ]);
+            }
+        });
+    }
+
+    private static function asText(mixed $value): ?string
+    {
+        return match (true) {
+            $value === null => null,
+            is_bool($value) => $value ? 'yes' : 'no',
+            is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE),
+            default => (string) $value,
+        };
     }
 
     public function brand(): BelongsTo
@@ -47,5 +86,26 @@ class Item extends Model
     public function stocks(): HasMany
     {
         return $this->hasMany(Stock::class);
+    }
+
+    public function specificationTemplate(): BelongsTo
+    {
+        return $this->belongsTo(SpecificationTemplate::class);
+    }
+
+    public function specifications(): HasMany
+    {
+        return $this->hasMany(ItemSpecification::class)->orderBy('position');
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ItemImage::class)->orderBy('position');
+    }
+
+    /** Field-level change history (not "changes": Eloquent already uses $changes internally). */
+    public function history(): HasMany
+    {
+        return $this->hasMany(ItemChange::class)->latest('id');
     }
 }
