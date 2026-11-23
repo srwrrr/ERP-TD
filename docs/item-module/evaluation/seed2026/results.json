@@ -1,0 +1,239 @@
+{
+    "run": {
+        "at": "2026-11-23T20:20:37+00:00",
+        "seed": 2026,
+        "items": 311,
+        "generated": 300,
+        "defect_rate": 0.4,
+        "decoy_rate": 0.15,
+        "rules": 18,
+        "planted_defects": 129,
+        "expected_flags": 138,
+        "decoys": 55,
+        "blind_spot_items": 26
+    },
+    "detection": {
+        "true_positives": 138,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "per_defect": {
+            "zero_price": {
+                "weakness": "IQ-2",
+                "rules": "Selling price above zero + Not sold below purchase price",
+                "expected": 18,
+                "detected": 18,
+                "missed": 0,
+                "recall": 1
+            },
+            "sale_above_regular": {
+                "weakness": "IQ-3",
+                "rules": "Selling price not above regular price",
+                "expected": 8,
+                "detected": 8,
+                "missed": 0,
+                "recall": 1
+            },
+            "below_cost": {
+                "weakness": "-",
+                "rules": "Not sold below purchase price",
+                "expected": 8,
+                "detected": 8,
+                "missed": 0,
+                "recall": 1
+            },
+            "no_category": {
+                "weakness": "-",
+                "rules": "Has a category",
+                "expected": 11,
+                "detected": 11,
+                "missed": 0,
+                "recall": 1
+            },
+            "no_brand": {
+                "weakness": "IQ-7",
+                "rules": "Has a brand",
+                "expected": 6,
+                "detected": 6,
+                "missed": 0,
+                "recall": 1
+            },
+            "no_short_description": {
+                "weakness": "IQ-1",
+                "rules": "Short description",
+                "expected": 5,
+                "detected": 5,
+                "missed": 0,
+                "recall": 1
+            },
+            "no_description": {
+                "weakness": "IQ-1",
+                "rules": "Full description",
+                "expected": 5,
+                "detected": 5,
+                "missed": 0,
+                "recall": 1
+            },
+            "thin_description": {
+                "weakness": "IQ-9",
+                "rules": "Full description length (house style)",
+                "expected": 7,
+                "detected": 7,
+                "missed": 0,
+                "recall": 1
+            },
+            "short_name": {
+                "weakness": "IQ-9",
+                "rules": "Name length (house style)",
+                "expected": 8,
+                "detected": 8,
+                "missed": 0,
+                "recall": 1
+            },
+            "long_name": {
+                "weakness": "IQ-9",
+                "rules": "Name length (house style)",
+                "expected": 12,
+                "detected": 12,
+                "missed": 0,
+                "recall": 1
+            },
+            "few_key_features": {
+                "weakness": "IQ-9",
+                "rules": "Key features (house style)",
+                "expected": 11,
+                "detected": 11,
+                "missed": 0,
+                "recall": 1
+            },
+            "no_image": {
+                "weakness": "IQ-4",
+                "rules": "At least one image",
+                "expected": 8,
+                "detected": 8,
+                "missed": 0,
+                "recall": 1
+            },
+            "missing_alt_text": {
+                "weakness": "IQ-4",
+                "rules": "Images have alt text",
+                "expected": 6,
+                "detected": 6,
+                "missed": 0,
+                "recall": 1
+            },
+            "no_weight": {
+                "weakness": "IQ-4",
+                "rules": "Shipping weight",
+                "expected": 7,
+                "detected": 7,
+                "missed": 0,
+                "recall": 1
+            },
+            "empty_spec_row": {
+                "weakness": "IQ-10",
+                "rules": "Specifications filled in",
+                "expected": 3,
+                "detected": 3,
+                "missed": 0,
+                "recall": 1
+            },
+            "long_meta_title": {
+                "weakness": "-",
+                "rules": "Meta title length",
+                "expected": 5,
+                "detected": 5,
+                "missed": 0,
+                "recall": 1
+            },
+            "duplicate": {
+                "weakness": "IQ-5",
+                "rules": "Possible duplicate",
+                "expected": 10,
+                "detected": 10,
+                "missed": 0,
+                "recall": 1
+            }
+        },
+        "decoys": {
+            "model_sibling": {
+                "why": "Same name as another item except the model number (a different product)",
+                "items": 13,
+                "falsely_flagged": 0
+            },
+            "price_equals_regular": {
+                "why": "Selling price exactly equal to the regular price",
+                "items": 12,
+                "falsely_flagged": 0
+            },
+            "offline_minimal": {
+                "why": "Not for the website, so it has no descriptions, images, weight or specs",
+                "items": 12,
+                "falsely_flagged": 0
+            },
+            "html_description": {
+                "why": "Description written with HTML tags",
+                "items": 4,
+                "falsely_flagged": 0
+            },
+            "name_exactly_50": {
+                "why": "Name exactly at the 50-character house-style minimum",
+                "items": 14,
+                "falsely_flagged": 0
+            }
+        },
+        "blind_spots": {
+            "placeholder_text": {
+                "why": "Description is filler (\"To be updated…\") but long enough to pass the length rules",
+                "items": 4,
+                "flagged_by_any_rule": 0
+            },
+            "wrong_category": {
+                "why": "Item filed under another product's category",
+                "items": 5,
+                "flagged_by_any_rule": 0
+            },
+            "meaningless_alt_text": {
+                "why": "Image alt text is a file name (\"IMG_0412\"), not a description",
+                "items": 5,
+                "flagged_by_any_rule": 0
+            },
+            "cross_brand_duplicate": {
+                "why": "Same product listed again under a different brand, with a typo in the name",
+                "items": 12,
+                "flagged_by_any_rule": 0
+            }
+        },
+        "false_positive_list": [],
+        "false_negative_list": []
+    },
+    "publishing": {
+        "online_items": 299,
+        "items_with_error_defects": 42,
+        "items_with_warning_defects_only": 67,
+        "clean_online_items": 164,
+        "blind_spot_items": 26,
+        "baseline": {
+            "live": 299,
+            "with_error_defects_live": 42,
+            "with_warning_defects_only_live": 67,
+            "blind_spot_live": 26,
+            "clean_live": 164
+        },
+        "item_quality": {
+            "live": 257,
+            "with_error_defects_live": 0,
+            "with_warning_defects_only_live": 67,
+            "blind_spot_live": 26,
+            "clean_live": 164,
+            "refused_at_submit": 42
+        }
+    },
+    "timing": {
+        "check_ms_total": 1770.4,
+        "check_ms_per_item": 5.69,
+        "duplicate_scan_ms": 22.2
+    }
+}

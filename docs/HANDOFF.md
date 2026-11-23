@@ -37,7 +37,7 @@ We agreed **not** to back-date work or fake commits/dates. Keep it that way.
 
 - Laravel 12, PHP 8.4, Inertia 2, Vue 3 + TypeScript, Tailwind, shadcn-vue, PostgreSQL 17 — all in Docker.
 - If Docker is down, start Docker Desktop: `C:\Users\sarwa\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe`
-- Tests: `docker compose exec -T app php artisan test` → **177 passing / 1085 assertions** at last run (2026-11-23).
+- Tests: `docker compose exec -T app php artisan test` → **182 passing / 1206 assertions** at last run (2026-11-23).
 - Front-end check + build: `docker compose run --rm vite sh -c "npx vue-tsc --noEmit && npm run build"` → clean.
 - Dev DB is migrated and seeded; `public/storage` link exists (needed for item images).
 
@@ -91,19 +91,20 @@ Bring CQARS's ideas into Laravel, mapped to FR-Q1–Q10. Design notes: [item-mod
 
 1. ✅ **Rules engine** (2026-11-23): `app/Quality/` (Validator, ItemSnapshot, Scorer, QualityChecker), 10 rule types plus scope, 17 default rules in `QualityRuleSeeder`, **Quality Rules** screen, `quality:check` command scheduled nightly.
 2. ✅ **Stored quality score**: `items.quality_score` is updated on every save. It shows on the item list, and the item page has a Quality tab.
-3. ✅ **Issues**: `quality_issues` and `quality_issue_events`, with the **Quality Issues** queue (assign, resolve, recheck, dismiss with a reason, reopen). Tests: `tests/Unit/Quality/ValidatorTest.php` and `tests/Feature/Quality/ItemQualityTest.php`. The full suite has **177 passing**.
+3. ✅ **Issues**: `quality_issues` and `quality_issue_events`, with the **Quality Issues** queue (assign, resolve, recheck, dismiss with a reason, reopen). Tests: `tests/Unit/Quality/ValidatorTest.php` and `tests/Feature/Quality/ItemQualityTest.php`. The full suite has **181 passing**.
 4. ✅ **Duplicate detection** (2026-11-23): `app/Quality/DuplicateFinder.php`, a built-in "Possible duplicate" rule, not counted in the score. Tests: `tests/Feature/Quality/DuplicateFinderTest.php`.
 5. ✅ **Review workflow + publish gate** (2026-11-23): `app/Quality/ReviewWorkflow.php`, `ItemReviewController`, `items.review_status` + `items.published_at`, approval policy `item.publish`, switch `QUALITY_PUBLISH_GATE`. Tests: `tests/Feature/Quality/ReviewWorkflowTest.php`.
 6. ✅ **Reason required on price changes** (2026-11-23): `app/Quality/PriceChangeGate.php`, `item_changes.reason`, `item_price_changes`, approval policy `item.price_change` (selling-price changes over 20% need a second person). Tests: `tests/Feature/Quality/PriceChangeTest.php`.
-7. **Quality dashboard** ← next: + **consistent counts** (fixes IC-1/IC-2).
+7. ✅ **Quality dashboard + consistent counts** (2026-11-23): `app/Quality/QualityReport.php`, `QualityDashboardController` (screen + items/issues CSV), `app/Support/CatalogCounts.php` used by Dashboard, Items, Stock Summary, Brands. Tests: `tests/Feature/Quality/DashboardAndCountsTest.php`. **Item Quality port complete.**
 
 ### Then
 
-- **Evaluation:** a synthetic messy catalog + defect generator with known "ground truth", then precision/recall of the rules (like CQARS's `evaluate.php`), and before/after numbers baseline vs Item Quality.
+- ✅ **Evaluation** (2026-11-24): `php artisan quality:evaluate --seed=N` (`app/Evaluation/SyntheticCatalog.php`, `app/Console/Commands/EvaluateItemQuality.php`), rolled back after each run. Results and the threats to validity are in [item-module/04-evaluation.md](item-module/04-evaluation.md); raw files are in `docs/item-module/evaluation/seed*/`. Headline numbers: 941 items, 464/464 planted flags caught, 0/155 decoys flagged; error items live: Sors 141 vs Item Quality 0; 0/78 blind spots caught (the honest limit).
+- **Next → the LaTeX report** (see below). Before that, optionally: hand-click the new screens, and finish the Sors observations.
 - **Finish Sors observations** listed above (read-only).
 - **Write the report in LaTeX**: Gantt chart starting with September orientation, architecture/ER/sequence diagrams, lessons learned, related work (you'll need to verify every citation yourself).
 - Optional: CQARS's open to-dos (supervisor decisions D1–D14, auditing ~30 real items, a usability session).
 
 ### To resume
 
-Say **"next"** to continue with step 7 (quality dashboard + consistent counts) of section 3.
+Item Quality and the evaluation are done. Say **"next"** to start the LaTeX report.

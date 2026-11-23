@@ -58,6 +58,8 @@ class StockSummaryController extends Controller
             'totals' => [
                 'units' => (int) (clone $stockQuery)->sum('quantity'),
                 'out_of_stock_lines' => (clone $stockQuery)->where('quantity', 0)->count(),
+                // FR-Q10: item-level counts from the shared source, so they match the Dashboard and Items page.
+                ...\App\Support\CatalogCounts::stock($ids),
             ],
             'filters' => $request->only('search', 'brand_id'),
         ]);

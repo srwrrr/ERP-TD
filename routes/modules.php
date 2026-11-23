@@ -15,6 +15,7 @@ use App\Http\Controllers\Modules\Item\CategoryController;
 use App\Http\Controllers\Modules\Item\AttributeSetController;
 use App\Http\Controllers\Modules\Item\ItemController;
 use App\Http\Controllers\Modules\Item\ItemReviewController;
+use App\Http\Controllers\Modules\Item\QualityDashboardController;
 use App\Http\Controllers\Modules\Item\QualityIssueController;
 use App\Http\Controllers\Modules\Item\QualityRuleController;
 use App\Http\Controllers\Modules\Item\SpecificationTemplateController;
@@ -109,6 +110,8 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('items/{item}/price-changes/{change}/reject', [ItemReviewController::class, 'rejectPrice'])->middleware('permission:item.items.approve')->name('items.price-changes.reject');
 
         // Item Quality (CQARS port)
+        Route::get('quality-dashboard', [QualityDashboardController::class, 'index'])->middleware('permission:item.quality-dashboard.view')->name('quality-dashboard.index');
+        Route::get('quality-dashboard/export/{type}', [QualityDashboardController::class, 'export'])->middleware('permission:item.quality-dashboard.export')->name('quality-dashboard.export');
         Route::get('quality-rules', [QualityRuleController::class, 'index'])->middleware('permission:item.quality-rules.view')->name('quality-rules.index');
         Route::post('quality-rules', [QualityRuleController::class, 'store'])->middleware('permission:item.quality-rules.create')->name('quality-rules.store');
         Route::post('quality-rules/run', [QualityRuleController::class, 'run'])->middleware('permission:item.quality-rules.run')->name('quality-rules.run');

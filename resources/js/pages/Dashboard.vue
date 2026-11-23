@@ -8,7 +8,7 @@ import { AlertTriangle, ArrowLeftRight, Boxes, Package } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 defineProps<{
-    cards: { items: number; units: number; low_stock: number; open_transfers: number } | null;
+    cards: { items: number; units: number; low_stock: number; out_of_stock: number; open_transfers: number } | null;
     lowStock: { id: number; name: string; sku: string; on_hand: number; reorder_level: number }[];
     recent: { id: number; description: string; user: string | null; at: string }[];
 }>();
@@ -34,8 +34,10 @@ const user = computed(() => usePage<SharedData>().props.auth.user);
                     <div class="mt-2 text-3xl font-semibold">{{ formatNumber(cards.units) }}</div>
                 </div>
                 <div class="rounded-xl border bg-card p-4">
-                    <div class="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle class="size-4" /> Low stock items</div>
-                    <div class="mt-2 text-3xl font-semibold">{{ formatNumber(cards.low_stock) }}</div>
+                    <div class="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle class="size-4" /> Out of stock / low stock</div>
+                    <div class="mt-2 text-3xl font-semibold">
+                        {{ formatNumber(cards.out_of_stock) }}<span class="text-lg text-muted-foreground"> / {{ formatNumber(cards.low_stock) }}</span>
+                    </div>
                 </div>
                 <div class="rounded-xl border bg-card p-4">
                     <div class="flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeftRight class="size-4" /> Open transfers</div>

@@ -35,7 +35,7 @@ const props = defineProps<{
     rows: Paginated<Row>;
     warehouses: { id: number; code: string; name: string }[];
     brands: { id: number; name: string }[];
-    totals: { units: number; out_of_stock_lines: number };
+    totals: { units: number; out_of_stock_lines: number; tracked: number; out_of_stock: number; low_stock: number; in_stock: number };
     filters: { search?: string; brand_id?: string };
 }>();
 
@@ -54,9 +54,13 @@ const expanded = reactive<Record<number, boolean>>({});
         <div class="flex flex-1 flex-col gap-5 p-4">
             <PageHeader title="Stock Summary" description="On-hand quantity per item and warehouse." />
 
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Units on hand</div><div class="text-2xl font-semibold">{{ formatNumber(totals.units) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Out-of-stock lines</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock_lines) }}</div></div>
+                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Out of stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock) }}</div></div>
+                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Low stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.low_stock) }}</div></div>
+                <div class="rounded-lg border bg-card p-3" title="Item–warehouse pairs with zero on hand. Not the same as out-of-stock items: an item can be empty in one warehouse and stocked in another.">
+                    <div class="text-xs text-muted-foreground">Empty warehouse slots</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock_lines) }}</div>
+                </div>
             </div>
 
             <div class="flex flex-wrap gap-2">

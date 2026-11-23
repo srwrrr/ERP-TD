@@ -13,10 +13,12 @@ use App\Models\QualityIssue;
 use App\Models\Unit;
 use App\Models\User;
 use App\Quality\DuplicateFinder;
+use App\Quality\IssueService;
 use App\Quality\PriceChangeGate;
 use App\Quality\QualityChecker;
 use Illuminate\Validation\ValidationException;
 use App\Quality\ReviewWorkflow;
+use App\Support\CatalogCounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,12 +60,8 @@ class ItemController extends Controller
                 'quality_score' => $i->quality_score, 'open_issues' => (int) $i->live_issues_count,
                 'review_status' => $i->review_status, 'live' => $i->published_at !== null,
             ]),
-            'summary' => [
-                'total' => Item::count(), 'active' => Item::where('status', 'active')->count(),
-                'serialized' => Item::where('is_serialized', true)->count(),
-                'in_review' => Item::where('review_status', 'in_review')->count(),
-                'live' => Item::whereNotNull('published_at')->count(),
-            ],
+            // FR-Q10: the same counts as the Dashboard and Stock Summary (fixes Sors IC-1); FR-B7 stock cards.
+            'summary' => [...CatalogCounts::items(), ...CatalogCounts::stock($request->user()->accessibleWarehouseIds())],
             'gate' => ReviewWorkflow::enabled(),
             'brands' => Brand::orderBy('name')->get(['id', 'name']),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
@@ -244,6 +242,10 @@ class ItemController extends Controller
 
         AuditLog::record('item.deleted', $item, "Deleted item {$item->sku}");
         $item->delete();
+        // A deleted item's issues are closed, so issue counts never include items nobody can see (FR-Q10).
+        foreach ($item->qualityIssues()->where('status', '<>', 'closed')->get() as $issue) {
+            IssueService::move($issue, 'closed', auth()->id(), 'Item deleted');
+        }
         $this->duplicates->sync(auth()->id()); // its twin is no longer a duplicate
 
         return back()->with('success', 'Item deleted.');

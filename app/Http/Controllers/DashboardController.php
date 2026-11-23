@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Item;
 use App\Models\Stock;
 use App\Models\StockMovement;
+use App\Support\CatalogCounts;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,20 +21,17 @@ class DashboardController extends Controller
 
         $canInventory = $user->hasPermission('inventory.stock-summary.view');
 
-        $lowStock = $canInventory
-            ? Item::query()->where('is_track_inventory', true)
-                ->withSum(['stocks as on_hand' => fn ($q) => $q->when($ids !== null, fn ($w) => $w->whereIn('warehouse_id', $ids))], 'quantity')
-                ->get()->filter(fn ($i) => (int) $i->on_hand <= $i->reorder_level)
-                ->sortBy('on_hand')->take(6)
-                ->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'sku' => $i->sku, 'on_hand' => (int) $i->on_hand, 'reorder_level' => $i->reorder_level])
-                ->values()
-            : [];
+        // FR-Q10: counts come from CatalogCounts, the same source as the Items and Stock Summary pages. (The old card
+        // counted the 6-row list below, so it could never show more than 6.)
+        $lowStock = $canInventory ? CatalogCounts::reorderList($ids) : [];
+        $stock = $canInventory ? CatalogCounts::stock($ids) : null;
 
         return Inertia::render('Dashboard', [
             'cards' => $canInventory ? [
                 'items' => Item::count(),
                 'units' => (int) $stocks()->sum('quantity'),
-                'low_stock' => count($lowStock),
+                'low_stock' => $stock['low_stock'],
+                'out_of_stock' => $stock['out_of_stock'],
                 'open_transfers' => StockMovement::whereIn('status', ['pending', 'approved', 'in_transit'])
                     ->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('source_warehouse_id', $ids)->orWhereIn('destination_warehouse_id', $ids)))
                     ->count(),

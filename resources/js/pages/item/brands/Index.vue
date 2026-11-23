@@ -23,7 +23,7 @@ interface Brand {
     items_count: number;
 }
 
-const props = defineProps<{ brands: Paginated<Brand>; filters: { search?: string } }>();
+const props = defineProps<{ brands: Paginated<Brand>; stats: { total: number; active: number; inactive: number }; filters: { search?: string } }>();
 
 const can = useCan();
 const breadcrumbs: BreadcrumbItem[] = [
@@ -70,6 +70,12 @@ function remove(b: Brand) {
             <PageHeader title="Brands" description="Manufacturers and labels your items belong to.">
                 <Button v-if="can('item.brand.create')" @click="openCreate"><Plus /> Add brand</Button>
             </PageHeader>
+
+            <div class="grid gap-3 sm:grid-cols-3">
+                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total brands</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
+                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ stats.active }}</div></div>
+                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Inactive</div><div class="text-2xl font-semibold">{{ stats.inactive }}</div></div>
+            </div>
 
             <Input v-model="filters.search" placeholder="Search brands…" class="max-w-xs" />
 

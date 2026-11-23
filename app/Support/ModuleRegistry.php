@@ -36,6 +36,7 @@ class ModuleRegistry
                     ['name' => 'Attribute Sets', 'slug' => 'attribute-sets'],
                     ['name' => 'Specification Templates', 'slug' => 'specification-templates'],
                     // Item Quality (CQARS port). "run" = full re-check of the catalogue.
+                    ['name' => 'Quality Dashboard', 'slug' => 'quality-dashboard', 'actions' => ['view', 'export']],
                     ['name' => 'Quality Rules', 'slug' => 'quality-rules', 'extras' => ['run']],
                     ['name' => 'Quality Issues', 'slug' => 'quality-issues', 'actions' => ['view', 'update']],
                 ],

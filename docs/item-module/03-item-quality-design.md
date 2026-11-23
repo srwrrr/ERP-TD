@@ -165,7 +165,38 @@ Notes for the report:
 - A percentage limit can be dodged by several small steps. Every step still needs a reason and is visible in history;
   a cumulative limit (for example over 7 days) is future work.
 
-## 9. First run on seed data (2026-11-23)
+## 9. Quality dashboard and consistent counts (FR-Q9, FR-Q10; fixes IC-1, IC-2)
+
+**Dashboard** (`/modules/item/quality-dashboard`, `App\Quality\QualityReport`):
+- Headline numbers: average score, open errors and warnings, live and blocked items.
+- Items per score band. This is a single series, so it has one hue and no legend.
+- Issues opened vs closed per week for 8 weeks. Two series (validated palette slots 1–2), with a legend and a table view.
+- Open and dismissed issues per rule.
+- Items marked online but not live, each with the reason.
+
+**CSV exports** (items, issues) read the same `QualityReport` methods as the screen, so a number on screen is the number in the file.
+- They are UTF-8 with a BOM so Excel shows ৳ and Bangla correctly.
+- They need `item.quality-dashboard.export`; staff can view but not export.
+
+**Consistent counts** (`App\Support\CatalogCounts`). Every count card that shows stock or brand numbers now uses one source with one written definition:
+
+| Count | Definition |
+|---|---|
+| Out of stock | stock-tracked **item** with total on hand ≤ 0 (summed over the warehouses the viewer can see) |
+| Low stock | stock-tracked item with 0 < on hand ≤ its reorder level |
+| In stock | the rest; out + low + in = stock-tracked items |
+| Brands | active + inactive = total, from one grouped query |
+
+The screens that use it: Dashboard, Items, Stock Summary, Brands.
+- Stock Summary still shows empty warehouse slots (item × warehouse with 0 on hand). It is labelled as such with a tooltip,
+  because it counts something different: an item can be empty in one warehouse and stocked in another. Mixing these
+  two meanings is the most likely cause of Sors IC-1 (1,388 vs 121).
+- **Found and fixed in our own baseline:** the Dashboard's "low stock" card counted the 6-row preview list, so it could
+  never show more than 6. It was the same kind of bug as IC-1, so it is worth a line in the report.
+- Deleting an item now closes its open issues ("Item deleted"), so issue counts never include items nobody can see.
+  The dashboard and the issue queue show the same totals, and a test checks this.
+
+## 10. First run on seed data (2026-11-23)
 
 52 synthetic items, 731 checks: 486 passed, 245 failed, 245 issues opened.
 This is not an evaluation result. The seed data was not built with known defects. The real evaluation uses the

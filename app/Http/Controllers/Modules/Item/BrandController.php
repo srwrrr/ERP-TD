@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Modules\Item;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Brand;
+use App\Support\CatalogCounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,7 +21,8 @@ class BrandController extends Controller
             ->when($request->string('search')->toString(), fn ($q, $s) => $q->where('name', 'ilike', "%{$s}%"))
             ->orderBy('name')->paginate(15)->withQueryString();
 
-        return Inertia::render('item/brands/Index', ['brands' => $brands, 'filters' => $request->only('search')]);
+        // FR-Q10 (fixes Sors IC-2): active + inactive always equals total.
+        return Inertia::render('item/brands/Index', ['brands' => $brands, 'stats' => CatalogCounts::brands(), 'filters' => $request->only('search')]);
     }
 
     public function store(Request $request): RedirectResponse
