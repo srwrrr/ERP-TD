@@ -112,6 +112,11 @@ class AclSeeder extends Seeder
             'label' => 'Sale returns & refunds', 'threshold' => 20000,
             'standard_permission' => 'sale.returns.approve', 'high_permission' => 'sale.returns.approve-high',
         ]);
+        // Item Quality: publishing an item needs someone other than its editors (FR-Q7).
+        \App\Models\ApprovalPolicy::updateOrCreate(['action' => 'item.publish'], [
+            'label' => 'Item publication (website)', 'threshold' => null,
+            'standard_permission' => 'item.items.approve', 'high_permission' => null,
+        ]);
     }
 
     private function seedUsers(): void

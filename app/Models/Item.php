@@ -19,6 +19,7 @@ class Item extends Model
         'featured', 'reorder_level', 'created_by',
         'warranty_days', 'weight_kg', 'length_cm', 'width_cm', 'height_cm',
         'short_description', 'description', 'key_features', 'meta_title', 'meta_description', 'specification_template_id',
+        'review_status', 'published_at', // set only by App\Quality\ReviewWorkflow, never from the item form
     ];
 
     /** Columns whose changes are written to item_changes (bookkeeping columns are left out). */
@@ -27,7 +28,13 @@ class Item extends Model
         'purchasing_price', 'available_in_pos', 'available_in_ecommerce', 'is_saleable', 'is_purchaseable', 'is_returnable',
         'is_serialized', 'is_track_inventory', 'featured', 'reorder_level', 'warranty_days', 'weight_kg', 'length_cm',
         'width_cm', 'height_cm', 'short_description', 'description', 'key_features', 'meta_title', 'meta_description',
-        'specification_template_id',
+        'specification_template_id', 'review_status', 'published_at',
+    ];
+
+    /** Fields shown on the website: changing any of them sends an approved item back for review (FR-Q6). */
+    public const CONTENT = [
+        'name', 'short_description', 'description', 'key_features', 'meta_title', 'meta_description',
+        'specification_template_id', 'brand_id',
     ];
 
     protected function casts(): array
@@ -39,7 +46,7 @@ class Item extends Model
             'selling_price' => 'decimal:2', 'regular_price' => 'decimal:2', 'purchasing_price' => 'decimal:2',
             'vat_rate' => 'decimal:2', 'weight_kg' => 'decimal:3', 'length_cm' => 'decimal:2', 'width_cm' => 'decimal:2',
             'height_cm' => 'decimal:2', 'key_features' => 'array',
-            'quality_score' => 'decimal:2', 'quality_checked_at' => 'datetime',
+            'quality_score' => 'decimal:2', 'quality_checked_at' => 'datetime', 'published_at' => 'datetime',
         ];
     }
 

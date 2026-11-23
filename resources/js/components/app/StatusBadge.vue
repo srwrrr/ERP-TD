@@ -29,6 +29,8 @@ const tone: Record<string, string> = {
     dismissed: 'bg-muted text-muted-foreground',
     error: 'bg-red-500/15 text-red-700 dark:text-red-400',
     warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    // Item review
+    needs_changes: 'bg-red-500/15 text-red-700 dark:text-red-400',
 };
 </script>
 

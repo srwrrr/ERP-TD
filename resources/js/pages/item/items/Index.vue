@@ -30,14 +30,17 @@ interface Row {
     has_variants: boolean;
     quality_score: string | null;
     open_issues: number;
+    review_status: string;
+    live: boolean;
 }
 
 const props = defineProps<{
     items: Paginated<Row>;
-    summary: { total: number; active: number; serialized: number };
+    summary: { total: number; active: number; serialized: number; in_review: number; live: number };
+    gate: boolean;
     brands: { id: number; name: string }[];
     categories: { id: number; name: string }[];
-    filters: { search?: string; brand_id?: string; category_id?: string; status?: string };
+    filters: { search?: string; brand_id?: string; category_id?: string; status?: string; review?: string };
 }>();
 
 const can = useCan();
@@ -47,7 +50,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const filters = useFilters(
-    { search: props.filters.search ?? '', brand_id: props.filters.brand_id ?? '', category_id: props.filters.category_id ?? '', status: props.filters.status ?? '' },
+    { search: props.filters.search ?? '', brand_id: props.filters.brand_id ?? '', category_id: props.filters.category_id ?? '', status: props.filters.status ?? '', review: props.filters.review ?? '' },
     route('item.items.index'),
 );
 
@@ -67,10 +70,16 @@ function remove(i: Row) {
                 </Button>
             </PageHeader>
 
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total items</div><div class="text-2xl font-semibold">{{ summary.total }}</div></div>
                 <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ summary.active }}</div></div>
                 <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Serial tracked</div><div class="text-2xl font-semibold">{{ summary.serialized }}</div></div>
+                <button type="button" class="rounded-lg border bg-card p-3 text-left hover:bg-accent" :class="filters.review === 'live' ? 'border-primary' : ''" @click="filters.review = filters.review === 'live' ? '' : 'live'">
+                    <div class="text-xs text-muted-foreground">Live on website</div><div class="text-2xl font-semibold">{{ summary.live }}</div>
+                </button>
+                <button v-if="gate" type="button" class="rounded-lg border bg-card p-3 text-left hover:bg-accent" :class="filters.review === 'in_review' ? 'border-primary' : ''" @click="filters.review = filters.review === 'in_review' ? '' : 'in_review'">
+                    <div class="text-xs text-muted-foreground">Awaiting review</div><div class="text-2xl font-semibold">{{ summary.in_review }}</div>
+                </button>
             </div>
 
             <div class="flex flex-wrap gap-2">
@@ -88,6 +97,14 @@ function remove(i: Row) {
                     <option value="active">Active</option>
                     <option value="draft">Draft</option>
                     <option value="inactive">Inactive</option>
+                </SelectInput>
+                <SelectInput v-if="gate" v-model="filters.review" class="w-44">
+                    <option value="">Any review state</option>
+                    <option value="draft">Draft</option>
+                    <option value="in_review">In review</option>
+                    <option value="needs_changes">Needs changes</option>
+                    <option value="approved">Approved</option>
+                    <option value="live">Live on website</option>
                 </SelectInput>
             </div>
 
@@ -113,7 +130,11 @@ function remove(i: Row) {
                             <QualityScore :score="i.quality_score" />
                             <span v-if="i.open_issues" class="ml-1 text-xs text-muted-foreground">{{ i.open_issues }} issue{{ i.open_issues === 1 ? '' : 's' }}</span>
                         </td>
-                        <td><StatusBadge :value="i.status" /></td>
+                        <td class="whitespace-nowrap">
+                            <StatusBadge :value="i.status" />
+                            <span v-if="i.live" class="ml-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">● Live</span>
+                            <span v-else-if="gate && i.review_status === 'in_review'" class="ml-1 text-xs text-muted-foreground">in review</span>
+                        </td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('item.items.update')" as-child variant="ghost" size="icon">

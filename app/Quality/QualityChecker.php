@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class QualityChecker
 {
-    public function __construct(private Validator $validator, private DuplicateFinder $duplicates) {}
+    public function __construct(private Validator $validator, private DuplicateFinder $duplicates, private ReviewWorkflow $review) {}
 
     /** @return array{score: ?float, passed: int, failed: int, opened: int, closed: int, reopened: int} */
     public function check(Item $item, ?int $userId = null, ?Collection $rules = null): array
@@ -84,6 +84,7 @@ class QualityChecker
         });
 
         $item->forceFill(['quality_score' => $sum['score'], 'quality_checked_at' => now()])->syncOriginal();
+        $this->review->enforce($item); // publish gate: a live item that now has errors comes off the website
 
         return $sum;
     }

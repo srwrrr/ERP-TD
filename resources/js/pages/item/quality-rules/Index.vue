@@ -161,7 +161,7 @@ function runAll() {
         <div class="flex flex-1 flex-col gap-5 p-4">
             <PageHeader
                 title="Quality Rules"
-                description="Checks every item is held to. Errors are must-fix problems, warnings are style issues; both lower the score. Saving a rule re-checks all items."
+                description="Checks every item is held to. Errors keep an item off the website; warnings only lower its score. Saving a rule re-checks all items."
             >
                 <Button v-if="can('item.quality-rules.run')" variant="outline" :disabled="running" @click="runAll">
                     <Play /> {{ running ? 'Checking…' : 'Run all checks' }}

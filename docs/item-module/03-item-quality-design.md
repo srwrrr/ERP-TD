@@ -101,7 +101,46 @@ Limits, for the report:
 
 On the 52 seeded items the duplicate check finds **0** matches, which is correct: no seeded item is a duplicate.
 
-## 7. First run on seed data (2026-11-23)
+## 7. Review workflow and publish gate (FR-Q6, FR-Q7; fixes IP-1, IP-4)
+
+`App\Quality\ReviewWorkflow` is the ERP-TD version of CQARS `ReviewWorkflow`, simplified to four states:
+
+```
+draft ──submit──► in_review ──approve──► approved ──(website content edited)──► draft
+                     │  ▲
+     request changes ▼  │ submit
+                 needs_changes
+```
+
+- **Two flags, not one.**
+  - `available_in_ecommerce` keeps its Sors meaning: the item is *meant* for the website, and website-scoped rules use it.
+  - New `published_at` means the item is *actually* live.
+  - In Sors the two were the same thing, which is how ৳0 items went live (IP-4).
+- **Submit** is refused while the item has error-level issues. Reviewers never see items that would fail anyway.
+- **Approve** reuses the shared approval engine (I-3, action `item.publish`, permission `item.items.approve`). On top
+  of the engine's "nobody decides their own request", **nobody who edited website content since the last approval**
+  may approve. This is read from item history, including spec and image changes, which are now logged there too.
+- **Request changes** needs a note. The editor sees it on the item page.
+- **Gate:**
+  - An item is live only while all of these hold: approved, marked "Available online", and no error-level issues.
+  - After every quality check, a live item that breaks any of these is taken offline automatically, with an audit entry.
+  - Warnings never block.
+- **Edits:**
+  - Changing website content (name, descriptions, key features, SEO, brand, specs, template, images, alt text) sends
+    an approved or in-review item back to draft and takes it offline.
+  - Price and stock settings do not; price changes get their own control in FR-Q8.
+- **Baseline switch:** `QUALITY_PUBLISH_GATE=false` (config `quality.publish_gate`) restores Sors behaviour, where ticking
+  "Available online" publishes immediately. The evaluation can then run both modes on the same data.
+
+Trade-offs to discuss in the report:
+1. **Strict re-review.** Fixing a typo on a live item takes it offline until someone re-approves it. Content is not versioned,
+   so this is the only way to guarantee the website shows reviewed text. Future work: keep the approved version live
+   while a draft is reviewed.
+2. **Rollout.** On first run, every item that Sors-style data had live but nobody had reviewed comes off the website.
+   On the seed data that was 35 items, all of which also had error-level issues. A real rollout would grandfather or
+   batch-review them first.
+
+## 8. First run on seed data (2026-11-23)
 
 52 synthetic items, 731 checks: 486 passed, 245 failed, 245 issues opened.
 This is not an evaluation result. The seed data was not built with known defects. The real evaluation uses the

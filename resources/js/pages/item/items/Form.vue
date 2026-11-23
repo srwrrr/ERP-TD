@@ -25,6 +25,7 @@ const props = defineProps<{
     categories: { id: number; name: string }[];
     units: { code: string; name: string }[];
     templates: { id: number; name: string; rows: { group: string | null; label: string }[] }[];
+    gate: boolean;
 }>();
 
 type SpecRow = { group: string | null; label: string; value: string | null };
@@ -257,6 +258,10 @@ function submit() {
                         <input v-model="(form as any)[key]" type="checkbox" class="size-4 rounded border-input" /> {{ label }}
                     </label>
                 </div>
+                <p v-if="gate" class="mt-2 text-xs text-muted-foreground">
+                    “Available online” marks the item for the website. It goes live only after someone who did not edit it approves it,
+                    and changing its website content later sends it back for review.
+                </p>
             </section>
 
             <section class="rounded-lg border bg-card p-4">

@@ -14,6 +14,7 @@ use App\Http\Controllers\Modules\Item\BrandController;
 use App\Http\Controllers\Modules\Item\CategoryController;
 use App\Http\Controllers\Modules\Item\AttributeSetController;
 use App\Http\Controllers\Modules\Item\ItemController;
+use App\Http\Controllers\Modules\Item\ItemReviewController;
 use App\Http\Controllers\Modules\Item\QualityIssueController;
 use App\Http\Controllers\Modules\Item\QualityRuleController;
 use App\Http\Controllers\Modules\Item\SpecificationTemplateController;
@@ -96,6 +97,13 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('items/{item}/images', [ItemController::class, 'storeImages'])->middleware('permission:item.items.update')->name('items.images.store');
         Route::put('items/{item}/images/{image}', [ItemController::class, 'updateImage'])->middleware('permission:item.items.update')->name('items.images.update');
         Route::delete('items/{item}/images/{image}', [ItemController::class, 'destroyImage'])->middleware('permission:item.items.update')->name('items.images.destroy');
+
+        // Review workflow and publish gate
+        Route::post('items/{item}/review/submit', [ItemReviewController::class, 'submit'])->middleware('permission:item.items.update')->name('items.review.submit');
+        Route::post('items/{item}/review/approve', [ItemReviewController::class, 'approve'])->middleware('permission:item.items.approve')->name('items.review.approve');
+        Route::post('items/{item}/review/request-changes', [ItemReviewController::class, 'requestChanges'])->middleware('permission:item.items.approve')->name('items.review.request-changes');
+        Route::post('items/{item}/publish', [ItemReviewController::class, 'publish'])->middleware('permission:item.items.update')->name('items.publish');
+        Route::post('items/{item}/unpublish', [ItemReviewController::class, 'unpublish'])->middleware('permission:item.items.update')->name('items.unpublish');
 
         // Item Quality (CQARS port)
         Route::get('quality-rules', [QualityRuleController::class, 'index'])->middleware('permission:item.quality-rules.view')->name('quality-rules.index');

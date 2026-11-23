@@ -10,7 +10,9 @@ import { useCan } from '@/composables/useCan';
 import { formatBDT, formatDateTime } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import FormField from '@/components/app/FormField.vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ImagePlus, Pencil, Trash2 } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
 
@@ -81,7 +83,29 @@ interface Quality {
     issues: Issue[];
 }
 
-const props = defineProps<{ item: ItemView; history: Change[]; quality: Quality; assignees: { id: number; name: string }[] }>();
+interface Review {
+    gate: boolean;
+    status: 'draft' | 'in_review' | 'needs_changes' | 'approved';
+    published_at: string | null;
+    publish_block: string | null;
+    approve_block: string | null;
+    history: { id: number; status: string; requested_by: string | null; requested_at: string; decided_by: string | null; decided_at: string | null; comment: string | null }[];
+}
+
+const props = defineProps<{ item: ItemView; history: Change[]; quality: Quality; review: Review; assignees: { id: number; name: string }[] }>();
+
+const reviewLabels: Record<string, string> = { draft: 'Draft', in_review: 'In review', needs_changes: 'Needs changes', approved: 'Approved' };
+const reviewForm = useForm({ comment: '' });
+const decision = ref<'approve' | 'request-changes' | null>(null);
+function openDecision(kind: 'approve' | 'request-changes') {
+    reviewForm.reset();
+    reviewForm.clearErrors();
+    decision.value = kind;
+}
+function decide() {
+    reviewForm.post(route(`item.items.review.${decision.value}`, props.item.id), { preserveScroll: true, onSuccess: () => (decision.value = null) });
+}
+const act = (name: string) => router.post(route(name, props.item.id), {}, { preserveScroll: true });
 
 const liveIssues = computed(() => props.quality.issues.filter((i) => i.status !== 'dismissed'));
 const errorCount = computed(() => liveIssues.value.filter((i) => i.severity === 'error').length);
@@ -133,6 +157,7 @@ const fieldLabels: Record<string, string> = {
     vat_rate: 'VAT rate', brand_id: 'Brand', specification_template_id: 'Specification template', key_features: 'Key features',
     short_description: 'Short description', meta_title: 'SEO title', meta_description: 'SEO description', weight_kg: 'Weight (kg)',
     available_in_ecommerce: 'Available online', available_in_pos: 'Available in POS', reorder_level: 'Reorder level',
+    review_status: 'Review status', published_at: 'Published', specifications: 'Specifications', images: 'Images',
 };
 const labelFor = (f: string) => fieldLabels[f] ?? f.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 const short = (v: string | null) => (v === null || v === '' ? '—' : v.length > 80 ? `${v.slice(0, 80)}…` : v);
@@ -173,6 +198,58 @@ function removeImage(id: number) {
                 <StatusBadge :value="item.status" />
                 <Button v-if="can('item.items.update')" as-child><Link :href="route('item.items.edit', item.id)"><Pencil /> Edit item</Link></Button>
             </PageHeader>
+
+            <!-- Review and publishing (Item Quality publish gate) -->
+            <section v-if="review.gate" class="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-muted-foreground">Review</span>
+                    <StatusBadge :value="review.status === 'in_review' ? 'pending' : review.status" :labels="{ pending: 'In review', needs_changes: 'Needs changes' }" />
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-muted-foreground">Website</span>
+                    <StatusBadge :value="review.published_at ? 'active' : 'inactive'" :labels="{ active: 'Live', inactive: 'Not live' }" />
+                </div>
+                <p class="min-w-0 flex-1 text-xs text-muted-foreground">
+                    <template v-if="review.status === 'needs_changes' && review.history[0]?.comment">
+                        Sent back by {{ review.history[0].decided_by }}: “{{ review.history[0].comment }}”
+                    </template>
+                    <template v-else-if="review.status === 'in_review' && review.approve_block">{{ review.approve_block }}</template>
+                    <template v-else-if="!review.published_at && review.publish_block">Not live: {{ review.publish_block }}</template>
+                </p>
+                <div class="flex flex-wrap gap-1">
+                    <Button v-if="can('item.items.update') && ['draft', 'needs_changes'].includes(review.status)" size="sm" @click="act('item.items.review.submit')">
+                        Submit for review
+                    </Button>
+                    <template v-if="review.status === 'in_review' && can('item.items.approve')">
+                        <Button size="sm" :disabled="!!review.approve_block" @click="openDecision('approve')">Approve</Button>
+                        <Button size="sm" variant="outline" @click="openDecision('request-changes')">Request changes</Button>
+                    </template>
+                    <Button v-if="can('item.items.update') && review.status === 'approved' && !review.published_at && !review.publish_block" size="sm" variant="outline" @click="act('item.items.publish')">
+                        Publish
+                    </Button>
+                    <Button v-if="can('item.items.update') && review.published_at" size="sm" variant="ghost" @click="act('item.items.unpublish')">Unpublish</Button>
+                </div>
+            </section>
+
+            <Dialog :open="decision !== null" @update:open="(v) => !v && (decision = null)">
+                <DialogContent class="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{{ decision === 'approve' ? 'Approve for the website' : 'Request changes' }}</DialogTitle>
+                        <DialogDescription>
+                            {{ decision === 'approve' ? (item.available_in_ecommerce ? 'The item goes live straight away.' : 'The item is approved; it goes live once marked “Available online”.') : 'The editor sees your note on the item page.' }}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form class="grid gap-3" @submit.prevent="decide">
+                        <FormField :label="decision === 'approve' ? 'Comment (optional)' : 'What needs to change?'" :error="reviewForm.errors.comment" :required="decision !== 'approve'">
+                            <Input v-model="reviewForm.comment" maxlength="255" />
+                        </FormField>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" @click="decision = null">Cancel</Button>
+                            <Button type="submit" :disabled="reviewForm.processing">{{ decision === 'approve' ? 'Approve' : 'Send back' }}</Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <button type="button" class="rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent" @click="tab = 'Quality'">

@@ -31,7 +31,7 @@ class ModuleRegistry
                 'screens' => [
                     ['name' => 'Category', 'slug' => 'category'],
                     ['name' => 'Brand', 'slug' => 'brand'],
-                    ['name' => 'Items', 'slug' => 'items', 'extras' => ['export', 'import']],
+                    ['name' => 'Items', 'slug' => 'items', 'extras' => ['export', 'import', 'approve']],
                     ['name' => 'Units', 'slug' => 'units'],
                     ['name' => 'Attribute Sets', 'slug' => 'attribute-sets'],
                     ['name' => 'Specification Templates', 'slug' => 'specification-templates'],

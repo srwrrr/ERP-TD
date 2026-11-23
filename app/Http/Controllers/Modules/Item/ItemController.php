@@ -14,6 +14,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Quality\DuplicateFinder;
 use App\Quality\QualityChecker;
+use App\Quality\ReviewWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
-    public function __construct(private QualityChecker $checker, private DuplicateFinder $duplicates) {}
+    public function __construct(private QualityChecker $checker, private DuplicateFinder $duplicates, private ReviewWorkflow $review) {}
 
     public function index(Request $request): Response
     {
@@ -38,6 +39,7 @@ class ItemController extends Controller
             ->when($request->input('brand_id'), fn ($q, $b) => $q->where('brand_id', $b))
             ->when($request->input('category_id'), fn ($q, $c) => $q->whereHas('categories', fn ($w) => $w->where('categories.id', $c)))
             ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->input('review'), fn ($q, $r) => $r === 'live' ? $q->whereNotNull('published_at') : $q->where('review_status', $r))
             ->latest('id')->paginate(15)->withQueryString();
 
         return Inertia::render('item/items/Index', [
@@ -47,14 +49,18 @@ class ItemController extends Controller
                 'selling_price' => $i->selling_price, 'stock' => (int) $i->stock_quantity,
                 'reorder_level' => $i->reorder_level, 'is_serialized' => $i->is_serialized, 'has_variants' => $i->has_variants,
                 'quality_score' => $i->quality_score, 'open_issues' => (int) $i->live_issues_count,
+                'review_status' => $i->review_status, 'live' => $i->published_at !== null,
             ]),
             'summary' => [
                 'total' => Item::count(), 'active' => Item::where('status', 'active')->count(),
                 'serialized' => Item::where('is_serialized', true)->count(),
+                'in_review' => Item::where('review_status', 'in_review')->count(),
+                'live' => Item::whereNotNull('published_at')->count(),
             ],
+            'gate' => ReviewWorkflow::enabled(),
             'brands' => Brand::orderBy('name')->get(['id', 'name']),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'filters' => $request->only('search', 'brand_id', 'category_id', 'status'),
+            'filters' => $request->only('search', 'brand_id', 'category_id', 'status', 'review'),
         ]);
     }
 
@@ -113,6 +119,14 @@ class ItemController extends Controller
                 'user' => $h->user?->name, 'at' => $h->created_at->toIso8601String(),
             ]),
             'quality' => $this->qualityPanel($item),
+            'review' => [
+                'gate' => ReviewWorkflow::enabled(),
+                'status' => $item->review_status,
+                'published_at' => $item->published_at?->toIso8601String(),
+                'publish_block' => $this->review->publishBlockReason($item),
+                'approve_block' => $item->review_status === 'in_review' ? $this->review->approveBlockReason($item, $request->user()) : null,
+                'history' => $this->review->history($item),
+            ],
             'assignees' => $request->user()->hasPermission('item.quality-issues.update')
                 ? User::where('status', 'active')->orderBy('name')->get(['id', 'name']) : [],
         ]);
@@ -162,15 +176,27 @@ class ItemController extends Controller
     public function update(Request $request, Item $item): RedirectResponse
     {
         $data = $this->validated($request, $item);
+        $specsBefore = $this->specRows($item);
 
-        DB::transaction(function () use ($item, $data) {
+        $contentChanged = DB::transaction(function () use ($item, $data, $specsBefore) {
             $item->update([...$this->itemColumns($data), 'has_variants' => ! empty($data['variants'])]);
+            $columnsChanged = $item->wasChanged(Item::CONTENT);
             $item->categories()->sync($data['category_ids'] ?? []);
             $this->syncVariants($item, $data['variants'] ?? []);
             $this->syncSpecifications($item, $data['specifications'] ?? []);
+
+            $specsAfter = $this->specRows($item);
+            if ($specsAfter !== $specsBefore) {
+                $this->logContent($item, 'specifications', count($specsBefore).' rows', count($specsAfter).' rows');
+            }
+
+            return $columnsChanged || $specsAfter !== $specsBefore;
         });
 
         AuditLog::record('item.updated', $item, "Updated item {$item->sku}");
+        if ($contentChanged) {
+            $this->review->contentChanged($item);
+        }
         $this->checker->check($item, $request->user()->id);
         $this->duplicates->sync($request->user()->id);
 
@@ -199,6 +225,7 @@ class ItemController extends Controller
             'templates' => SpecificationTemplate::where('is_active', true)->with('rows:id,specification_template_id,group,label,position')
                 ->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'rows' => $t->rows->map->only('group', 'label')]),
+            'gate' => ReviewWorkflow::enabled(),
         ];
     }
 
@@ -207,11 +234,13 @@ class ItemController extends Controller
     {
         $request->validate(['images' => ['required', 'array', 'max:10'], 'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096']]);
 
+        $before = $item->images()->count();
         $position = (int) $item->images()->max('position');
         foreach ($request->file('images') as $file) {
             $item->images()->create(['path' => $file->store("items/{$item->id}", 'public'), 'position' => ++$position]);
         }
         AuditLog::record('item.images_added', $item, "Added images to item {$item->sku}", ['count' => count($request->file('images'))]);
+        $this->imagesChanged($item, "{$before} images", $item->images()->count().' images');
         $this->checker->check($item, $request->user()->id);
 
         return back()->with('success', 'Images added.');
@@ -220,7 +249,11 @@ class ItemController extends Controller
     public function updateImage(Request $request, Item $item, ItemImage $image): RedirectResponse
     {
         abort_unless($image->item_id === $item->id, 404);
+        $old = $image->alt_text;
         $image->update($request->validate(['alt_text' => ['nullable', 'string', 'max:160']]));
+        if ($image->wasChanged('alt_text')) {
+            $this->imagesChanged($item, 'alt text: '.($old ?? '—'), 'alt text: '.($image->alt_text ?? '—'));
+        }
         $this->checker->check($item, $request->user()->id);
 
         return back()->with('success', 'Image updated.');
@@ -232,9 +265,29 @@ class ItemController extends Controller
         Storage::disk('public')->delete($image->path);
         $image->delete();
         AuditLog::record('item.image_removed', $item, "Removed an image from item {$item->sku}");
+        $count = $item->images()->count();
+        $this->imagesChanged($item, ($count + 1).' images', "{$count} images");
         $this->checker->check($item, $request->user()->id);
 
         return back()->with('success', 'Image removed.');
+    }
+
+    /** Specification rows as plain arrays, for before/after comparison. */
+    private function specRows(Item $item): array
+    {
+        return $item->specifications()->get(['group', 'label', 'value'])->map->only('group', 'label', 'value')->all();
+    }
+
+    /** Images and specs live in their own tables, so their changes are written to item history here. */
+    private function logContent(Item $item, string $field, string $old, string $new): void
+    {
+        $item->history()->create(['user_id' => auth()->id(), 'field' => $field, 'old_value' => $old, 'new_value' => $new]);
+    }
+
+    private function imagesChanged(Item $item, string $old, string $new): void
+    {
+        $this->logContent($item, 'images', $old, $new);
+        $this->review->contentChanged($item);
     }
 
     private function validated(Request $request, ?Item $item = null): array
