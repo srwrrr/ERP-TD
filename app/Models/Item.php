@@ -39,6 +39,7 @@ class Item extends Model
             'selling_price' => 'decimal:2', 'regular_price' => 'decimal:2', 'purchasing_price' => 'decimal:2',
             'vat_rate' => 'decimal:2', 'weight_kg' => 'decimal:3', 'length_cm' => 'decimal:2', 'width_cm' => 'decimal:2',
             'height_cm' => 'decimal:2', 'key_features' => 'array',
+            'quality_score' => 'decimal:2', 'quality_checked_at' => 'datetime',
         ];
     }
 
@@ -101,6 +102,11 @@ class Item extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ItemImage::class)->orderBy('position');
+    }
+
+    public function qualityIssues(): HasMany
+    {
+        return $this->hasMany(QualityIssue::class);
     }
 
     /** Field-level change history (not "changes": Eloquent already uses $changes internally). */

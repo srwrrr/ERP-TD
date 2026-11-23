@@ -21,6 +21,14 @@ const tone: Record<string, string> = {
     scrapped: 'bg-red-500/15 text-red-700 dark:text-red-400',
     system: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
     custom: 'bg-muted text-muted-foreground',
+    // Item Quality issues
+    open: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    in_progress: 'bg-violet-500/15 text-violet-700 dark:text-violet-400',
+    resolved: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
+    closed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+    dismissed: 'bg-muted text-muted-foreground',
+    error: 'bg-red-500/15 text-red-700 dark:text-red-400',
+    warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
 };
 </script>
 

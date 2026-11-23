@@ -9,7 +9,10 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\SpecificationTemplate;
+use App\Models\QualityIssue;
 use App\Models\Unit;
+use App\Models\User;
+use App\Quality\QualityChecker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,11 +24,14 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
+    public function __construct(private QualityChecker $checker) {}
+
     public function index(Request $request): Response
     {
         $items = Item::query()
             ->with(['brand:id,name', 'categories:id,name'])
             ->withSum('stocks as stock_quantity', 'quantity')
+            ->withCount(['qualityIssues as live_issues_count' => fn ($q) => $q->live()])
             ->when($request->string('search')->toString(), fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('name', 'ilike', "%{$s}%")->orWhere('sku', 'ilike', "%{$s}%")->orWhere('barcode', 'like', "{$s}%")))
             ->when($request->input('brand_id'), fn ($q, $b) => $q->where('brand_id', $b))
@@ -39,6 +45,7 @@ class ItemController extends Controller
                 'brand' => $i->brand?->name, 'categories' => $i->categories->pluck('name'),
                 'selling_price' => $i->selling_price, 'stock' => (int) $i->stock_quantity,
                 'reorder_level' => $i->reorder_level, 'is_serialized' => $i->is_serialized, 'has_variants' => $i->has_variants,
+                'quality_score' => $i->quality_score, 'open_issues' => (int) $i->live_issues_count,
             ]),
             'summary' => [
                 'total' => Item::count(), 'active' => Item::where('status', 'active')->count(),
@@ -72,11 +79,12 @@ class ItemController extends Controller
         });
 
         AuditLog::record('item.created', $item, "Created item {$item->sku}");
+        $this->checker->check($item, $request->user()->id);
 
         return to_route('item.items.index')->with('success', 'Item created.');
     }
 
-    public function show(Item $item): Response
+    public function show(Request $request, Item $item): Response
     {
         $item->load(['brand:id,name', 'categories:id,name', 'variants', 'specificationTemplate:id,name', 'specifications', 'images',
             'history' => fn ($q) => $q->with('user:id,name')->limit(100)]);
@@ -102,7 +110,32 @@ class ItemController extends Controller
                 'id' => $h->id, 'field' => $h->field, 'old' => $h->old_value, 'new' => $h->new_value,
                 'user' => $h->user?->name, 'at' => $h->created_at->toIso8601String(),
             ]),
+            'quality' => $this->qualityPanel($item),
+            'assignees' => $request->user()->hasPermission('item.quality-issues.update')
+                ? User::where('status', 'active')->orderBy('name')->get(['id', 'name']) : [],
         ]);
+    }
+
+    /** Score plus every issue that is not closed (errors first), each with its history. */
+    private function qualityPanel(Item $item): array
+    {
+        $issues = $item->qualityIssues()->where('status', '<>', 'closed')
+            ->with(['rule:id,name,category', 'assignee:id,name', 'events' => fn ($q) => $q->with('user:id,name')])
+            ->orderByRaw("case severity when 'error' then 0 else 1 end")->orderBy('id')->get();
+
+        return [
+            'score' => $item->quality_score,
+            'checked_at' => $item->quality_checked_at?->toIso8601String(),
+            'closed_count' => $item->qualityIssues()->where('status', 'closed')->count(),
+            'issues' => $issues->map(fn (QualityIssue $i) => [
+                'id' => $i->id, 'rule' => $i->rule?->name, 'category' => $i->rule?->category, 'severity' => $i->severity,
+                'message' => $i->message, 'status' => $i->status, 'assignee' => $i->assignee?->name,
+                'events' => $i->events->map(fn ($e) => [
+                    'id' => $e->id, 'from' => $e->from_status, 'to' => $e->to_status, 'comment' => $e->comment,
+                    'user' => $e->user?->name ?? 'System', 'at' => $e->created_at?->toIso8601String(),
+                ]),
+            ]),
+        ];
     }
 
     public function edit(Item $item): Response
@@ -136,6 +169,7 @@ class ItemController extends Controller
         });
 
         AuditLog::record('item.updated', $item, "Updated item {$item->sku}");
+        $this->checker->check($item, $request->user()->id);
 
         return to_route('item.items.index')->with('success', 'Item updated.');
     }
@@ -174,6 +208,7 @@ class ItemController extends Controller
             $item->images()->create(['path' => $file->store("items/{$item->id}", 'public'), 'position' => ++$position]);
         }
         AuditLog::record('item.images_added', $item, "Added images to item {$item->sku}", ['count' => count($request->file('images'))]);
+        $this->checker->check($item, $request->user()->id);
 
         return back()->with('success', 'Images added.');
     }
@@ -182,16 +217,18 @@ class ItemController extends Controller
     {
         abort_unless($image->item_id === $item->id, 404);
         $image->update($request->validate(['alt_text' => ['nullable', 'string', 'max:160']]));
+        $this->checker->check($item, $request->user()->id);
 
         return back()->with('success', 'Image updated.');
     }
 
-    public function destroyImage(Item $item, ItemImage $image): RedirectResponse
+    public function destroyImage(Request $request, Item $item, ItemImage $image): RedirectResponse
     {
         abort_unless($image->item_id === $item->id, 404);
         Storage::disk('public')->delete($image->path);
         $image->delete();
         AuditLog::record('item.image_removed', $item, "Removed an image from item {$item->sku}");
+        $this->checker->check($item, $request->user()->id);
 
         return back()->with('success', 'Image removed.');
     }

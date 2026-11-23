@@ -37,7 +37,7 @@ We agreed **not** to back-date work or fake commits/dates. Keep it that way.
 
 - Laravel 12, PHP 8.4, Inertia 2, Vue 3 + TypeScript, Tailwind, shadcn-vue, PostgreSQL 17 — all in Docker.
 - If Docker is down, start Docker Desktop: `C:\Users\sarwa\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe`
-- Tests: `docker compose exec -T app php artisan test` → **128 passing / 825 assertions** at last run.
+- Tests: `docker compose exec -T app php artisan test` → **158 passing / 948 assertions** at last run (2026-11-23).
 - Front-end check + build: `docker compose run --rm vite sh -c "npx vue-tsc --noEmit && npm run build"` → clean.
 - Dev DB is migrated and seeded; `public/storage` link exists (needed for item images).
 
@@ -85,14 +85,14 @@ Migrations: `2026_11_20_000001_create_item_reference_tables.php`, `2026_11_20_00
 
 ## 3. What's next
 
-### Week 3 — Item Quality (the CQARS port) ← start here
+### Week 3 — Item Quality (the CQARS port)
 
-Bring CQARS's ideas into Laravel, mapped to FR-Q1–Q10:
+Bring CQARS's ideas into Laravel, mapped to FR-Q1–Q10. Design notes: [item-module/03-item-quality-design.md](item-module/03-item-quality-design.md).
 
-1. **Rules engine** — required fields, length limits, allowed values, URL checks, image alt text, rule scope (per category) and severity; include the Sors AI-builder "house style" as rules.
-2. **Stored quality score** per item (fixes IP-2 "completeness not stored").
-3. **Issues** — open / assigned / resolved / dismissed lifecycle.
-4. **Duplicate detection** (CQARS `DuplicateFinder`).
+1. ✅ **Rules engine** (2026-11-23): `app/Quality/` (Validator, ItemSnapshot, Scorer, QualityChecker), 10 rule types plus scope, 17 default rules in `QualityRuleSeeder`, **Quality Rules** screen, `quality:check` command scheduled nightly.
+2. ✅ **Stored quality score**: `items.quality_score` is updated on every save. It shows on the item list, and the item page has a Quality tab.
+3. ✅ **Issues**: `quality_issues` and `quality_issue_events`, with the **Quality Issues** queue (assign, resolve, recheck, dismiss with a reason, reopen). Tests: `tests/Unit/Quality/ValidatorTest.php` and `tests/Feature/Quality/ItemQualityTest.php`. The full suite has **158 passing**.
+4. **Duplicate detection** ← next (CQARS `DuplicateFinder`).
 5. **Review workflow + publish gate** — item can't go to the website until it passes; **no self-approval** (reuse the existing approvals engine, "I-3").
 6. **Reason required on price changes.**
 7. **Quality dashboard** + **consistent counts** (fixes IC-1/IC-2).
@@ -106,4 +106,4 @@ Bring CQARS's ideas into Laravel, mapped to FR-Q1–Q10:
 
 ### To resume
 
-Just say **"start item quality"** (or "next") and I'll pick up from section 3.
+Say **"next"** to continue with step 4 (duplicate detection) of section 3.

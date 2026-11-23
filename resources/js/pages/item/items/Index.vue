@@ -2,6 +2,7 @@
 import DataTable from '@/components/app/DataTable.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import Pagination from '@/components/app/Pagination.vue';
+import QualityScore from '@/components/app/QualityScore.vue';
 import SelectInput from '@/components/app/SelectInput.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,8 @@ interface Row {
     reorder_level: number;
     is_serialized: boolean;
     has_variants: boolean;
+    quality_score: string | null;
+    open_issues: number;
 }
 
 const props = defineProps<{
@@ -90,7 +93,7 @@ function remove(i: Row) {
 
             <DataTable :empty="!items.data.length" empty-text="No items match your filters.">
                 <thead>
-                    <tr><th>Item</th><th>Brand</th><th>Price</th><th>Stock</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr><th>Item</th><th>Brand</th><th>Price</th><th>Stock</th><th>Quality</th><th>Status</th><th class="text-right">Actions</th></tr>
                 </thead>
                 <tbody>
                     <tr v-for="i in items.data" :key="i.id">
@@ -105,6 +108,10 @@ function remove(i: Row) {
                         <td class="whitespace-nowrap">{{ formatBDT(i.selling_price) }}</td>
                         <td>
                             <span :class="i.stock <= i.reorder_level ? 'font-semibold text-destructive' : ''">{{ i.stock }}</span>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            <QualityScore :score="i.quality_score" />
+                            <span v-if="i.open_issues" class="ml-1 text-xs text-muted-foreground">{{ i.open_issues }} issue{{ i.open_issues === 1 ? '' : 's' }}</span>
                         </td>
                         <td><StatusBadge :value="i.status" /></td>
                         <td class="text-right">

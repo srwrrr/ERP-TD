@@ -12,6 +12,9 @@ class DatabaseSeeder extends Seeder
             AclSeeder::class,
             CatalogInventorySeeder::class,
             SalesPurchaseSeeder::class,
+            QualityRuleSeeder::class,
         ]);
+
+        app(\App\Quality\QualityChecker::class)->checkAll();
     }
 }

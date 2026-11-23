@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import DataTable from '@/components/app/DataTable.vue';
+import IssueActions from '@/components/app/IssueActions.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import QualityScore from '@/components/app/QualityScore.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,7 +64,28 @@ interface Change {
     at: string;
 }
 
-const props = defineProps<{ item: ItemView; history: Change[] }>();
+interface Issue {
+    id: number;
+    rule: string | null;
+    category: string | null;
+    severity: string;
+    message: string;
+    status: string;
+    assignee: string | null;
+    events: { id: number; from: string | null; to: string; comment: string | null; user: string; at: string | null }[];
+}
+interface Quality {
+    score: string | null;
+    checked_at: string | null;
+    closed_count: number;
+    issues: Issue[];
+}
+
+const props = defineProps<{ item: ItemView; history: Change[]; quality: Quality; assignees: { id: number; name: string }[] }>();
+
+const liveIssues = computed(() => props.quality.issues.filter((i) => i.status !== 'dismissed'));
+const errorCount = computed(() => liveIssues.value.filter((i) => i.severity === 'error').length);
+const expanded = ref<number | null>(null);
 
 const can = useCan();
 const breadcrumbs: BreadcrumbItem[] = [
@@ -71,7 +94,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: props.item.sku, href: '#' },
 ];
 
-const tabs = ['Overview', 'Specifications', 'Images', 'Variants', 'History'] as const;
+const tabs = ['Overview', 'Quality', 'Specifications', 'Images', 'Variants', 'History'] as const;
 const tab = ref<(typeof tabs)[number]>('Overview');
 
 const flags = computed(() =>
@@ -151,7 +174,14 @@ function removeImage(id: number) {
                 <Button v-if="can('item.items.update')" as-child><Link :href="route('item.items.edit', item.id)"><Pencil /> Edit item</Link></Button>
             </PageHeader>
 
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <button type="button" class="rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent" @click="tab = 'Quality'">
+                    <div class="text-xs text-muted-foreground">Quality score</div>
+                    <div class="mt-0.5 text-lg font-semibold"><QualityScore :score="quality.score" /></div>
+                    <div class="text-xs" :class="errorCount ? 'text-destructive' : 'text-muted-foreground'">
+                        {{ liveIssues.length ? `${liveIssues.length} open issue${liveIssues.length === 1 ? '' : 's'}${errorCount ? `, ${errorCount} error${errorCount === 1 ? '' : 's'}` : ''}` : 'No open issues' }}
+                    </div>
+                </button>
                 <div class="rounded-lg border bg-card p-3">
                     <div class="text-xs text-muted-foreground">Stock</div>
                     <div class="text-lg font-semibold tabular-nums">{{ item.stock }}</div>
@@ -188,7 +218,8 @@ function removeImage(id: number) {
                     :class="tab === t ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
                     @click="tab = t"
                 >
-                    {{ t }}<template v-if="t === 'History'"> ({{ history.length }})</template>
+                    {{ t }}<template v-if="t === 'History'"> ({{ history.length }})</template
+                    ><template v-if="t === 'Quality' && liveIssues.length"> ({{ liveIssues.length }})</template>
                 </button>
             </div>
 
@@ -222,6 +253,38 @@ function removeImage(id: number) {
                     <p class="text-muted-foreground">{{ item.meta_description || '—' }}</p>
                 </section>
             </div>
+
+            <!-- Quality -->
+            <section v-else-if="tab === 'Quality'" class="grid gap-3">
+                <p class="text-sm text-muted-foreground">
+                    Score {{ quality.score === null ? '—' : Math.round(Number(quality.score)) }} / 100: the share of quality rules this item passes.
+                    <template v-if="quality.checked_at">Checked {{ formatDateTime(quality.checked_at) }}.</template>
+                    <template v-if="quality.closed_count"> {{ quality.closed_count }} earlier issue{{ quality.closed_count === 1 ? '' : 's' }} fixed.</template>
+                </p>
+                <p v-if="!quality.issues.length" class="rounded-lg border bg-card p-4 text-sm text-muted-foreground">This item passes every rule that applies to it.</p>
+                <article v-for="i in quality.issues" :key="i.id" class="rounded-lg border bg-card p-3 text-sm">
+                    <div class="flex flex-wrap items-start gap-2">
+                        <StatusBadge :value="i.severity" />
+                        <div class="min-w-0 flex-1">
+                            <div class="font-medium">{{ i.rule }} <span class="font-normal text-muted-foreground">· {{ i.category }}</span></div>
+                            <div>{{ i.message }}</div>
+                            <button type="button" class="mt-1 text-xs text-muted-foreground hover:underline" @click="expanded = expanded === i.id ? null : i.id">
+                                <StatusBadge :value="i.status" />
+                                <span v-if="i.assignee"> · {{ i.assignee }}</span> · {{ expanded === i.id ? 'hide' : 'show' }} history
+                            </button>
+                        </div>
+                        <IssueActions v-if="can('item.quality-issues.update')" :issue="i" :assignees="assignees" />
+                    </div>
+                    <ol v-if="expanded === i.id" class="mt-2 grid gap-1 border-t pt-2 text-xs">
+                        <li v-for="e in i.events" :key="e.id" class="flex flex-wrap gap-x-2">
+                            <span class="font-medium">{{ e.user }}</span>
+                            <span>{{ e.from ? `${e.from.replace('_', ' ')} → ` : '' }}{{ e.to.replace('_', ' ') }}</span>
+                            <span v-if="e.comment" class="text-muted-foreground">“{{ e.comment }}”</span>
+                            <span class="ml-auto text-muted-foreground">{{ e.at ? formatDateTime(e.at) : '' }}</span>
+                        </li>
+                    </ol>
+                </article>
+            </section>
 
             <!-- Specifications -->
             <section v-else-if="tab === 'Specifications'" class="rounded-lg border bg-card p-4 text-sm">

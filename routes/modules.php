@@ -14,6 +14,8 @@ use App\Http\Controllers\Modules\Item\BrandController;
 use App\Http\Controllers\Modules\Item\CategoryController;
 use App\Http\Controllers\Modules\Item\AttributeSetController;
 use App\Http\Controllers\Modules\Item\ItemController;
+use App\Http\Controllers\Modules\Item\QualityIssueController;
+use App\Http\Controllers\Modules\Item\QualityRuleController;
 use App\Http\Controllers\Modules\Item\SpecificationTemplateController;
 use App\Http\Controllers\Modules\Item\UnitController;
 use App\Http\Controllers\Modules\Customer\CustomerController;
@@ -94,6 +96,22 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('items/{item}/images', [ItemController::class, 'storeImages'])->middleware('permission:item.items.update')->name('items.images.store');
         Route::put('items/{item}/images/{image}', [ItemController::class, 'updateImage'])->middleware('permission:item.items.update')->name('items.images.update');
         Route::delete('items/{item}/images/{image}', [ItemController::class, 'destroyImage'])->middleware('permission:item.items.update')->name('items.images.destroy');
+
+        // Item Quality (CQARS port)
+        Route::get('quality-rules', [QualityRuleController::class, 'index'])->middleware('permission:item.quality-rules.view')->name('quality-rules.index');
+        Route::post('quality-rules', [QualityRuleController::class, 'store'])->middleware('permission:item.quality-rules.create')->name('quality-rules.store');
+        Route::post('quality-rules/run', [QualityRuleController::class, 'run'])->middleware('permission:item.quality-rules.run')->name('quality-rules.run');
+        Route::put('quality-rules/{qualityRule}', [QualityRuleController::class, 'update'])->middleware('permission:item.quality-rules.update')->name('quality-rules.update');
+        Route::delete('quality-rules/{qualityRule}', [QualityRuleController::class, 'destroy'])->middleware('permission:item.quality-rules.delete')->name('quality-rules.destroy');
+
+        Route::get('quality-issues', [QualityIssueController::class, 'index'])->middleware('permission:item.quality-issues.view')->name('quality-issues.index');
+        Route::middleware('permission:item.quality-issues.update')->group(function () {
+            Route::post('quality-issues/{issue}/assign', [QualityIssueController::class, 'assign'])->name('quality-issues.assign');
+            Route::post('quality-issues/{issue}/resolve', [QualityIssueController::class, 'resolve'])->name('quality-issues.resolve');
+            Route::post('quality-issues/{issue}/dismiss', [QualityIssueController::class, 'dismiss'])->name('quality-issues.dismiss');
+            Route::post('quality-issues/{issue}/reopen', [QualityIssueController::class, 'reopen'])->name('quality-issues.reopen');
+            Route::post('quality-issues/{issue}/recheck', [QualityIssueController::class, 'recheck'])->name('quality-issues.recheck');
+        });
     });
 
     // ── Inventory ──────────────────────────────────────────────────────────
