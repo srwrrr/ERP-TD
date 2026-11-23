@@ -1,0 +1,563 @@
+\chapter{Analysis, Design and Implementation}
+\label{ch:body}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{The Item module as observed in Sors ERP}
+\label{sec:observed}
+
+The live Item module was reviewed on 20~November 2026 through my own account, read-only. Counts below are what the
+screens showed that day. Product names are left out on purpose.
+
+\subsection{Screens and data}
+
+The module has 14 screens:
+\begin{itemize}
+  \item categories (a tree of 3 parents and 124 subcategories);
+  \item items (2{,}194 records);
+  \item brands (121), attribute sets (14) and specification templates (6);
+  \item shipping and Q\&A text templates, promotions, packages and units (9);
+  \item barcode templates, an AI item builder, a competitor price watcher and a user guide.
+\end{itemize}
+
+An item is created in three steps:
+\begin{enumerate}
+  \item ERP data: name, SKU, barcode, brand, type, status, behaviour flags, categories, unit, warranty, weight,
+        dimensions, prices, VAT, variants and sales channels.
+  \item Website data: slug, images, specifications, videos, shipping text, related products and SEO.
+  \item Review and save.
+\end{enumerate}
+A completeness bar (``43\% complete'') is shown while typing. The item page keeps a field-level history of changes.
+
+The AI item builder defines a \emph{house style} per category: a naming format, a name of 50--60 characters, word
+counts for the short and long description, and a number of key features. It is used to \emph{generate} new content,
+but nothing checks existing items against it.
+
+\subsection{Weaknesses}
+
+\Cref{tab:weaknesses} lists the 20 weaknesses found. They fall into four groups:
+\begin{itemize}
+  \item \textbf{data quality (IQ)}: what is wrong in the records;
+  \item \textbf{consistency (IC)}: where the system contradicts itself;
+  \item \textbf{process (IP)}: where nothing stops a mistake;
+  \item \textbf{access (IA)}: who can change what.
+\end{itemize}
+
+\begin{longtable}{@{}p{1.3cm}p{9.4cm}p{3.2cm}@{}}
+\caption{Weaknesses observed in the Sors Item module}\label{tab:weaknesses}\\
+\toprule
+ID & Observation & Addressed by \\
+\midrule\endfirsthead
+\toprule ID & Observation & Addressed by \\ \midrule\endhead
+IQ-1 & Every item on the first list page says ``No key points --- add a specification sheet''; 6 templates exist for 124 subcategories & FR-Q1 \\
+IQ-2 & Active items published to POS and website at \tk0.00; a package active at \tk0.00 & FR-Q1, FR-Q6 \\
+IQ-3 & An item's selling price above its regular (MSRP) price & FR-Q1 \\
+IQ-4 & Published items with 0 images, 0\,kg weight, 0$\times$0$\times$0\,cm size & FR-Q1 \\
+IQ-5 & Duplicate-looking items (same name with and without ``version 2'') & FR-Q5 \\
+IQ-6 & Overlapping units: ``Pcs'', ``Piece'' and ``Unit'', all multiplier 1 & reported \\
+IQ-7 & Brands mixed into the category tree as well as being a separate field & reported \\
+IQ-8 & Test data in production (``QA Ship Tpl \ldots EDITED'', a template described as ``1'') & reported \\
+IQ-9 & House style defined in the AI item builder but never checked & FR-Q2 \\
+IQ-10 & Specification templates not applied: a monitor without specifications although a Monitor template exists & FR-Q1 \\
+IQ-11 & Test roles left in the live role list & reported \\
+IC-1 & Out-of-stock count differs between screens: 1{,}388 on the dashboard, 121 on the Items page & FR-Q10 \\
+IC-2 & Brands page: total 121 but ``Active 15, Inactive 0'' & FR-Q10 \\
+IC-3 & Several pages titled ``Laravel'' (framework default) & reported \\
+IC-4 & User guide describes screens that do not exist and omits eight that do & reported \\
+IP-1 & No review step: saving publishes to the website & FR-Q6, FR-Q7 \\
+IP-2 & Completeness shown while typing but never stored or enforced & FR-Q3 \\
+IP-3 & Price changes have no reason or approval; one price changed three times in six minutes & FR-Q7, FR-Q8 \\
+IP-4 & Items created at \tk0 and priced later, so a \tk0 item can be live in between & FR-Q6 \\
+IA-1 & Custom roles with about 1{,}470 permissions each, so most staff can edit the catalogue & FR-Q7 (partly) \\
+\bottomrule
+\end{longtable}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Requirements}
+\label{sec:requirements}
+
+\subsection{Baseline requirements (reproduce Sors)}
+
+\begin{description}[style=nextline,leftmargin=1.6cm]
+  \item[FR-B1] Categories as a tree, with status and position.
+  \item[FR-B2] Brands and units (code, plural, base unit and multiplier).
+  \item[FR-B3] Attribute sets (values, required flag) and specification templates (ordered rows).
+  \item[FR-B4] Items: name, SKU, barcode, brand, type, status, flags, categories, unit, warranty, weight, dimensions,
+        prices, VAT, channels.
+  \item[FR-B5] Website content: slug, images with alt text, short and long description, key features,
+        specifications from a template, SEO title and description.
+  \item[FR-B6] Completeness shown while editing.
+  \item[FR-B7] Item list with search, filters and summary cards, including low and out of stock.
+  \item[FR-B8] Field-level item history: who, which field, old and new value, when.
+\end{description}
+
+The baseline keeps Sors's gaps on purpose:
+\begin{itemize}
+  \item a \tk0 item or one without images can be published;
+  \item there is no review step;
+  \item completeness is not stored.
+\end{itemize}
+
+\subsection{Improvement requirements (Item Quality)}
+
+\begin{description}[style=nextline,leftmargin=1.6cm]
+  \item[FR-Q1] Administrator-editable quality rules:
+    \begin{itemize}
+      \item types: required, length, word count, numeric range, cross-field comparison, minimum count,
+            allowed values, valid link, image alt text, specifications filled in;
+      \item each rule has a severity (error or warning) and an optional scope.
+    \end{itemize}
+  \item[FR-Q2] The house style becomes ordinary rules.
+  \item[FR-Q3] A stored 0--100 quality score per item, recomputed on save and nightly.
+  \item[FR-Q4] Every failed rule opens an issue that can be assigned, resolved, dismissed with a reason and reopened;
+        fixing the item closes it; the full history is kept.
+  \item[FR-Q5] Likely duplicates are flagged for a person to confirm and never merged automatically.
+  \item[FR-Q6] Review workflow Draft $\to$ In review $\to$ Approved or Needs changes. Only approved items without
+        error-level issues can be published.
+  \item[FR-Q7] Separation of duties:
+    \begin{itemize}
+      \item an editor cannot approve their own item's publication;
+      \item large price changes need a second person.
+    \end{itemize}
+  \item[FR-Q8] Price and status changes need a written reason, stored in history.
+  \item[FR-Q9] A quality dashboard and CSV exports that match it.
+  \item[FR-Q10] Summary counts come from one shared source used by every screen.
+\end{description}
+
+\subsection{Non-functional requirements}
+
+\begin{description}[style=nextline,leftmargin=1.6cm]
+  \item[NFR-1] Every screen and action is behind a permission; decisions are audited.
+  \item[NFR-2] Issue and review history is append-only.
+  \item[NFR-3] A full check of 5{,}000 items finishes in under 60\,s; saving an item with its re-check takes under
+        500\,ms.
+  \item[NFR-4] Each issue says in plain words what is wrong; the screens work at phone width.
+  \item[NFR-5] Every rule type and workflow transition has automated tests; an evaluation set with known defects
+        gives precision and recall.
+  \item[NFR-6] Synthetic data only.
+\end{description}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Feasibility}
+
+\begin{description}
+  \item[Technical.] The rebuilt ERP already had the needed building blocks:
+    \begin{itemize}
+      \item permissions from a single registry;
+      \item an approval engine that refuses self-approval (built earlier as improvement I-3);
+      \item an audit log;
+      \item PostgreSQL features (partial unique indexes, filtered aggregates).
+    \end{itemize}
+    CQARS supplied a tested design for rules, scoring and issues.
+  \item[Operational.] The workflow adds one step for publishing: a second person approves. Warnings never block, so
+    house-style rules guide editors without stopping sales.
+  \item[Economic.] No licences or hosting were needed during development (\cref{tab:cost}).
+  \item[Legal and ethical.] No company data was copied; the company's systems were only observed, read-only; all
+    test data is invented.
+\end{description}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Design}
+
+\subsection{Architecture}
+
+\Cref{fig:architecture} shows the layers. Browser pages are Vue components served through Inertia, so there is no
+separate public API to secure. Controllers are thin: they check permissions, validate input and call services.
+
+The quality logic lives in its own namespace (\code{App\textbackslash Quality}):
+\begin{itemize}
+  \item \code{Validator} is a pure function from (rule, item snapshot) to pass or fail, with no database access;
+  \item \code{QualityChecker} runs the rules and keeps issues in step;
+  \item \code{DuplicateFinder} matches items across the catalogue;
+  \item \code{IssueService} owns the issue lifecycle;
+  \item \code{ReviewWorkflow} owns review and publishing;
+  \item \code{PriceChangeGate} owns reasons and price approvals;
+  \item \code{QualityReport} computes the dashboard figures.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,align=center,font=\scriptsize,minimum height=8mm,text width=2.6cm,fill=white},
+  layer/.style={draw,dashed,rounded corners,inner sep=3mm},
+  lbl/.style={font=\scriptsize\bfseries,anchor=north west},
+  >=Stealth]
+% UI
+\node[box] (ui1) at (0,0) {Item list / item page};
+\node[box,right=4mm of ui1] (ui2) {Quality Rules \& Issues};
+\node[box,right=4mm of ui2] (ui3) {Quality Dashboard};
+\node[box,right=4mm of ui3] (ui4) {Dashboard, Stock, Brands};
+% Controllers
+\node[box,below=12mm of ui1] (c1) {ItemController, ItemReviewController};
+\node[box,below=12mm of ui2] (c2) {QualityRule-, QualityIssue- Controller};
+\node[box,below=12mm of ui3] (c3) {QualityDashboard- Controller};
+\node[box,below=12mm of ui4] (c4) {Dashboard, Stock, Brand controllers};
+% Services
+\node[box,below=12mm of c1] (s1) {ReviewWorkflow\\PriceChangeGate};
+\node[box,below=12mm of c2] (s2) {QualityChecker\\Validator\\IssueService};
+\node[box,below=12mm of c3] (s3) {QualityReport\\DuplicateFinder};
+\node[box,below=12mm of c4] (s4) {CatalogCounts\\ApprovalService};
+% DB
+\node[box,below=12mm of s2,xshift=17mm,text width=8cm] (db) {PostgreSQL: items, item\_changes, quality\_rules, quality\_issues,
+quality\_issue\_events, approval\_requests, item\_price\_changes, stocks, brands, \ldots};
+\begin{scope}[on background layer]
+\node[layer,fit=(ui1)(ui4),label={[lbl]north west:Browser (Vue + Inertia)}] {};
+\node[layer,fit=(c1)(c4),label={[lbl]north west:HTTP layer (permission middleware, validation)}] {};
+\node[layer,fit=(s1)(s4),label={[lbl]north west:Domain services}] {};
+\end{scope}
+\foreach \a/\b in {ui1/c1,ui2/c2,ui3/c3,ui4/c4,c1/s1,c2/s2,c3/s3,c4/s4} \draw[->] (\a) -- (\b);
+\draw[->] (c1) -- (s2);
+\draw[->] (s1) -- (s4);
+\foreach \s in {s1,s2,s3,s4} \draw[->] (\s) -- (db);
+\end{tikzpicture}
+\caption{Layered architecture of the Item module with Item Quality}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Data model}
+
+\Cref{fig:erd} shows the main tables of the Item module and of Item Quality.
+
+Two design decisions matter most:
+\begin{itemize}
+  \item \code{available\_in\_ecommerce} keeps its Sors meaning, ``meant for the website'', while the new
+        \code{published\_at} means ``actually live''. In Sors these were one flag, which is how a \tk0 item went live
+        the moment it was saved.
+  \item A partial unique index allows at most one live issue per item and rule. Closed issues are kept as history.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  ent/.style={draw,rectangle split,rectangle split parts=2,align=left,font=\scriptsize,
+              rectangle split part fill={gray!20,white},text width=3.2cm,inner sep=2pt},
+  >=Stealth, rel/.style={->,thin}]
+\node[ent] (items) at (0,0) {\textbf{items}\nodepart{two}id, sku, name, brand\_id\\selling/regular/purchasing price\\available\_in\_ecommerce\\review\_status, published\_at\\quality\_score, quality\_checked\_at};
+\node[ent,left=12mm of items,yshift=18mm] (brands) {\textbf{brands}\nodepart{two}id, name, is\_active};
+\node[ent,left=12mm of items,yshift=-6mm] (images) {\textbf{item\_images}\nodepart{two}item\_id, path, alt\_text};
+\node[ent,left=12mm of items,yshift=-28mm] (specs) {\textbf{item\_specifications}\nodepart{two}item\_id, group, label, value};
+\node[ent,below=10mm of items] (changes) {\textbf{item\_changes}\nodepart{two}item\_id, user\_id, field\\old\_value, new\_value, reason};
+\node[ent,right=12mm of items,yshift=18mm] (rules) {\textbf{quality\_rules}\nodepart{two}name, field, type, params\\severity, category, is\_active};
+\node[ent,right=12mm of items,yshift=-14mm] (issues) {\textbf{quality\_issues}\nodepart{two}item\_id, quality\_rule\_id\\severity, message, status\\assigned\_to, resolved\_at};
+\node[ent,below=6mm of issues] (events) {\textbf{quality\_issue\_events}\nodepart{two}quality\_issue\_id, user\_id\\from\_status, to\_status, comment};
+\node[ent,below=6mm of changes] (prices) {\textbf{item\_price\_changes}\nodepart{two}item\_id, approval\_request\_id\\old\_price, new\_price, reason, status};
+\node[ent,right=12mm of prices] (approvals) {\textbf{approval\_requests}\nodepart{two}action, subject\_id, status\\requested\_by, decided\_by, comment};
+\draw[rel] (items) -- node[above,font=\tiny]{N:1} (brands);
+\draw[rel] (images) -- (items);
+\draw[rel] (specs) -- (items);
+\draw[rel] (changes) -- (items);
+\draw[rel] (issues) -- (items);
+\draw[rel] (issues) -- (rules);
+\draw[rel] (events) -- (issues);
+\draw[rel] (prices) -- (changes.south west);
+\draw[rel] (prices) -- (approvals);
+\end{tikzpicture}
+\caption{Main tables (simplified; arrows point from child to parent)}
+\label{fig:erd}
+\end{figure}
+
+\subsection{Rules, checking and the score}
+
+A rule has these parts:
+\begin{itemize}
+  \item a \emph{field} of an item snapshot: the item's columns plus brand name, category names, key features, image
+        alt texts and specification rows;
+  \item a \emph{type}: one of ten;
+  \item \emph{parameters}: for example a minimum and maximum;
+  \item a \emph{severity} and a \emph{category};
+  \item an optional \emph{scope}, for example ``only items meant for the website''.
+\end{itemize}
+
+When an item is saved, every active rule in scope is evaluated, and the score is
+\[
+  \text{score} = \frac{\text{checks passed}}{\text{checks passed} + \text{checks failed}} \times 100,
+\]
+or ``no score'' when no rule applies. This is the same formula as CQARS.
+
+One deliberate change from CQARS: length, word-count, range, value and link rules \emph{pass} on an empty value,
+because emptiness is the job of the \emph{required} rule. In CQARS an empty description failed both ``required''
+and ``minimum length'', so one problem produced two issues and distorted precision.
+
+The default rule set has 18 rules, each traced to a weakness. Content, media and logistics rules are scoped to items
+meant for the website. Only one house-style value, the name length of 50--60 characters, was read from the live
+system. The word counts and the number of key features are defaults chosen for this project and can be edited.
+
+\subsection{Issue lifecycle}
+
+\Cref{fig:issue-states} shows the issue states, which are taken from CQARS.
+
+People move issues between states:
+\begin{itemize}
+  \item assign, resolve, recheck;
+  \item dismiss, which needs a reason;
+  \item reopen.
+\end{itemize}
+
+The checker also moves issues on its own:
+\begin{itemize}
+  \item a passing check closes any live issue;
+  \item a failing check sends a resolved issue back to in progress;
+  \item a dismissed issue is never raised again until someone reopens it;
+  \item a rule that is switched off or out of scope closes its issues.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners,font=\scriptsize,minimum width=2cm,minimum height=7mm},
+  >=Stealth, every edge quotes/.style={font=\tiny,auto}]
+\node[st] (open) {open};
+\node[st,right=22mm of open] (prog) {in progress};
+\node[st,right=22mm of prog] (res) {resolved};
+\node[st,right=22mm of res] (closed) {closed};
+\node[st,below=12mm of open] (dis) {dismissed};
+\draw[->] (open) edge["assign"] (prog);
+\draw[->] (prog) edge["resolve"] (res);
+\draw[->] (res) edge["recheck passes"] (closed);
+\draw[->] (res.north) to[bend right=30] node[above,font=\tiny]{recheck fails} (prog.north);
+\draw[->] (open) to[bend right=20] node[left,font=\tiny]{dismiss (reason)} (dis);
+\draw[->] (dis) to[bend right=20] node[right,font=\tiny]{reopen} (open);
+\draw[->,dashed] (open.north) to[bend left=25] node[above,font=\tiny]{check passes (automatic)} (closed.north);
+\end{tikzpicture}
+\caption{Issue lifecycle; the dashed edge is taken by the checker, not by a person}
+\label{fig:issue-states}
+\end{figure}
+
+\subsection{Review workflow and publish gate}
+
+\Cref{fig:review-states} shows the review workflow.
+
+\begin{description}
+  \item[Submitting.] Submitting for review is refused while the item has error-level issues, so reviewers never see
+    items that would fail anyway.
+  \item[Approving.] Approval goes through the shared approval engine. On top of the engine's ``nobody decides their
+    own request'', nobody who edited the item's website content since its last approval may approve it. This is read
+    from item history, which now also records image and specification changes.
+  \item[The gate.] An item is live only while three things hold: it is approved, it is meant for the website, and it
+    has no error-level issues. After every check, a live item that breaks any of these is taken offline
+    automatically, and an audit entry is written.
+  \item[Editing.] Changing website content sends an approved item back to draft and takes it offline. Price and stock
+    changes do not; they have their own control.
+\end{description}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners,font=\scriptsize,minimum width=2.2cm,minimum height=7mm},
+  >=Stealth]
+\node[st] (draft) {draft};
+\node[st,right=25mm of draft] (rev) {in review};
+\node[st,right=25mm of rev] (app) {approved};
+\node[st,below=12mm of rev] (nc) {needs changes};
+\draw[->] (draft) -- node[above,font=\tiny,align=center]{submit\\(no errors)} (rev);
+\draw[->] (rev) -- node[above,font=\tiny,align=center]{approve\\(another person)} (app);
+\draw[->] (rev.south west) to[bend right=15] node[left,font=\tiny]{request changes (note)} (nc.north west);
+\draw[->] (nc.north east) to[bend right=15] node[right,font=\tiny]{submit} (rev.south east);
+\draw[->] (app.north) to[bend right=25] node[above,font=\tiny]{website content edited} (draft.north);
+\node[draw,dashed,rounded corners,font=\tiny,align=left,right=4mm of app] {live only while approved,\\marked online and\\without error issues};
+\end{tikzpicture}
+\caption{Review workflow; the dashed box is the publish gate}
+\label{fig:review-states}
+\end{figure}
+
+\subsection{Saving an item}
+
+\Cref{fig:save-sequence} shows what happens when an editor saves an item. All quality work happens after the item
+row is stored, so the baseline form and validation are unchanged. A record that Sors would accept is still accepted;
+it is flagged and kept off the website instead of being refused.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Stealth]
+\foreach \x/\n in {0/Editor,2.7/ItemController,5.4/PriceChangeGate,8.1/ReviewWorkflow,10.8/QualityChecker,13.5/DuplicateFinder}{
+  \node[draw,fill=gray!15,minimum width=2.3cm] (h\x) at (\x,0) {\n};
+  \draw[dashed,gray] (\x,-0.3) -- (\x,-8.6);
+}
+\def\msg#1#2#3#4{\draw[->] (#1,#3) -- node[above,font=\tiny]{#4} (#2,#3);}
+\msg{0}{2.7}{-0.8}{PUT item (+ reason)}
+\msg{2.7}{5.4}{-1.6}{price/status changed?}
+\draw[->] (5.4,-2.3) -- node[above,font=\tiny]{reason missing $\Rightarrow$ 422} (2.7,-2.3);
+\msg{2.7}{5.4}{-3.0}{change $>$ 20\%? park it}
+\draw[->] (2.7,-3.7) -- ++(0.6,0) -- ++(0,-0.35) node[right,font=\tiny]{save row, specs, images (transaction)} -- ++(-0.6,0);
+\msg{2.7}{8.1}{-4.7}{content changed $\Rightarrow$ back to draft}
+\msg{2.7}{10.8}{-5.5}{check(item)}
+\draw[->] (10.8,-6.1) -- ++(0.6,0) -- ++(0,-0.35) node[right,font=\tiny]{rules, score, issues} -- ++(-0.6,0);
+\msg{10.8}{8.1}{-7.0}{enforce gate}
+\msg{2.7}{13.5}{-7.7}{sync duplicates}
+\draw[->] (2.7,-8.4) -- node[above,font=\tiny]{redirect + message} (0,-8.4);
+\end{tikzpicture}
+\caption{Sequence when an item is saved}
+\label{fig:save-sequence}
+\end{figure}
+
+\subsection{Duplicate detection}
+\label{sec:duplicates}
+
+Two items are reported as possible duplicates when any of these holds:
+\begin{enumerate}
+  \item their names are equal after normalising (case, punctuation and spacing);
+  \item they share a brand and their names have the same words in a different order;
+  \item they share a brand, their names differ by at most two edits~\cite{levenshtein1966}, and the digits in
+        both names are identical.
+\end{enumerate}
+The digit condition is new compared with CQARS. It keeps ``Keycap Set E149'' and ``E148'' apart, because they are
+different products. SKU matching from CQARS was dropped because SKUs are unique in this database.
+
+Duplicates are a built-in rule: they can be switched off or their severity changed, but not deleted. They do not
+count towards the score, because they say nothing about the item's own content.
+
+\subsection{Price and status changes}
+
+\begin{itemize}
+  \item Changing any price or the status needs a reason, which is stored next to the change in item history.
+  \item A selling-price change of more than 20\% (configurable) is not applied on save. It waits as a price-change
+        request until a second person approves it through the approval engine; the rest of the save goes through.
+  \item Approving applies the price and runs the checks again, so an approved price that breaks a rule is still
+        flagged.
+  \item A first price, set on an item that was at \tk0, never needs approval.
+\end{itemize}
+
+\subsection{Consistent counts}
+\label{sec:counts}
+
+A single service, \code{CatalogCounts}, now provides every count card about stock and brands. Each count has one
+written definition:
+\begin{itemize}
+  \item \emph{Out of stock}: a stock-tracked item with total on hand $\le 0$, summed over the warehouses the viewer
+        may see.
+  \item \emph{Low stock}: a stock-tracked item with $0 <$ on hand $\le$ its reorder level.
+  \item Out of stock, low stock and in stock add up to all stock-tracked items.
+  \item Active brands plus inactive brands equal the total, from one grouped query.
+\end{itemize}
+
+The likely cause of IC-1 is that the stock screen counted \emph{warehouse lines} with zero stock, while other
+screens counted \emph{items}. An item can be empty in one warehouse and stocked in another. The rebuilt stock screen
+shows both, clearly labelled.
+
+The same review found a bug in my own baseline. The dashboard's ``low stock'' card counted the six-row preview list
+beneath it, so it could never show more than six. This is the same kind of error as IC-1, and it was fixed in the
+same way.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Implementation}
+
+\subsection{Main components}
+
+\begin{table}[ht]
+\centering
+\caption{Main Item Quality components}
+\label{tab:components}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Component & Responsibility \\
+\midrule
+\code{Validator} & Evaluate one rule against one item snapshot; no database access \\
+\code{ItemSnapshot} & Flatten an item and its brand, categories, images and specifications into plain data \\
+\code{QualityChecker} & Run active rules, store the score, open, close and reopen issues, enforce the gate \\
+\code{IssueService} & Issue transitions and their event history \\
+\code{DuplicateFinder} & Catalogue-wide matching and issue sync \\
+\code{ReviewWorkflow} & Submit, approve, request changes, publish, unpublish, content-change handling \\
+\code{PriceChangeGate} & Reasons, parked price changes and their approval \\
+\code{QualityReport}, \code{CatalogCounts} & Dashboard figures, exports and shared counts \\
+\code{quality:check} & Nightly full check (scheduled at 02:00) \\
+\code{quality:evaluate} & The evaluation (\cref{ch:results}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{lst:validator} shows the core of the validator. Each rule type maps to one small, testable function.
+
+\begin{lstlisting}[language=PHP,caption={Core of \code{Validator::check}},label={lst:validator}]
+return match ($rule['type'] ?? null) {
+    'required'        => $this->isEmpty($value) ? CheckResult::fail("{$label} is empty") : CheckResult::pass(),
+    'length'          => $this->length($label, $value, $params['min'] ?? null, $params['max'] ?? null),
+    'word_count'      => $this->words($label, $value, $params['min'] ?? null, $params['max'] ?? null),
+    'numeric_range'   => $this->range($label, $value, $params['min'] ?? null, $params['max'] ?? null),
+    'not_above_field' => $this->notAbove($label, $value, (string) ($params['other'] ?? ''), $data),
+    'min_count'       => $this->count($label, $value, (int) ($params['min'] ?? 1)),
+    'allowed_values'  => $this->allowed($label, $value, (array) ($params['values'] ?? [])),
+    'valid_url'       => $this->url($label, $value),
+    'img_alt'         => $this->imageAlt($value),
+    'specs_filled'    => $this->specs($value),
+    default           => CheckResult::fail("Unknown rule type '{$rule['type']}'"),
+};
+\end{lstlisting}
+
+\subsection{Screens}
+
+\Cref{fig:screens-list,fig:screens-item,fig:screens-queue,fig:screens-dashboard} show the main screens with
+synthetic data. \todo{Retake the item list and item page screenshots at the end, so they show the review bar and the
+stock cards added later.}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/items-list.jpg}
+\caption{Item list with quality score and open-issue count}
+\label{fig:screens-list}
+\vspace{6mm}
+\includegraphics[width=\textwidth]{figures/item-quality-tab.jpg}
+\caption{Item page, Quality tab: each issue states what is wrong}
+\label{fig:screens-item}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/review-bar.jpg}
+\caption{Review bar on the item page: draft, not live, and why}
+\label{fig:screens-review}
+\vspace{6mm}
+\includegraphics[width=\textwidth]{figures/issue-queue.jpg}
+\caption{Quality Issues queue; the status cards double as filters}
+\label{fig:screens-queue}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/quality-rules.jpg}
+\caption{Quality Rules: what each rule checks and which items it applies to}
+\label{fig:screens-rules}
+\vspace{6mm}
+\includegraphics[width=\textwidth]{figures/quality-dashboard.jpg}
+\caption{Quality Dashboard}
+\label{fig:screens-dashboard}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Testing}
+\label{sec:testing}
+
+The whole application has 182 automated tests with 1{,}206 assertions, all passing. \Cref{tab:tests} lists those for
+the Item module.
+\begin{itemize}
+  \item Feature tests go through HTTP as a signed-in user with a real role, so they also test permissions.
+  \item Each test runs in its own database transaction on PostgreSQL, the same database as production.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\caption{Automated tests for the Item module}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{@{}lrL@{}}
+\toprule
+Test file & Tests & What it proves \\
+\midrule
+\code{ValidatorTest} (unit) & 22 & Every rule type passes and fails correctly (19 cases); messages, scope, score \\
+\code{ItemQualityTest} & 8 & Score stored on save, issues opened and closed, lifecycle, dismissals, rule screen, permissions, default rules flag Sors weaknesses \\
+\code{DuplicateFinderTest} & 6 & Three match kinds; model-number siblings not matched; renames close issues; dismissals stick \\
+\code{ReviewWorkflowTest} & 7 & Gate, separation of duties, content edits, auto-unpublish, Sors mode \\
+\code{PriceChangeTest} & 6 & Reasons, large-change approval, rejection, replacement, Sors mode \\
+\code{DashboardAndCountsTest} & 4 & Counts agree on four screens and add up; exports match the screen \\
+\code{EvaluationTest} & 1 & Evaluation runs end to end and leaves the database unchanged \\
+Baseline item tests & 22 & Reference data, content, images, history, and the pinned Sors weaknesses \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three tests are worth singling out:
+\begin{itemize}
+  \item A baseline test asserts that the baseline \emph{accepts} a \tk0 published item and a sale price above the
+        regular price. It documents that the comparison is fair.
+  \item A test in Sors mode asserts that a 99.99\% price cut goes through silently.
+  \item A test asserts that the stock counts on the dashboard, item list and stock screen are identical for a
+        catalogue designed to trip them up: items with no stock rows, zero lines, an item empty in one warehouse
+        and stocked in another, and more low-stock items than the preview list shows.
+\end{itemize}

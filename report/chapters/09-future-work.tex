@@ -1,0 +1,48 @@
+\chapter{Future Work and Conclusion}
+\label{ch:future}
+
+\section{Future work}
+
+\begin{enumerate}
+  \item \textbf{Audit a real sample.} With the supervisor's permission, review about 30 real items by hand,
+    record every problem, and compare with what Item Quality flags. This gives a real-world recall figure, the main
+    gap in \cref{sec:validity}.
+  \item \textbf{Close the blind spots.}
+    \begin{itemize}
+      \item A placeholder-text rule: a list of filler phrases, and a check for repeated sentences.
+      \item A category-fit check: specifications compared with the category's template.
+      \item An alt-text rule that rejects file names.
+      \item Cross-brand duplicate matching on normalised model numbers.
+    \end{itemize}
+    Each would be measured with new planted defects.
+  \item \textbf{Keep the approved version live.} Today, editing a live item takes it offline until it is approved
+    again. Versioning the website content would let the approved version stay live while a draft is reviewed.
+  \item \textbf{Cumulative price limits.} The 20\% approval limit can be avoided with several small changes; a limit
+    on the total change over, say, seven days would close that gap.
+  \item \textbf{Scale.} Duplicate matching compares pairs within a brand. A trigram index in PostgreSQL would keep it
+    fast for very large catalogues, and a multibyte-aware edit distance would handle Bangla names.
+  \item \textbf{Usability.} Run a short session with catalogue editors to test the issue messages and the review
+    step.
+  \item \textbf{Remaining observations.} The category and brand edit forms, the import format, per-role permissions
+    and the website mapping of Sors were not reviewed, and could add requirements.
+\end{enumerate}
+
+\section{Conclusion}
+
+The Item module of the company's ERP accepts any data and lets one person edit and publish. Observing it found 20
+weaknesses, including \tk0 prices on the website, missing content, duplicates, unchecked house style, ungated price
+changes and contradictory counts.
+
+Rebuilding the module and adding Item Quality changed this. Rules give each item a stored score and a list of
+specific issues. A second person must approve publication. Items with errors cannot go live. Large price changes need
+approval, and every count comes from one place.
+
+On a synthetic catalogue of 941 items:
+\begin{itemize}
+  \item every planted defect was flagged, with no false alarms;
+  \item every item with an error-level defect was kept off the website, where the baseline published all of them;
+  \item no clean item was blocked.
+\end{itemize}
+
+The evaluation also shows the limit of the approach: problems no rule describes pass straight through. The next
+step is to measure it on real data.

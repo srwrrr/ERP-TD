@@ -1,0 +1,113 @@
+\chapter{Literature Review and Related Courses}
+\label{ch:literature}
+
+\todo{Every reference in this chapter must be checked by you against the original source before submission (title,
+authors, year, venue, page numbers), and you should read at least the abstract of each. Replace or remove any you
+cannot verify. See report/README.md.}
+
+\section{ERP systems and master data}
+
+An ERP system brings a company's processes onto one shared database so that sales, stock, purchasing and accounts
+work from the same records~\cite{davenport1998}. The benefit depends on the quality of that shared data. Studies of
+ERP implementations repeatedly list data accuracy and data ownership among the critical success
+factors~\cite{umble2003,xu2002}. Xu et~al.~\cite{xu2002} found that data quality problems in ERP projects come
+less from technology than from unclear responsibility for entering and checking data. The Item module is master
+data in this sense: other modules read it but do not own it, so its errors spread.
+
+\section{What ``data quality'' means}
+
+Wang and Strong~\cite{wang1996} asked data consumers what quality meant to them and grouped the answers into four
+categories:
+\begin{itemize}
+  \item \emph{intrinsic} (accuracy, objectivity);
+  \item \emph{contextual} (completeness, relevance, timeliness);
+  \item \emph{representational} (consistency, interpretability);
+  \item \emph{accessibility}.
+\end{itemize}
+ISO/IEC~25012~\cite{iso25012} defines a similar model for software products. Batini et~al.~\cite{batini2009} survey
+methods for assessing and improving data quality; most begin by defining measurable dimensions and then check
+data against them.
+
+The rules in this project map onto these dimensions:
+\begin{itemize}
+  \item \emph{completeness}: required fields, images, specifications;
+  \item \emph{accuracy and consistency}: price above zero, sale price not above regular;
+  \item \emph{representational consistency}: the house style for names and descriptions;
+  \item \emph{uniqueness}: duplicates.
+\end{itemize}
+
+\section{Rule-based validation and quality scoring}
+
+Validating records against declared constraints is the simplest assessment method. It is also the easiest to
+explain to the people who must fix the data, because each failed rule says what is wrong~\cite{batini2009}.
+
+Its weakness is just as clear: a rule-based checker only finds problems someone has written a rule for. This limit
+is measured directly in \cref{ch:results}. A quality score that summarises how many applicable checks pass is a
+common way to rank records for attention. This project uses the share of passed checks, the same formula as CQARS.
+
+\section{Duplicate detection}
+
+Elmagarmid et~al.~\cite{elmagarmid2007} survey duplicate record detection: records are compared field by field
+with string similarity measures, and pairs above a threshold are reported. The edit distance of
+Levenshtein~\cite{levenshtein1966} counts the insertions, deletions and substitutions needed to turn one string
+into another, and is a standard choice for catching typing errors.
+
+This project uses three narrow matching rules instead of a learned threshold:
+\begin{itemize}
+  \item an exact normalised name;
+  \item the same words in a different order;
+  \item at most two edits with identical model numbers.
+\end{itemize}
+These make every flag easy to explain to a catalogue editor.
+
+\section{Separation of duties and access control}
+
+Saltzer and Schroeder~\cite{saltzer1975} named \emph{separation of privilege}: a protection mechanism that needs
+two keys is more robust than one that needs one. Role-based access control~\cite{sandhu1996} assigns permissions
+to roles rather than to people, and supports separation-of-duty constraints so that no single role can complete a
+sensitive task alone.
+
+The review workflow here applies both ideas:
+\begin{itemize}
+  \item publishing needs a permission that ordinary staff do not have;
+  \item the approver must be a different person from anyone who edited the item since its last approval.
+\end{itemize}
+
+\section{Measuring a checker}
+
+When a checker's job is to flag defects, its quality is described with \emph{precision} (the share of raised flags
+that are real) and \emph{recall} (the share of real defects that are flagged)~\cite{sokolova2009}. F1 is their
+harmonic mean. These measures need ground truth: a set of defects known in advance. This is why the evaluation
+plants defects in a synthetic catalogue.
+
+\section{Architecture patterns used}
+
+The application follows a layered design with thin controllers and domain services. This follows
+Fowler's~\cite{fowler2002} distinction between the domain layer and the presentation layer: the validation logic
+is a pure function of an item snapshot, so it can be tested without a database. The server is built with
+Laravel~\cite{laravel} and the browser interface with Vue through Inertia~\cite{inertia}, on
+PostgreSQL~\cite{postgresql}.
+
+\section{Related university courses}
+\label{sec:courses}
+
+\todo{Replace the course names below with the exact course codes and titles from your programme, and keep only
+those you actually took.}
+
+\begin{table}[ht]
+\centering
+\caption{University courses this project drew on}
+\label{tab:courses}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Course (placeholder) & How it was used \\
+\midrule
+Database Management Systems & Schema design, foreign keys, partial unique indexes, transactions and row locks \\
+Software Engineering & Requirements, traceability from weaknesses to requirements, testing, version control \\
+Web Application Development & Laravel, Vue, HTTP, forms, server-side validation \\
+Data Structures and Algorithms & Edit distance, grouping for duplicate detection, cost of pairwise comparison \\
+Information Security & Role-based access control, separation of duties, audit logging \\
+Statistics / Probability & Precision, recall and F1; seeded random sampling for the evaluation \\
+\bottomrule
+\end{tabularx}
+\end{table}

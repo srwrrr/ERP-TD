@@ -1,0 +1,74 @@
+% Internship report: Item Quality for an ERP item module
+% Build: pdfLaTeX + Biber (Overleaf default: set compiler to pdfLaTeX, it runs biber automatically),
+%        or locally: latexmk -pdf main.tex
+\documentclass[12pt,a4paper,oneside]{report}
+
+\input{config}
+
+% ── Packages ────────────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds}
+\usepackage{pgfgantt}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage[style=ieee,backend=biber]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible,
+  keywordstyle=\bfseries,showstringspaces=false}
+
+% Small helpers
+\newcommand{\tk}{Tk~}                    % Bangladeshi Taka (the ৳ sign does not exist in pdfLaTeX fonts)
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ── Front matter ────────────────────────────────────────────────────────────
+\pagenumbering{roman}
+\input{frontmatter/title}
+\input{frontmatter/transmittal}
+\input{frontmatter/attestation}
+\input{frontmatter/acknowledgement}
+\input{frontmatter/abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+% ── Chapters ────────────────────────────────────────────────────────────────
+\pagenumbering{arabic}
+\input{chapters/01-introduction}
+\input{chapters/02-literature}
+\input{chapters/03-project-management}
+\input{chapters/04-methodology}
+\input{chapters/05-body}
+\input{chapters/06-results}
+\input{chapters/07-impact}
+\input{chapters/08-lessons}
+\input{chapters/09-future-work}
+
+\printbibliography[heading=bibintoc,title={Bibliography}]
+
+\appendix
+\input{chapters/appendix}
+
+\end{document}

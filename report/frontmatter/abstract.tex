@@ -1,0 +1,38 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Product data in an enterprise resource planning (ERP) system feeds the shop counter, the warehouse and the company
+website at the same time, so a mistake in one item record spreads everywhere. This report studies one module of the
+ERP used at \company{}, the Item module, which holds 2{,}194 products. A read-only review of the live system found
+recurring problems:
+\begin{itemize}
+  \item items published to the website at a price of zero, or with a sale price above the regular price;
+  \item missing images, weights and specifications, and likely duplicate items;
+  \item a house style that is defined but never checked;
+  \item no review step before publication, and price changes without reasons or approval;
+  \item summary counts that disagree between screens.
+\end{itemize}
+
+The module was rebuilt as a baseline in a Laravel, Vue and PostgreSQL application that deliberately keeps these
+weaknesses. Then \emph{Item Quality}, a port of a content quality assurance system I had built earlier in the
+internship, was added on top of it:
+\begin{itemize}
+  \item administrator-editable rules with a stored quality score;
+  \item an issue lifecycle and duplicate detection;
+  \item a review workflow in which nobody may approve their own work, and a publish gate that keeps items with
+        errors off the website;
+  \item reasons and second-person approval for large price changes;
+  \item a dashboard whose counts come from one shared source.
+\end{itemize}
+
+The system was evaluated on a synthetic catalogue of 941 items with 437 planted defects of 17 types. Item Quality
+raised all 464 expected flags with no false alarms on 155 valid items designed to look suspicious. It kept all 141
+items with error-level defects off the website, where the baseline published every one of them, and it blocked none
+of the 486 clean items. It did not detect four kinds of problem for which no rule exists (78 items). Because the
+same person wrote the rules and the test data, these figures show that the rules are implemented correctly, not how
+well they would do on real data. A reviewed sample of real items is the main next step.
+
+\bigskip
+\noindent\textbf{Keywords:} ERP, product information, data quality, rule-based validation, separation of duties,
+Laravel.
+\clearpage

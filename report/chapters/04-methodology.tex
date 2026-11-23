@@ -1,0 +1,94 @@
+\chapter{Methodology}
+\label{ch:method}
+
+\section{Approach}
+
+The project followed five steps. Each step produced a written artefact that the next step used.
+
+\begin{enumerate}
+  \item \textbf{Observe.} Click through the live Item module with my own account, read-only:
+    \begin{itemize}
+      \item nothing was created, edited or saved;
+      \item no automated scraping was used;
+      \item the company's rules and the internship agreement were respected.
+    \end{itemize}
+    Each weakness got an identifier (IQ for data quality, IC for consistency, IP for process, IA for access).
+  \item \textbf{Specify.} Turn the observations into two sets of requirements:
+    \begin{itemize}
+      \item \emph{baseline} requirements (FR-B) that copy Sors, including its weaknesses;
+      \item \emph{improvement} requirements (FR-Q) that address them.
+    \end{itemize}
+    Every weakness is traced to the requirement that fixes it, or marked ``reported only''.
+  \item \textbf{Rebuild the baseline.} Implement FR-B in the rebuilt ERP and pin each copied weakness with a test.
+    For example, one test asserts that the baseline \emph{accepts} a \tk0 item on the website. This guarantees that
+    the comparison is made against Sors-like behaviour, not against a straw man.
+  \item \textbf{Improve.} Port CQARS into the ERP as Item Quality, one requirement at a time. Each step ended with
+    the full test suite passing and a short design note.
+  \item \textbf{Evaluate.} Build a synthetic catalogue with known defects and measure the result in both modes
+    (\cref{sec:eval-method}).
+\end{enumerate}
+
+\section{Why rebuild instead of changing Sors}
+
+The company does not own the Sors source code, and experimenting on a live system that serves the shop and the
+website was not an option. A separate application with the same data model and screens:
+\begin{itemize}
+  \item can be tested freely;
+  \item can run both behaviours side by side, because one configuration switch, \code{QUALITY\_PUBLISH\_GATE},
+        turns Item Quality's publishing rules off and restores Sors behaviour;
+  \item can be shown to the company as a concrete proposal rather than a list of complaints.
+\end{itemize}
+
+\section{Development practice}
+
+\begin{itemize}
+  \item \textbf{Test first where behaviour matters.}
+    \begin{itemize}
+      \item Every rule type has a unit test.
+      \item Every workflow transition and permission has a feature test that goes through HTTP, as a user would.
+      \item The suite has 182 tests and 1{,}206 assertions, and was run after every change.
+    \end{itemize}
+  \item \textbf{Small, reviewed commits} with plain messages, so the history doubles as a project log
+        (\cref{fig:gantt}).
+  \item \textbf{One source of truth} for permissions (a module registry in code) and for counts (a shared counting
+        service). This avoids the class of bug where two screens disagree.
+  \item \textbf{Synthetic data only.} Seeders and the evaluation generator invent brands and products.
+\end{itemize}
+
+\section{Evaluation method}
+\label{sec:eval-method}
+
+The checker is measured the way CQARS was. A generator creates a catalogue with \emph{planted} defects whose
+locations are recorded (the ground truth); the checker runs; its output is compared with the ground truth.
+
+The generator also adds:
+\begin{itemize}
+  \item \emph{decoys}: valid items that look suspicious, to measure false alarms;
+  \item \emph{blind spots}: real problems no rule targets, to show the limits of the approach.
+\end{itemize}
+
+Publishing is then simulated in both modes on the same items. Every run uses a fixed random seed and happens inside a
+database transaction that is rolled back, so results can be reproduced exactly and real data is never touched.
+Details and results are in \cref{ch:results}.
+
+\section{Tools}
+
+\begin{table}[ht]
+\centering
+\caption{Tools and technologies}
+\label{tab:tools}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Tool & Use \\
+\midrule
+PHP 8.4, Laravel 12 & Server application, validation, queues, scheduler \\
+Vue 3, TypeScript, Inertia 2 & Browser interface without a separate API \\
+Tailwind CSS, shadcn-vue & Interface components \\
+PostgreSQL 17 & Database (partial unique indexes, \code{FILTER} aggregates, JSONB) \\
+Docker Compose & Identical local environment for app, database, queue and front-end build \\
+PHPUnit & Unit and feature tests \\
+Git & Version control \\
+\LaTeX{}, TikZ, pgfgantt & This report and its diagrams \\
+\bottomrule
+\end{tabularx}
+\end{table}

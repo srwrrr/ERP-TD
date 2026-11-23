@@ -1,0 +1,104 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{The company and the internship}
+
+\company{} sells computer peripherals and accessories (keyboards, mice, headsets, storage, networking) through
+physical outlets and an online shop. \todo{Confirm and expand in 3--5 sentences: what the company does, how
+long it has operated, its size, its outlets/warehouses, and your team and role.}
+
+Day-to-day operations run on an ERP system supplied by an outside vendor, referred to in this report as
+\emph{Sors ERP}. It covers items, inventory, customers, sales, purchasing and the point of sale (POS), and it also
+publishes product pages to the company website. The company does not own its source code.
+
+The internship ran from \internshipperiod{} in four phases:
+\begin{description}
+  \item[September (orientation).] Learning how the office works, what the company sells and how, how the ERP is
+    used by different staff, and what my role would be.
+  \item[October (CQARS).] Building CQARS, a Content Quality Assurance and Review System: a rule-based checker,
+    issue tracker and review workflow for product and web content.
+  \item[November (ERP rebuild and Item Quality).] Rebuilding the core of the ERP as a separate application,
+    then studying the Item module in depth and adding CQARS's ideas to it. This is the main subject of the report.
+  \item[December (evaluation and report).] Measuring the result and writing this report.
+\end{description}
+
+\section{Problem statement}
+
+The Item module is the source of truth for every product. Its records are used by:
+\begin{itemize}
+  \item the POS, to sell;
+  \item the warehouse, to count stock;
+  \item purchasing, to reorder;
+  \item the website, to show product pages.
+\end{itemize}
+A single bad record is therefore visible to customers and costly inside the company. A read-only review of the live
+module (\cref{sec:observed}) found that:
+\begin{itemize}
+  \item items were published to the website at a price of \tk0, and one had a sale price above its regular price;
+  \item published items had no images, no weight and no specifications, so shipping cost and product pages were
+        incomplete;
+  \item likely duplicate items existed, one active and one inactive;
+  \item the company's own house style for product content was defined in the system but never checked;
+  \item there was no review step: saving an item published it, and prices could be changed repeatedly with no reason
+        or approval;
+  \item two screens reported different numbers for the same thing (1{,}388 vs 121 out-of-stock items).
+\end{itemize}
+None of these is a rare bug. They come from a module that accepts any data, checks none of it, and lets one person
+both edit and publish.
+
+\section{Objectives}
+
+\begin{enumerate}
+  \item Document the Item module of Sors ERP: its screens, data and weaknesses, observed without changing anything.
+  \item Rebuild the module as a \emph{baseline} that behaves like Sors, including its weaknesses, so that any
+        improvement can be measured fairly.
+  \item Bring the ideas of CQARS into the ERP as a native \emph{Item Quality} layer:
+        \begin{itemize}
+          \item rules, a stored score and issues;
+          \item duplicate detection;
+          \item a review workflow with separation of duties and a publish gate;
+          \item controlled price changes;
+          \item consistent reporting.
+        \end{itemize}
+  \item Evaluate Item Quality against the baseline on data with known defects, and report its limits honestly.
+\end{enumerate}
+
+\section{Scope}
+
+In scope is the Item module: categories, brands, units, attribute sets, specification templates, items, images,
+specifications, item history, and the new quality features.
+
+Out of scope are the Sors screens that add nothing new to the argument:
+\begin{itemize}
+  \item promotions, packages, barcode printing, shipping and Q\&A text templates;
+  \item competitor price watching;
+  \item the AI item builder itself (its \emph{house-style settings} are in scope and become quality rules).
+\end{itemize}
+
+The wider rebuilt ERP (inventory, sales, purchasing, POS) appears only where the Item module depends on it. All data
+is synthetic.
+
+\section{Contributions}
+
+\begin{itemize}
+  \item A written review of the live Item module listing 20 weaknesses with identifiers
+        (\cref{tab:weaknesses}).
+  \item A baseline rebuild and an Item Quality layer, with 182 automated tests.
+  \item A reproducible evaluation tool that plants known defects, decoys and blind spots in a synthetic catalogue,
+        and measures precision, recall and what reaches the website in each mode.
+  \item A small finding in my own baseline: a dashboard card could never show more than six, which is the same kind
+        of counting error as the one seen in Sors (\cref{sec:counts}).
+\end{itemize}
+
+\section{Structure of the report}
+
+\begin{itemize}
+  \item \Cref{ch:literature} reviews related work and the university courses this project drew on.
+  \item \Cref{ch:pm} covers project management: work breakdown, schedule and cost.
+  \item \Cref{ch:method} explains the method.
+  \item \Cref{ch:body} is the main body: requirements, feasibility, design, implementation and testing.
+  \item \Cref{ch:results} presents the evaluation.
+  \item \Cref{ch:impact} discusses sustainability and social impact.
+  \item \Cref{ch:lessons} covers lessons learned.
+  \item \Cref{ch:future} covers future work.
+\end{itemize}

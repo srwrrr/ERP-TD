@@ -1,0 +1,27 @@
+\chapter{Lessons Learned}
+\label{ch:lessons}
+
+\todo{These are drafted from the project record. Rewrite them in your own voice and add personal ones,
+especially from the September orientation: what you learned about how the company works and your role in it.}
+
+\begin{enumerate}
+  \item \textbf{Depth beats breadth.} The first plan was to rebuild a whole ERP. Narrowing the focus to one module
+    made it possible to observe it properly, trace every weakness to a requirement, and measure the result.
+  \item \textbf{Build the ``before'' on purpose.} Reproducing Sors's weaknesses in the baseline, and pinning them with
+    tests, felt odd at first. Without it, though, there would be nothing fair to compare against, and every
+    improvement would be a claim rather than a measurement.
+  \item \textbf{Two meanings in one field cause real bugs.} Sors used one flag for ``meant for the website'' and
+    ``live on the website''. Splitting them was the single design decision that made the publish gate possible. The
+    same lesson appeared in the counts: ``out of stock'' meant items on one screen and warehouse lines on another.
+  \item \textbf{Counting is harder than it looks.} I made the same class of mistake I had criticised: my dashboard
+    card counted a six-row preview list. One shared counting service with written definitions fixed it, and a test
+    keeps it fixed.
+  \item \textbf{A perfect score is a warning sign.} The first full evaluation gave 100\% precision and recall. Instead
+    of reporting that alone, I added blind spots to show what the system cannot do. The honest result is more useful
+    to the company than the flattering one.
+  \item \textbf{Test data needs tests.} The one miss in the first evaluation run was a bug in the generator, not in the
+    checker.
+  \item \textbf{Reuse earlier work.} Porting CQARS was faster than designing from scratch because its rules, scoring
+    and issue lifecycle had already been thought through and tested. Rebuilding it inside the ERP also showed which
+    CQARS decisions did not fit, such as the double issue for an empty field and the ``manual'' check result.
+\end{enumerate}

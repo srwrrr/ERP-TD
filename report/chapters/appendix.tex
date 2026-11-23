@@ -1,0 +1,43 @@
+\chapter{Default Quality Rules}
+\label{app:rules}
+
+\begin{longtable}{@{}p{5.2cm}p{4.6cm}p{1.6cm}p{2.6cm}@{}}
+\caption{The 18 default rules (\code{QualityRuleSeeder})}\\
+\toprule
+Rule & Check & Severity & Applies to \\
+\midrule\endfirsthead
+\toprule Rule & Check & Severity & Applies to \\ \midrule\endhead
+Selling price above zero & selling price $\ge 0.01$ & error & all items \\
+Selling price not above regular price & selling $\le$ regular & error & all items \\
+Not sold below purchase price & purchase $\le$ selling & warning & all items \\
+Has a category & at least 1 category & error & all items \\
+Has a brand & brand filled in & warning & all items \\
+Short description & filled in & error & website items \\
+Full description & filled in & error & website items \\
+Name length (house style) & 50--60 characters & warning & website items \\
+Short description length (house style) & 15--50 words & warning & website items \\
+Full description length (house style) & at least 60 words & warning & website items \\
+Key features (house style) & at least 3 & warning & website items \\
+At least one image & at least 1 image & error & website items \\
+Images have alt text & every image has alt text & warning & all items \\
+Shipping weight & weight filled in & warning & website items \\
+Specifications filled in & every row has a value & warning & website items \\
+Meta title length & at most 60 characters & warning & all items \\
+Meta description length & 50--160 characters & warning & all items \\
+Possible duplicate (built in) & see \cref{sec:duplicates} & warning & all items \\
+\bottomrule
+\end{longtable}
+
+\chapter{Reproducing the Results}
+
+\begin{lstlisting}[language=bash]
+docker compose up -d
+docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan test                       # 182 tests
+docker compose exec app php artisan quality:evaluate --seed=2026
+docker compose exec app php artisan quality:evaluate --seed=7
+docker compose exec app php artisan quality:evaluate --seed=42
+\end{lstlisting}
+
+Each evaluation run writes \code{results.json}, \code{per\_defect.csv}, \code{ground\_truth.csv} and
+\code{decoys.csv}. The runs reported in \cref{ch:results} are kept in \code{docs/item-module/evaluation/}.

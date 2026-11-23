@@ -107,4 +107,12 @@ Bring CQARS's ideas into Laravel, mapped to FR-Q1–Q10. Design notes: [item-mod
 
 ### To resume
 
-Item Quality and the evaluation are done. Say **"next"** to start the LaTeX report.
+Item Quality and the evaluation are done. **The LaTeX report is drafted in `report/`** (2026-11-24): every chapter is written, with 5 TikZ diagrams, a Gantt chart and 6 screenshots, but it has **not been compiled** yet (no TeX on this laptop). Next: build it (Overleaf or a Docker TeX image), fix layout, then work through the checklist in `report/README.md` (your details, references to verify, course names, own-voice sections).
+
+Open items from the 2026-11-24 session:
+- **Decide how to build the PDF**: Overleaf (upload a zip of `report/`), or let Claude pull a Docker TeX image (2–4 GB) and compile and fix it here.
+- **NFR-3 timing (5,000 items)** for chapter 6: re-run `docker compose exec -T app php -d memory_limit=1G artisan quality:evaluate --items=5000 --seed=5000` and put the total check time into `report/chapters/06-results.tex` (two `\todo`s). The first attempt died because Docker Desktop stopped; the second was still running when the session ended.
+- Docker Desktop stopped by itself several times this session. If commands fail with "cannot find dockerDesktopLinuxEngine", start Docker Desktop again.
+- Not committed yet: `report/` and this file. Suggested message: `Draft internship report in LaTeX`.
+
+To resume, say "build the report" or "next".
