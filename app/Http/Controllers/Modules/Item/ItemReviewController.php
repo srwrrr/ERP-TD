@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Modules\Item;
 
 use App\Http\Controllers\Controller;
 use App\Models\Item;
+use App\Models\ItemPriceChange;
 use App\Quality\InvalidTransition;
+use App\Quality\PriceChangeGate;
 use App\Quality\ReviewWorkflow;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +45,21 @@ class ItemReviewController extends Controller
     public function unpublish(Item $item): RedirectResponse
     {
         return $this->attempt(fn () => $this->review->unpublish($item, 'taken down by hand'), 'Taken off the website.');
+    }
+
+    public function approvePrice(Request $request, Item $item, ItemPriceChange $change, PriceChangeGate $prices): RedirectResponse
+    {
+        abort_unless($change->item_id === $item->id, 404);
+
+        return $this->attempt(fn () => $prices->approve($change, $request->user()), 'Price change approved and applied.');
+    }
+
+    public function rejectPrice(Request $request, Item $item, ItemPriceChange $change, PriceChangeGate $prices): RedirectResponse
+    {
+        abort_unless($change->item_id === $item->id, 404);
+        $data = $request->validate(['comment' => ['required', 'string', 'max:255']], ['comment.required' => 'Say why the price change is rejected.']);
+
+        return $this->attempt(fn () => $prices->reject($change, $request->user(), $data['comment']), 'Price change rejected. The old price stays.');
     }
 
     private function attempt(Closure $action, string $done): RedirectResponse

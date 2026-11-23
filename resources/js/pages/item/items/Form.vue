@@ -26,6 +26,7 @@ const props = defineProps<{
     units: { code: string; name: string }[];
     templates: { id: number; name: string; rows: { group: string | null; label: string }[] }[];
     gate: boolean;
+    priceApprovalPercent: number | null;
 }>();
 
 type SpecRow = { group: string | null; label: string; value: string | null };
@@ -51,6 +52,7 @@ const form = useForm({
     is_track_inventory: i?.is_track_inventory ?? true,
     featured: i?.featured ?? false,
     category_ids: (i?.category_ids ?? []) as number[],
+    change_reason: '',
     variants: (i?.variants ?? []) as Variant[],
     regular_price: (i?.regular_price ?? '') as string | number,
     vat_rate: (i?.vat_rate ?? 0) as string | number,
@@ -84,6 +86,24 @@ const completeness = computed(() => {
         Number(form.weight_kg) > 0, !!form.meta_title,
     ];
     return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+});
+
+// Sensitive changes (Item Quality): a reason for price/status changes, approval for large selling-price changes.
+const money = (v: unknown) => (v === null || v === '' || v === undefined ? null : Number(v).toFixed(2));
+const sensitiveChanged = computed(() => {
+    if (!i) return [];
+    const changed: string[] = [];
+    if (money(form.selling_price) !== money(i.selling_price)) changed.push('selling price');
+    if (money(form.regular_price) !== money(i.regular_price)) changed.push('regular price');
+    if (money(form.purchasing_price) !== money(i.purchasing_price)) changed.push('purchase price');
+    if (form.status !== i.status) changed.push('status');
+    return changed;
+});
+const bigPriceChange = computed(() => {
+    const old = Number(i?.selling_price ?? 0);
+    if (!i || props.priceApprovalPercent === null || old <= 0) return null;
+    const pct = (Math.abs(Number(form.selling_price) - old) / old) * 100;
+    return pct > props.priceApprovalPercent ? Math.round(pct) : null;
 });
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -185,6 +205,20 @@ function submit() {
                 <FormField label="Selling VAT (%)" :error="form.errors.vat_rate"><Input v-model="form.vat_rate" type="number" step="0.01" min="0" max="100" /></FormField>
                 <FormField label="Reorder level" :error="form.errors.reorder_level" hint="Low-stock alert at or below this."><Input v-model="form.reorder_level" type="number" min="0" /></FormField>
                 <FormField label="Warranty (days)" :error="form.errors.warranty_days" hint="0 for none, 365 for one year."><Input v-model="form.warranty_days" type="number" min="0" /></FormField>
+                <div v-if="gate && i && (sensitiveChanged.length || form.errors.change_reason)" class="grid gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 md:col-span-3">
+                    <FormField
+                        :label="`Why are you changing the ${sensitiveChanged.join(', ') || 'price or status'}?`"
+                        :error="form.errors.change_reason"
+                        required
+                        hint="Kept in the item history next to the change."
+                    >
+                        <Input v-model="form.change_reason" maxlength="255" placeholder="e.g. Supplier raised cost by 8%" />
+                    </FormField>
+                    <p v-if="bigPriceChange" class="text-xs text-amber-700 dark:text-amber-400">
+                        This changes the selling price by {{ bigPriceChange }}%, above the {{ priceApprovalPercent }}% limit. The current price stays until
+                        someone else approves the new one.
+                    </p>
+                </div>
             </section>
 
             <section class="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 md:grid-cols-4">

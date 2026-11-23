@@ -105,6 +105,9 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
         Route::post('items/{item}/publish', [ItemReviewController::class, 'publish'])->middleware('permission:item.items.update')->name('items.publish');
         Route::post('items/{item}/unpublish', [ItemReviewController::class, 'unpublish'])->middleware('permission:item.items.update')->name('items.unpublish');
 
+        Route::post('items/{item}/price-changes/{change}/approve', [ItemReviewController::class, 'approvePrice'])->middleware('permission:item.items.approve')->name('items.price-changes.approve');
+        Route::post('items/{item}/price-changes/{change}/reject', [ItemReviewController::class, 'rejectPrice'])->middleware('permission:item.items.approve')->name('items.price-changes.reject');
+
         // Item Quality (CQARS port)
         Route::get('quality-rules', [QualityRuleController::class, 'index'])->middleware('permission:item.quality-rules.view')->name('quality-rules.index');
         Route::post('quality-rules', [QualityRuleController::class, 'store'])->middleware('permission:item.quality-rules.create')->name('quality-rules.store');

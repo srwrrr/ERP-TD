@@ -13,7 +13,9 @@ use App\Models\QualityIssue;
 use App\Models\Unit;
 use App\Models\User;
 use App\Quality\DuplicateFinder;
+use App\Quality\PriceChangeGate;
 use App\Quality\QualityChecker;
+use Illuminate\Validation\ValidationException;
 use App\Quality\ReviewWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +28,12 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
-    public function __construct(private QualityChecker $checker, private DuplicateFinder $duplicates, private ReviewWorkflow $review) {}
+    public function __construct(
+        private QualityChecker $checker,
+        private DuplicateFinder $duplicates,
+        private ReviewWorkflow $review,
+        private PriceChangeGate $prices,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -116,9 +123,14 @@ class ItemController extends Controller
             ],
             'history' => $item->history->map(fn ($h) => [
                 'id' => $h->id, 'field' => $h->field, 'old' => $h->old_value, 'new' => $h->new_value,
-                'user' => $h->user?->name, 'at' => $h->created_at->toIso8601String(),
+                'user' => $h->user?->name, 'at' => $h->created_at->toIso8601String(), 'reason' => $h->reason,
             ]),
             'quality' => $this->qualityPanel($item),
+            'price_change' => ($pc = $this->prices->pending($item)) ? [
+                'id' => $pc->id, 'old' => $pc->old_price, 'new' => $pc->new_price, 'reason' => $pc->reason,
+                'requested_by' => $pc->requester?->name, 'at' => $pc->created_at->toIso8601String(),
+                'block' => $this->prices->blockReason($pc, $request->user()),
+            ] : null,
             'review' => [
                 'gate' => ReviewWorkflow::enabled(),
                 'status' => $item->review_status,
@@ -178,6 +190,20 @@ class ItemController extends Controller
         $data = $this->validated($request, $item);
         $specsBefore = $this->specRows($item);
 
+        // Sensitive changes (FR-Q8): a reason for any price or status change; a large selling-price change waits (FR-Q7).
+        $reason = trim((string) ($data['change_reason'] ?? ''));
+        $sensitive = PriceChangeGate::enabled() ? $this->prices->changedSensitiveFields($item, $data) : [];
+        if ($sensitive && $reason === '') {
+            throw ValidationException::withMessages(['change_reason' => 'Say why you are changing: '.
+                implode(', ', array_map(fn ($f) => str_replace('_', ' ', $f), $sensitive)).'.']);
+        }
+        $parkedPrice = null;
+        if (in_array('selling_price', $sensitive, true) && $this->prices->needsApproval($item->selling_price, $data['selling_price'])) {
+            $parkedPrice = (float) $data['selling_price'];
+            $data['selling_price'] = $item->selling_price; // the current price stays until someone approves the new one
+        }
+        $item->changeReason = $reason !== '' ? $reason : null;
+
         $contentChanged = DB::transaction(function () use ($item, $data, $specsBefore) {
             $item->update([...$this->itemColumns($data), 'has_variants' => ! empty($data['variants'])]);
             $columnsChanged = $item->wasChanged(Item::CONTENT);
@@ -199,6 +225,13 @@ class ItemController extends Controller
         }
         $this->checker->check($item, $request->user()->id);
         $this->duplicates->sync($request->user()->id);
+
+        if ($parkedPrice !== null) {
+            $this->prices->request($item, $parkedPrice, $reason, $request->user());
+
+            return to_route('item.items.show', $item)->with('success',
+                'Item updated. The new selling price ('.number_format($parkedPrice, 2).') is a large change, so it waits for someone else to approve it.');
+        }
 
         return to_route('item.items.index')->with('success', 'Item updated.');
     }
@@ -226,6 +259,7 @@ class ItemController extends Controller
                 ->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'rows' => $t->rows->map->only('group', 'label')]),
             'gate' => ReviewWorkflow::enabled(),
+            'priceApprovalPercent' => ($p = config('quality.price_approval_percent')) === null || $p === '' ? null : (float) $p,
         ];
     }
 
@@ -322,6 +356,7 @@ class ItemController extends Controller
             'specifications.*.label' => ['required', 'string', 'max:80'],
             'specifications.*.value' => ['nullable', 'string', 'max:255'],
             'reorder_level' => ['required', 'integer', 'min:0'],
+            'change_reason' => ['nullable', 'string', 'max:255'],
             'available_in_pos' => ['boolean'], 'available_in_ecommerce' => ['boolean'],
             'is_saleable' => ['boolean'], 'is_purchaseable' => ['boolean'], 'is_returnable' => ['boolean'],
             'is_serialized' => ['boolean'], 'is_track_inventory' => ['boolean'], 'featured' => ['boolean'],
@@ -371,7 +406,7 @@ class ItemController extends Controller
     /** Columns of the items table that come straight from the validated request. */
     private function itemColumns(array $data): array
     {
-        $columns = collect($data)->except('category_ids', 'variants', 'specifications')
+        $columns = collect($data)->except('category_ids', 'variants', 'specifications', 'change_reason')
             ->map(fn ($v, $k) => $k === 'barcode' && $v === '' ? null : $v)->all();
 
         // Blank bullets are dropped; an empty list is stored as null. Missing numbers fall back to the column default.

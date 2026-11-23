@@ -117,6 +117,11 @@ class AclSeeder extends Seeder
             'label' => 'Item publication (website)', 'threshold' => null,
             'standard_permission' => 'item.items.approve', 'high_permission' => null,
         ]);
+        // Large selling-price changes (above config quality.price_approval_percent) need a second person (FR-Q7).
+        \App\Models\ApprovalPolicy::updateOrCreate(['action' => 'item.price_change'], [
+            'label' => 'Large item price change', 'threshold' => null,
+            'standard_permission' => 'item.items.approve', 'high_permission' => null,
+        ]);
     }
 
     private function seedUsers(): void

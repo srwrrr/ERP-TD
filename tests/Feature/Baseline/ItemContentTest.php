@@ -50,7 +50,10 @@ class ItemContentTest extends BaselineTestCase
         $this->actingAs($admin)->post('/modules/item/items', $this->payload());
         $item = Item::where('sku', 'KB-75')->firstOrFail();
 
+        // Item Quality mode asks for a reason on price/status changes (FR-Q8); the baseline would not.
         $this->actingAs($admin)->put("/modules/item/items/{$item->id}", $this->payload(['selling_price' => 6900, 'status' => 'inactive']))
+            ->assertSessionHasErrors('change_reason');
+        $this->actingAs($admin)->put("/modules/item/items/{$item->id}", $this->payload(['selling_price' => 6900, 'status' => 'inactive', 'change_reason' => 'New supplier price']))
             ->assertSessionHasNoErrors();
 
         $changes = ItemChange::where('item_id', $item->id)->where('field', '!=', 'created')->get()->keyBy('field');
@@ -58,6 +61,7 @@ class ItemContentTest extends BaselineTestCase
         $this->assertSame('6500.00', $changes['selling_price']->old_value);
         $this->assertSame('6900.00', $changes['selling_price']->new_value);
         $this->assertSame($admin->id, $changes['status']->user_id);
+        $this->assertSame('New supplier price', $changes['selling_price']->reason);
     }
 
     public function test_baseline_accepts_a_zero_price_and_a_sale_price_above_regular_on_a_published_item(): void

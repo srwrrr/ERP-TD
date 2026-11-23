@@ -37,6 +37,12 @@ class Item extends Model
         'specification_template_id', 'brand_id',
     ];
 
+    /** Changes to these need a written reason in Item Quality mode (FR-Q8). */
+    public const SENSITIVE = ['selling_price', 'regular_price', 'purchasing_price', 'status'];
+
+    /** Reason for the save in progress; written to item history next to each sensitive field. Not a column. */
+    public ?string $changeReason = null;
+
     protected function casts(): array
     {
         return [
@@ -61,6 +67,7 @@ class Item extends Model
                 $item->history()->create([
                     'user_id' => auth()->id(), 'field' => $field,
                     'old_value' => self::asText($item->getOriginal($field)), 'new_value' => self::asText($item->getAttribute($field)),
+                    'reason' => in_array($field, self::SENSITIVE, true) ? $item->changeReason : null,
                 ]);
             }
         });

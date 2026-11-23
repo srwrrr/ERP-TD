@@ -152,7 +152,7 @@ class ApprovalTest extends BaselineTestCase
         $this->returnRequestedBy('manager', 5);
 
         $this->actingAs($this->userWithRole('admin'))->get('/modules/acl/approval-policies')
-            ->assertInertia(fn ($p) => $p->has('policies', 2)->has('history', 1)); // sale returns + item publication
+            ->assertInertia(fn ($p) => $p->has('policies', 3)->has('history', 1)); // sale returns, item publication, item price change
     }
 
     public function test_the_returns_list_tells_the_requester_why_they_cannot_approve(): void

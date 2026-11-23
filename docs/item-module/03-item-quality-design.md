@@ -140,7 +140,32 @@ Trade-offs to discuss in the report:
    On the seed data that was 35 items, all of which also had error-level issues. A real rollout would grandfather or
    batch-review them first.
 
-## 8. First run on seed data (2026-11-23)
+## 8. Sensitive changes: reasons and price approval (FR-Q7, FR-Q8; fixes IP-3)
+
+`App\Quality\PriceChangeGate` handles this. It applies in Item Quality mode only; the Sors baseline lets any change through silently.
+
+- **Reason required.**
+  - Changing the selling, regular or purchase price, or the status, needs a short reason.
+  - The reason is stored in the new `item_changes.reason` column, beside the old → new values, and shows in the item's History tab.
+  - The form shows the reason box only when one of those fields has actually changed.
+- **Large selling-price changes need a second person.**
+  - A change of more than `quality.price_approval_percent` (default **20%**, env `QUALITY_PRICE_APPROVAL_PERCENT`, null = off) is not applied on save.
+  - It waits as an `item_price_changes` row with an `item.price_change` approval request. The other edits in the same save still apply.
+  - Someone other than the requester must approve it. This uses the shared approval engine (I-3) and needs the `item.items.approve` permission.
+  - On approval the price is applied, and history records the reason together with who requested and who approved it.
+  - Rejecting needs a comment, and the old price stays.
+  - A newer request replaces an older pending one, which is marked cancelled.
+- **Checks run after an approved price is applied**, so an approved price that breaks a rule (for example selling above
+  regular) is still flagged. If it is an error, the publish gate takes the item offline.
+- **Setting a first price** (from ৳0) never needs approval: there is no previous price to compare against.
+
+Notes for the report:
+- The 20% limit is an ERP-TD default, not a Sors setting.
+- Only the selling price is gated, because that is the price customers see. Regular and purchase prices need a reason only.
+- A percentage limit can be dodged by several small steps. Every step still needs a reason and is visible in history;
+  a cumulative limit (for example over 7 days) is future work.
+
+## 9. First run on seed data (2026-11-23)
 
 52 synthetic items, 731 checks: 486 passed, 245 failed, 245 issues opened.
 This is not an evaluation result. The seed data was not built with known defects. The real evaluation uses the

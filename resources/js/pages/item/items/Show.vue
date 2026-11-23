@@ -64,6 +64,7 @@ interface Change {
     new: string | null;
     user: string | null;
     at: string;
+    reason: string | null;
 }
 
 interface Issue {
@@ -92,7 +93,39 @@ interface Review {
     history: { id: number; status: string; requested_by: string | null; requested_at: string; decided_by: string | null; decided_at: string | null; comment: string | null }[];
 }
 
-const props = defineProps<{ item: ItemView; history: Change[]; quality: Quality; review: Review; assignees: { id: number; name: string }[] }>();
+interface PriceChange {
+    id: number;
+    old: string;
+    new: string;
+    reason: string;
+    requested_by: string | null;
+    at: string;
+    block: string | null;
+}
+
+const props = defineProps<{
+    item: ItemView;
+    history: Change[];
+    quality: Quality;
+    review: Review;
+    price_change: PriceChange | null;
+    assignees: { id: number; name: string }[];
+}>();
+
+const priceForm = useForm({ comment: '' });
+const rejectingPrice = ref(false);
+const approvePrice = () => router.post(route('item.items.price-changes.approve', [props.item.id, props.price_change!.id]), {}, { preserveScroll: true });
+function rejectPrice() {
+    priceForm.post(route('item.items.price-changes.reject', [props.item.id, props.price_change!.id]), {
+        preserveScroll: true,
+        onSuccess: () => (rejectingPrice.value = false),
+    });
+}
+const pricePct = computed(() => {
+    const pc = props.price_change;
+    if (!pc || Number(pc.old) <= 0) return null;
+    return Math.round(((Number(pc.new) - Number(pc.old)) / Number(pc.old)) * 100);
+});
 
 const reviewLabels: Record<string, string> = { draft: 'Draft', in_review: 'In review', needs_changes: 'Needs changes', approved: 'Approved' };
 const reviewForm = useForm({ comment: '' });
@@ -229,6 +262,28 @@ function removeImage(id: number) {
                     </Button>
                     <Button v-if="can('item.items.update') && review.published_at" size="sm" variant="ghost" @click="act('item.items.unpublish')">Unpublish</Button>
                 </div>
+            </section>
+
+            <!-- Large selling-price change waiting for a second person (FR-Q7) -->
+            <section v-if="price_change" class="grid gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium">Price change waiting for approval:</span>
+                    <span class="tabular-nums">{{ formatBDT(price_change.old) }} → {{ formatBDT(price_change.new) }}</span>
+                    <span v-if="pricePct !== null" class="text-xs text-muted-foreground">({{ pricePct > 0 ? '+' : '' }}{{ pricePct }}%)</span>
+                    <span class="text-xs text-muted-foreground">· requested by {{ price_change.requested_by }}, {{ formatDateTime(price_change.at) }}</span>
+                    <div v-if="can('item.items.approve')" class="ml-auto flex gap-1">
+                        <Button size="sm" :disabled="!!price_change.block" @click="approvePrice">Approve</Button>
+                        <Button size="sm" variant="outline" :disabled="!!price_change.block" @click="rejectingPrice = !rejectingPrice">Reject</Button>
+                    </div>
+                </div>
+                <p class="text-muted-foreground">Reason: “{{ price_change.reason }}”</p>
+                <p v-if="price_change.block && can('item.items.approve')" class="text-xs text-muted-foreground">{{ price_change.block }}</p>
+                <form v-if="rejectingPrice" class="flex flex-wrap items-start gap-2" @submit.prevent="rejectPrice">
+                    <FormField label="Why reject?" :error="priceForm.errors.comment" class="min-w-64 flex-1">
+                        <Input v-model="priceForm.comment" maxlength="255" />
+                    </FormField>
+                    <Button type="submit" size="sm" variant="outline" class="mt-6" :disabled="priceForm.processing">Reject change</Button>
+                </form>
             </section>
 
             <Dialog :open="decision !== null" @update:open="(v) => !v && (decision = null)">
@@ -422,6 +477,7 @@ function removeImage(id: number) {
                             <span>changed {{ labelFor(h.field) }}</span>
                             <span class="text-muted-foreground line-through">{{ short(h.old) }}</span>
                             <span>→ {{ short(h.new) }}</span>
+                            <span v-if="h.reason" class="basis-full text-xs text-muted-foreground">Reason: “{{ h.reason }}”</span>
                         </template>
                         <span class="ml-auto text-xs text-muted-foreground">{{ formatDateTime(h.at) }}</span>
                     </li>

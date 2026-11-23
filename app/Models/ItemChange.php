@@ -10,7 +10,7 @@ class ItemChange extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['item_id', 'user_id', 'field', 'old_value', 'new_value'];
+    protected $fillable = ['item_id', 'user_id', 'field', 'old_value', 'new_value', 'reason'];
 
     public function user(): BelongsTo
     {

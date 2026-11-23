@@ -70,6 +70,7 @@ class DuplicateFinderTest extends BaselineTestCase
         $this->actingAs($admin)->put("/modules/item/items/{$a->id}", [
             'name' => 'Nimbus Braided USB-C Cable C147 (2 m)', 'sku' => 'R1', 'type' => 'standard', 'status' => 'active',
             'unit' => 'pcs', 'selling_price' => 300, 'purchasing_price' => 200, 'reorder_level' => 0, 'brand_id' => $this->brand->id,
+            'change_reason' => 'Correct cable price',
         ])->assertSessionHasNoErrors();
         $this->assertSame([], $this->flagged(), 'the rename takes effect on save');
         $this->assertSame('No longer a duplicate', QualityIssue::where('status', 'closed')->first()->events()->value('comment'));

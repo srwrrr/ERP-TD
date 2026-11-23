@@ -27,7 +27,7 @@ class CatalogTest extends BaselineTestCase
 
         $this->actingAs($admin)->put("/modules/item/items/{$item->id}", [
             'name' => 'Test Keyboard', 'sku' => 'KB-1', 'type' => 'standard', 'status' => 'active', 'unit' => 'pcs',
-            'selling_price' => 5200, 'purchasing_price' => 3500, 'reorder_level' => 2,
+            'selling_price' => 5200, 'purchasing_price' => 3500, 'reorder_level' => 2, 'change_reason' => 'Price review',
             'variants' => [['id' => $item->variants[0]->id, 'name' => 'Black', 'sku' => 'KB-1-B']],
         ])->assertRedirect(route('item.items.index'));
 

@@ -54,14 +54,14 @@ class ItemQualityTest extends BaselineTestCase
         $item = Item::where('sku', 'KB-75')->firstOrFail();
         $issue = $item->qualityIssues()->sole();
 
-        $this->actingAs($admin)->put("/modules/item/items/{$item->id}", $this->payload(['selling_price' => 6900]))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put("/modules/item/items/{$item->id}", $this->payload(['selling_price' => 6900, 'change_reason' => 'Fix price']))->assertSessionHasNoErrors();
 
         $this->assertSame('closed', $issue->fresh()->status);
         $this->assertEquals(100, $item->fresh()->quality_score);
         $this->assertSame(['open', 'closed'], $issue->events()->reorder('id')->pluck('to_status')->all());
 
         // Breaking it again opens a new issue; the closed one stays as history.
-        $this->actingAs($admin)->put("/modules/item/items/{$item->id}", $this->payload(['selling_price' => 7100]));
+        $this->actingAs($admin)->put("/modules/item/items/{$item->id}", $this->payload(['selling_price' => 7100, 'change_reason' => 'Promo']));
         $this->assertSame(2, $item->qualityIssues()->count());
         $this->assertSame(1, $item->qualityIssues()->live()->count());
     }

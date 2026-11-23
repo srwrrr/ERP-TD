@@ -110,16 +110,17 @@ class ReviewWorkflowTest extends BaselineTestCase
     public function test_a_live_item_that_breaks_an_error_rule_comes_off_the_website(): void
     {
         $item = $this->approvedLiveItem();
+        config(['quality.price_approval_percent' => null]); // test the gate alone, without the price-approval step
 
         // Price is not website content, so the item stays approved, but a ৳0 price is an error: the gate takes it down.
-        $this->actingAs($this->userWithRole('manager'))->put($this->base($item), $this->payload(['selling_price' => 0]));
+        $this->actingAs($this->userWithRole('manager'))->put($this->base($item), $this->payload(['selling_price' => 0, 'change_reason' => 'Clearance']));
         $item->refresh();
         $this->assertSame('approved', $item->review_status);
         $this->assertNull($item->published_at);
         $this->assertDatabaseHas('audit_logs', ['event' => 'item.unpublished', 'subject_id' => $item->id]);
 
         // Fixing it allows publishing again without a new review.
-        $this->actingAs($this->userWithRole('manager'))->put($this->base($item), $this->payload(['selling_price' => 3600]));
+        $this->actingAs($this->userWithRole('manager'))->put($this->base($item), $this->payload(['selling_price' => 3600, 'change_reason' => 'Corrected price']));
         $this->actingAs($this->userWithRole('manager'))->post("{$this->base($item)}/publish")->assertSessionHas('success');
         $this->assertNotNull($item->fresh()->published_at);
     }
