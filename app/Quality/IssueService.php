@@ -18,7 +18,7 @@ class IssueService
         'dismissed' => ['open'],
     ];
 
-    public function __construct(private QualityChecker $checker) {}
+    public function __construct(private QualityChecker $checker, private DuplicateFinder $duplicates) {}
 
     /** Open -> In progress with an assignee; In progress -> reassigned. */
     public function assign(QualityIssue $issue, int $assigneeId, int $userId): void
@@ -63,9 +63,17 @@ class IssueService
         if ($issue->status !== 'resolved') {
             throw new InvalidTransition('Only resolved issues can be rechecked.');
         }
-        $this->checker->check($issue->item, $userId);
+        $issue->rule?->type === DuplicateFinder::TYPE
+            ? $this->duplicates->sync($userId)
+            : $this->checker->check($issue->item, $userId);
+        $after = $issue->fresh();
 
-        return $issue->fresh()->status;
+        // Duplicates are matched across the catalogue; a resolved one that still matches goes back to in progress.
+        if ($after->status === 'resolved') {
+            self::move($after, 'in_progress', $userId, 'Recheck failed: still matches another item');
+        }
+
+        return $after->status;
     }
 
     /** Status change used by both people (through change()) and the checker. Writes the event row. */

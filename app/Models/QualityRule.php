@@ -26,6 +26,9 @@ class QualityRule extends Model
         'specs_filled' => [],
     ];
 
+    /** Rule types run by code that looks across items; they can be tuned (severity, on/off) but not created or deleted. */
+    public const BUILT_IN = ['duplicate'];
+
     /** Fields of the item snapshot a rule can look at (see App\Quality\ItemSnapshot). */
     public const FIELDS = [
         'name' => 'Name', 'sku' => 'SKU', 'barcode' => 'Barcode', 'brand' => 'Brand', 'categories' => 'Categories',

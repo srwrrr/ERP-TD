@@ -71,7 +71,37 @@ Content, media and logistics rules are scoped to items shown on the website.
 Only "name 50–60 characters" was read from the Sors AI Item Builder. The other house-style numbers are ERP-TD
 defaults, which can be edited on the Quality Rules screen. Say so in the report.
 
-## 6. First run on seed data (2026-11-23)
+## 6. Duplicate detection (FR-Q5, IQ-5)
+
+`App\Quality\DuplicateFinder` is a port of CQARS `DuplicateFinder`. It runs across the whole catalogue after every item
+save or delete, and in the nightly run.
+
+Two items match when any of these is true:
+1. **Same name** after normalising (lower case, punctuation and spacing removed), whatever the brand.
+2. **Same brand, same words in a different order.**
+3. **Same brand, nearly the same name:** at most 2 typing edits (Levenshtein), names of at least 12 characters,
+   and **identical model numbers** (every digit in the name).
+
+Rule 3's model-number guard is a new addition (CQARS only matched exact titles and SKUs). It stops "Set E149" and
+"Set E148" being called duplicates. Matching on SKU was dropped because SKUs are unique in the ERP-TD schema.
+
+Behaviour:
+- A duplicate is a possible match for a person to confirm. It is never merged automatically.
+- It is a built-in rule ("Possible duplicate"). It can be renamed, have its severity changed or be switched
+  off, but not deleted or turned into another rule type.
+- It is **not counted in the score**, because it says nothing about the item's own content.
+- A dismissal ("these are different products") sticks.
+- When the names stop matching, both items' issues close with "No longer a duplicate".
+
+Limits, for the report:
+- Comparing pairs within one brand is O(n²) per brand. That is fine for a few thousand items per brand; larger
+  catalogues would need a trigram index (pg_trgm).
+- Levenshtein counts bytes, so Bangla names would need a multibyte-aware distance.
+- Different-brand typos are not caught.
+
+On the 52 seeded items the duplicate check finds **0** matches, which is correct: no seeded item is a duplicate.
+
+## 7. First run on seed data (2026-11-23)
 
 52 synthetic items, 731 checks: 486 passed, 245 failed, 245 issues opened.
 This is not an evaluation result. The seed data was not built with known defects. The real evaluation uses the

@@ -37,6 +37,7 @@ interface QualityRule {
     category: string;
     is_active: boolean;
     live_issues: number;
+    built_in: boolean;
 }
 
 const props = defineProps<{
@@ -85,6 +86,7 @@ function describe(r: QualityRule): string {
         valid_url: `${f} is a valid http(s) link`,
         img_alt: 'Every image has alt text',
         specs_filled: 'Every specification row has a value',
+        duplicate: 'No other item has the same or a nearly identical name (not counted in the score)',
     };
     return text[r.type] ?? r.type;
 }
@@ -159,7 +161,7 @@ function runAll() {
         <div class="flex flex-1 flex-col gap-5 p-4">
             <PageHeader
                 title="Quality Rules"
-                description="Checks every item is held to. Errors block publishing; warnings lower the score. Saving a rule re-checks all items."
+                description="Checks every item is held to. Errors are must-fix problems, warnings are style issues; both lower the score. Saving a rule re-checks all items."
             >
                 <Button v-if="can('item.quality-rules.run')" variant="outline" :disabled="running" @click="runAll">
                     <Play /> {{ running ? 'Checking…' : 'Run all checks' }}
@@ -216,6 +218,10 @@ function runAll() {
                 </DialogHeader>
                 <form class="grid gap-3" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" maxlength="150" /></FormField>
+                    <p v-if="editing?.built_in" class="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                        Built-in check, run across the whole catalogue. You can rename it, change its severity or turn it off.
+                    </p>
+                    <template v-else>
                     <div class="grid grid-cols-2 gap-3">
                         <FormField label="Field" :error="form.errors.field" required>
                             <SelectInput v-model="form.field">
@@ -243,6 +249,7 @@ function runAll() {
                     <FormField v-if="needs.values" label="Allowed values (comma separated)" :error="form.errors.values" required>
                         <Input v-model="form.values" placeholder="pcs, box, set" />
                     </FormField>
+                    </template>
 
                     <div class="grid grid-cols-2 gap-3">
                         <FormField label="Severity" :error="form.errors.severity" required>
@@ -257,7 +264,7 @@ function runAll() {
                         </FormField>
                     </div>
 
-                    <fieldset class="grid gap-2 rounded-md border p-3">
+                    <fieldset v-if="!editing?.built_in" class="grid gap-2 rounded-md border p-3">
                         <legend class="px-1 text-sm font-medium">Only check items where (optional)</legend>
                         <div class="grid grid-cols-[1fr_6rem] gap-2">
                             <SelectInput v-model="form.scope_field">

@@ -36,6 +36,8 @@ class QualityRuleSeeder extends Seeder
             ['Specifications filled in', 'specifications', 'specs_filled', $web, 'warning', 'Specifications'],                // IQ-1, IQ-10
             ['Meta title length', 'meta_title', 'length', ['max' => 60], 'warning', 'SEO'],
             ['Meta description length', 'meta_description', 'length', ['min' => 50, 'max' => 160], 'warning', 'SEO'],
+            // Built in: run across the catalogue by App\Quality\DuplicateFinder, not counted in the score.  IQ-5
+            ['Possible duplicate', 'name', 'duplicate', null, 'warning', 'Content'],
         ];
 
         foreach ($rules as [$name, $field, $type, $params, $severity, $category]) {

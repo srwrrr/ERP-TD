@@ -12,6 +12,7 @@ use App\Models\SpecificationTemplate;
 use App\Models\QualityIssue;
 use App\Models\Unit;
 use App\Models\User;
+use App\Quality\DuplicateFinder;
 use App\Quality\QualityChecker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
-    public function __construct(private QualityChecker $checker) {}
+    public function __construct(private QualityChecker $checker, private DuplicateFinder $duplicates) {}
 
     public function index(Request $request): Response
     {
@@ -80,6 +81,7 @@ class ItemController extends Controller
 
         AuditLog::record('item.created', $item, "Created item {$item->sku}");
         $this->checker->check($item, $request->user()->id);
+        $this->duplicates->sync($request->user()->id);
 
         return to_route('item.items.index')->with('success', 'Item created.');
     }
@@ -170,6 +172,7 @@ class ItemController extends Controller
 
         AuditLog::record('item.updated', $item, "Updated item {$item->sku}");
         $this->checker->check($item, $request->user()->id);
+        $this->duplicates->sync($request->user()->id);
 
         return to_route('item.items.index')->with('success', 'Item updated.');
     }
@@ -182,6 +185,7 @@ class ItemController extends Controller
 
         AuditLog::record('item.deleted', $item, "Deleted item {$item->sku}");
         $item->delete();
+        $this->duplicates->sync(auth()->id()); // its twin is no longer a duplicate
 
         return back()->with('success', 'Item deleted.');
     }

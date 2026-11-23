@@ -30,6 +30,7 @@ class QualityRuleController extends Controller
             'rules' => $rules->map(fn (QualityRule $r) => [
                 ...$r->only('id', 'name', 'field', 'type', 'params', 'severity', 'category', 'is_active'),
                 'live_issues' => $r->live_issues_count,
+                'built_in' => in_array($r->type, QualityRule::BUILT_IN, true),
             ]),
             'options' => [
                 'types' => array_keys(QualityRule::TYPES), 'fields' => QualityRule::FIELDS,
@@ -49,7 +50,14 @@ class QualityRuleController extends Controller
 
     public function update(Request $request, QualityRule $qualityRule): RedirectResponse
     {
-        $qualityRule->update($this->validated($request, $qualityRule));
+        $qualityRule->update(in_array($qualityRule->type, QualityRule::BUILT_IN, true)
+            ? $request->validate([
+                'name' => ['required', 'string', 'max:150', Rule::unique('quality_rules', 'name')->ignore($qualityRule->id)],
+                'severity' => ['required', Rule::in(QualityRule::SEVERITIES)],
+                'category' => ['required', Rule::in(QualityRule::CATEGORIES)],
+                'is_active' => ['boolean'],
+            ])
+            : $this->validated($request, $qualityRule));
         AuditLog::record('quality_rule.updated', $qualityRule, "Updated quality rule {$qualityRule->name}");
 
         return $this->recheck($request, 'Rule updated.');
@@ -58,8 +66,8 @@ class QualityRuleController extends Controller
     public function destroy(QualityRule $qualityRule): RedirectResponse
     {
         // Issues keep their history; a rule that has raised any can only be switched off.
-        if ($qualityRule->issues()->exists()) {
-            return back()->with('error', 'This rule has issue history. Turn it off instead of deleting it.');
+        if (in_array($qualityRule->type, QualityRule::BUILT_IN, true) || $qualityRule->issues()->exists()) {
+            return back()->with('error', 'This rule is built in or has issue history. Turn it off instead of deleting it.');
         }
         AuditLog::record('quality_rule.deleted', $qualityRule, "Deleted quality rule {$qualityRule->name}");
         $qualityRule->delete();

@@ -19,18 +19,21 @@ use Illuminate\Support\Facades\DB;
  */
 class QualityChecker
 {
-    public function __construct(private Validator $validator) {}
+    public function __construct(private Validator $validator, private DuplicateFinder $duplicates) {}
 
     /** @return array{score: ?float, passed: int, failed: int, opened: int, closed: int, reopened: int} */
     public function check(Item $item, ?int $userId = null, ?Collection $rules = null): array
     {
-        $rules ??= $this->activeRules();
+        $rules = ($rules ?? $this->activeRules())->reject(fn ($r) => $r->type === DuplicateFinder::TYPE);
         $item->unsetRelation('images')->unsetRelation('specifications')->unsetRelation('categories')->unsetRelation('brand');
         $data = ItemSnapshot::of($item);
         $sum = ['score' => null, 'passed' => 0, 'failed' => 0, 'opened' => 0, 'closed' => 0, 'reopened' => 0];
 
         DB::transaction(function () use ($item, $rules, $data, $userId, &$sum) {
-            $issues = $item->qualityIssues()->where('status', '<>', 'closed')->lockForUpdate()->get()->keyBy('quality_rule_id');
+            // Duplicate issues belong to DuplicateFinder, which looks at the whole catalogue.
+            $issues = $item->qualityIssues()->where('status', '<>', 'closed')
+                ->whereHas('rule', fn ($q) => $q->where('type', '<>', DuplicateFinder::TYPE))
+                ->lockForUpdate()->get()->keyBy('quality_rule_id');
             $seen = [];
 
             foreach ($rules as $rule) {
@@ -100,11 +103,16 @@ class QualityChecker
             }
         });
 
+        $dup = $this->duplicates->sync($userId);
+        $total['opened'] += $dup['found'];
+        $total['closed'] += $dup['closed'];
+
         return $total;
     }
 
+    /** Item-level rules only; the duplicate rule is run by DuplicateFinder across the catalogue. */
     private function activeRules(): Collection
     {
-        return QualityRule::where('is_active', true)->orderBy('id')->get();
+        return QualityRule::where('is_active', true)->where('type', '<>', DuplicateFinder::TYPE)->orderBy('id')->get();
     }
 }
