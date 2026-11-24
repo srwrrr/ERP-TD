@@ -115,4 +115,9 @@ Open items from the 2026-11-24 session:
 - Docker Desktop stopped by itself several times this session. If commands fail with "cannot find dockerDesktopLinuxEngine", start Docker Desktop again.
 - Not committed yet: `report/` and this file. Suggested message: `Draft internship report in LaTeX`.
 
-To resume, say "build the report" or "next".
+State at end of 2026-11-24 (everything committed up to "UI Update", plus the config.tex details and Gantt date fix):
+- UI restyled (light/indigo, grouped sidebar, new logo). Demo data uses the real brand list and 12 real keyboards and 8 real mice (names/prices pasted by the user from the shop; other products invented). Dev DB was rebuilt with `migrate:fresh --seed`; login `admin@demo.test`.
+- `report/config.tex` is filled in (name Sarwar, ID 2131231, supervisors, Tech Diversity Ltd., 14 Sep – 14 Dec 2026). Submission date is TBA. Confirm the full registered name.
+- **Next, in order:** (1) check the 20 real listings against the shop; (2) fix the "no company data / synthetic" wording in `frontmatter/attestation.tex`, `frontmatter/transmittal.tex`, chapters 4 and 7; (3) retake the 6 screenshots in `report/figures/` with the new UI and real data (Claude can do it with Chrome); (4) AI-disclosure sentence per the university policy; (5) the user writes the own-voice sections (see memory `report-own-voice`: outline and coach, don't write prose); (6) verify `references.bib`; (7) course names and costs in chapters 2 and 3; (8) layout check against the IUB sample.
+
+To resume, say "retake the screenshots", "outline chapter 1" or "next".
