@@ -160,7 +160,7 @@ function submit() {
                 <Button type="submit" :disabled="form.processing">Save item</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
                 <h2 class="font-medium md:col-span-2">Basics</h2>
                 <FormField label="Name" :error="form.errors.name" required class="md:col-span-2"><Input v-model="form.name" /></FormField>
                 <FormField label="SKU" :error="form.errors.sku" required><Input v-model="form.sku" /></FormField>
@@ -192,12 +192,12 @@ function submit() {
                 </FormField>
             </section>
 
-            <div class="rounded-lg border bg-card p-3">
+            <div class="rounded-xl border bg-card shadow-sm p-3">
                 <div class="mb-1 flex justify-between text-xs text-muted-foreground"><span>Completeness</span><span>{{ completeness }}%</span></div>
                 <div class="h-2 overflow-hidden rounded bg-muted"><div class="h-full bg-primary transition-all" :style="{ width: `${completeness}%` }" /></div>
             </div>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-3">
                 <h2 class="font-medium md:col-span-3">Pricing and stock</h2>
                 <FormField label="Selling price (৳)" :error="form.errors.selling_price" required><Input v-model="form.selling_price" type="number" step="0.01" min="0" /></FormField>
                 <FormField label="Regular / MSRP price (৳)" :error="form.errors.regular_price"><Input v-model="form.regular_price" type="number" step="0.01" min="0" /></FormField>
@@ -221,7 +221,7 @@ function submit() {
                 </div>
             </section>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 md:grid-cols-4">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 sm:grid-cols-2 md:grid-cols-4">
                 <h2 class="font-medium sm:col-span-2 md:col-span-4">Weight and size</h2>
                 <FormField label="Weight (kg)" :error="form.errors.weight_kg"><Input v-model="form.weight_kg" type="number" step="0.001" min="0" /></FormField>
                 <FormField label="Length (cm)" :error="form.errors.length_cm"><Input v-model="form.length_cm" type="number" step="0.01" min="0" /></FormField>
@@ -229,7 +229,7 @@ function submit() {
                 <FormField label="Height (cm)" :error="form.errors.height_cm"><Input v-model="form.height_cm" type="number" step="0.01" min="0" /></FormField>
             </section>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="font-medium">Website content</h2>
                 <FormField label="Short description" :error="form.errors.short_description" hint="One line, shown on product cards.">
                     <Input v-model="form.short_description" maxlength="500" />
@@ -252,7 +252,7 @@ function submit() {
                 </div>
             </section>
 
-            <section class="grid gap-3 rounded-lg border bg-card p-4">
+            <section class="grid gap-3 rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="font-medium">Specifications</h2>
                 <div class="flex flex-wrap items-end gap-2">
                     <FormField label="Template" :error="form.errors.specification_template_id" class="min-w-60">
@@ -275,7 +275,7 @@ function submit() {
                 </Button>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="mb-3 font-medium">Categories</h2>
                 <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                     <label v-for="c in categories" :key="c.id" class="flex items-center gap-2">
@@ -285,7 +285,7 @@ function submit() {
                 </div>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="mb-3 font-medium">Options</h2>
                 <div class="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     <label v-for="[key, label] in flags" :key="key" class="flex items-center gap-2">
@@ -298,7 +298,7 @@ function submit() {
                 </p>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="font-medium">Variants</h2>
                     <Button type="button" variant="outline" size="sm" @click="addVariant"><Plus /> Add variant</Button>

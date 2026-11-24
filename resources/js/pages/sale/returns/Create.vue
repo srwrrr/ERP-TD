@@ -51,14 +51,14 @@ function submit() {
                 <Button type="submit" :disabled="form.processing || refund <= 0">Request return</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
                 <FormField label="Reason" :error="form.errors.reason" required>
                     <SelectInput v-model="form.reason" class="capitalize"><option v-for="r in reasons" :key="r" :value="r">{{ r.replace(/_/g, ' ') }}</option></SelectInput>
                 </FormField>
                 <FormField label="Notes" :error="form.errors.notes"><Input v-model="form.notes" /></FormField>
             </section>
 
-            <section class="rounded-lg border bg-card">
+            <section class="rounded-xl border bg-card shadow-sm">
                 <div v-if="!invoice.items.length" class="p-6 text-sm text-muted-foreground">Everything on this invoice has already been returned.</div>
                 <div v-for="l in invoice.items" :key="l.id" class="grid items-center gap-2 border-b p-3 last:border-0 md:grid-cols-[2fr_1fr_1fr_1fr]">
                     <div><div class="font-medium">{{ l.item }}<span v-if="l.variant" class="text-muted-foreground"> · {{ l.variant }}</span></div><div class="text-xs text-muted-foreground">{{ l.sku }}</div></div>

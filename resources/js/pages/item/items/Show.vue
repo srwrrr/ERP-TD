@@ -233,7 +233,7 @@ function removeImage(id: number) {
             </PageHeader>
 
             <!-- Review and publishing (Item Quality publish gate) -->
-            <section v-if="review.gate" class="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
+            <section v-if="review.gate" class="flex flex-wrap items-center gap-3 rounded-xl border bg-card shadow-sm p-3 text-sm">
                 <div class="flex items-center gap-2">
                     <span class="text-muted-foreground">Review</span>
                     <StatusBadge :value="review.status === 'in_review' ? 'pending' : review.status" :labels="{ pending: 'In review', needs_changes: 'Needs changes' }" />
@@ -307,33 +307,33 @@ function removeImage(id: number) {
             </Dialog>
 
             <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <button type="button" class="rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent" @click="tab = 'Quality'">
+                <button type="button" class="rounded-xl border bg-card shadow-sm p-3 text-left transition-colors hover:bg-accent" @click="tab = 'Quality'">
                     <div class="text-xs text-muted-foreground">Quality score</div>
                     <div class="mt-0.5 text-lg font-semibold"><QualityScore :score="quality.score" /></div>
                     <div class="text-xs" :class="errorCount ? 'text-destructive' : 'text-muted-foreground'">
                         {{ liveIssues.length ? `${liveIssues.length} open issue${liveIssues.length === 1 ? '' : 's'}${errorCount ? `, ${errorCount} error${errorCount === 1 ? '' : 's'}` : ''}` : 'No open issues' }}
                     </div>
                 </button>
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Stock</div>
                     <div class="text-lg font-semibold tabular-nums">{{ item.stock }}</div>
                     <div class="text-xs text-muted-foreground">Reorder at {{ item.reorder_level }}</div>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Selling price</div>
                     <div class="text-lg font-semibold tabular-nums">{{ formatBDT(item.selling_price) }}</div>
                     <div class="text-xs text-muted-foreground">VAT {{ Number(item.vat_rate) }}%</div>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Regular price</div>
                     <div class="text-lg font-semibold tabular-nums">{{ item.regular_price === null ? '—' : formatBDT(item.regular_price) }}</div>
                     <div class="text-xs text-muted-foreground">Purchase {{ formatBDT(item.purchasing_price) }}</div>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Images</div>
                     <div class="text-lg font-semibold tabular-nums">{{ item.images.length }}</div>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Variants</div>
                     <div class="text-lg font-semibold tabular-nums">{{ item.variants.length }}</div>
                     <div class="text-xs text-muted-foreground">{{ item.variants.length ? 'With variants' : 'Single' }}</div>
@@ -357,7 +357,7 @@ function removeImage(id: number) {
 
             <!-- Overview -->
             <div v-if="tab === 'Overview'" class="grid gap-4 lg:grid-cols-2">
-                <section class="rounded-lg border bg-card p-4 text-sm">
+                <section class="rounded-xl border bg-card shadow-sm p-4 text-sm">
                     <h2 class="mb-3 font-medium">Classification</h2>
                     <dl class="grid grid-cols-[9rem_1fr] gap-y-1.5">
                         <dt class="text-muted-foreground">Brand</dt><dd>{{ item.brand ?? '—' }}</dd>
@@ -371,7 +371,7 @@ function removeImage(id: number) {
                         <dt class="text-muted-foreground">Flags</dt><dd>{{ flags.join(' · ') || '—' }}</dd>
                     </dl>
                 </section>
-                <section class="rounded-lg border bg-card p-4 text-sm">
+                <section class="rounded-xl border bg-card shadow-sm p-4 text-sm">
                     <h2 class="mb-3 font-medium">Website content</h2>
                     <p class="mb-2">{{ item.short_description || 'No short description.' }}</p>
                     <p class="mb-3 whitespace-pre-line text-muted-foreground">{{ item.description || 'No description.' }}</p>
@@ -393,8 +393,8 @@ function removeImage(id: number) {
                     <template v-if="quality.checked_at">Checked {{ formatDateTime(quality.checked_at) }}.</template>
                     <template v-if="quality.closed_count"> {{ quality.closed_count }} earlier issue{{ quality.closed_count === 1 ? '' : 's' }} fixed.</template>
                 </p>
-                <p v-if="!quality.issues.length" class="rounded-lg border bg-card p-4 text-sm text-muted-foreground">This item passes every rule that applies to it.</p>
-                <article v-for="i in quality.issues" :key="i.id" class="rounded-lg border bg-card p-3 text-sm">
+                <p v-if="!quality.issues.length" class="rounded-xl border bg-card shadow-sm p-4 text-sm text-muted-foreground">This item passes every rule that applies to it.</p>
+                <article v-for="i in quality.issues" :key="i.id" class="rounded-xl border bg-card shadow-sm p-3 text-sm">
                     <div class="flex flex-wrap items-start gap-2">
                         <StatusBadge :value="i.severity" />
                         <div class="min-w-0 flex-1">
@@ -419,7 +419,7 @@ function removeImage(id: number) {
             </section>
 
             <!-- Specifications -->
-            <section v-else-if="tab === 'Specifications'" class="rounded-lg border bg-card p-4 text-sm">
+            <section v-else-if="tab === 'Specifications'" class="rounded-xl border bg-card shadow-sm p-4 text-sm">
                 <p class="mb-3 text-muted-foreground">Template: {{ item.template ?? 'none' }}</p>
                 <p v-if="!item.specifications.length" class="text-muted-foreground">No specifications added yet.</p>
                 <div v-for="[group, rows] in specGroups" :key="group" class="mb-4">
@@ -434,7 +434,7 @@ function removeImage(id: number) {
             </section>
 
             <!-- Images -->
-            <section v-else-if="tab === 'Images'" class="grid gap-4 rounded-lg border bg-card p-4">
+            <section v-else-if="tab === 'Images'" class="grid gap-4 rounded-xl border bg-card shadow-sm p-4">
                 <div v-if="can('item.items.update')">
                     <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" @change="upload" />
                     <Button type="button" variant="outline" :disabled="uploading" @click="fileInput?.click()"><ImagePlus /> {{ uploading ? 'Uploading…' : 'Add images' }}</Button>
@@ -467,7 +467,7 @@ function removeImage(id: number) {
             </DataTable>
 
             <!-- History -->
-            <section v-else class="rounded-lg border bg-card p-4 text-sm">
+            <section v-else class="rounded-xl border bg-card shadow-sm p-4 text-sm">
                 <p v-if="!history.length" class="text-muted-foreground">No changes recorded.</p>
                 <ol class="grid gap-2">
                     <li v-for="h in history" :key="h.id" class="flex flex-wrap items-baseline gap-x-2 border-b pb-2 last:border-0">

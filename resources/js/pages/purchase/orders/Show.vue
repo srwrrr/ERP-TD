@@ -51,9 +51,9 @@ const receive = () => form.post(route('purchase.orders.receive', props.order.id)
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3 text-sm">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Supplier</div><div class="font-medium">{{ order.supplier.name }}</div><div class="text-xs text-muted-foreground">{{ order.supplier.phone }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Expected delivery</div><div class="font-medium">{{ order.expected_date ? formatDate(order.expected_date) : '—' }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Order total</div><div class="text-xl font-semibold">{{ formatBDT(order.total) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Supplier</div><div class="font-medium">{{ order.supplier.name }}</div><div class="text-xs text-muted-foreground">{{ order.supplier.phone }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Expected delivery</div><div class="font-medium">{{ order.expected_date ? formatDate(order.expected_date) : '—' }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Order total</div><div class="text-xl font-semibold">{{ formatBDT(order.total) }}</div></div>
             </div>
 
             <form @submit.prevent="receive" class="grid gap-3">
@@ -75,14 +75,14 @@ const receive = () => form.post(route('purchase.orders.receive', props.order.id)
                         </tr>
                     </tbody>
                 </DataTable>
-                <div v-if="can.receive && canReceive" class="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
+                <div v-if="can.receive && canReceive" class="flex flex-wrap items-end gap-3 rounded-xl border bg-card shadow-sm p-4">
                     <label class="grid gap-1 text-sm"><span class="font-medium">Supplier challan no.</span><Input v-model="form.supplier_challan" class="w-56" /></label>
                     <Button type="submit" :disabled="form.processing">Receive goods into stock</Button>
                     <p v-if="form.errors.lines || (form.errors as any).order" class="text-sm text-destructive">{{ form.errors.lines || (form.errors as any).order }}</p>
                 </div>
             </form>
 
-            <section v-if="order.receipts.length" class="rounded-lg border bg-card">
+            <section v-if="order.receipts.length" class="rounded-xl border bg-card shadow-sm">
                 <h2 class="border-b px-4 py-2.5 font-medium">Goods receipts</h2>
                 <ul class="divide-y text-sm">
                     <li v-for="r in order.receipts" :key="r.id" class="flex justify-between px-4 py-2"><span class="font-mono text-xs">{{ r.receipt_number }}</span><span class="text-muted-foreground">{{ formatDateTime(r.at) }}</span></li>

@@ -51,7 +51,7 @@ const filters = useFilters({ status: props.filters.status ?? '' }, route('invent
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-4">
-                <div v-for="(label, key) in { pending: 'Pending', approved: 'Approved', in_transit: 'In transit', completed: 'Completed' }" :key="key" class="rounded-lg border bg-card p-3">
+                <div v-for="(label, key) in { pending: 'Pending', approved: 'Approved', in_transit: 'In transit', completed: 'Completed' }" :key="key" class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">{{ label }}</div>
                     <div class="text-2xl font-semibold">{{ aggregates[key] }}</div>
                 </div>

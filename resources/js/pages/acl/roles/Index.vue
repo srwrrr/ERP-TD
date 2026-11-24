@@ -55,7 +55,7 @@ function remove(role: Role) {
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-4">
-                <div v-for="(label, key) in { total: 'Total roles', system: 'System roles', custom: 'Custom roles', default: 'Default roles' }" :key="key" class="rounded-lg border bg-card p-3">
+                <div v-for="(label, key) in { total: 'Total roles', system: 'System roles', custom: 'Custom roles', default: 'Default roles' }" :key="key" class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">{{ label }}</div>
                     <div class="text-2xl font-semibold">{{ stats[key] }}</div>
                 </div>

@@ -66,7 +66,7 @@ const steps = [
                 </li>
             </ol>
 
-            <p v-if="movement.notes" class="rounded-lg border bg-card p-3 text-sm">{{ movement.notes }}</p>
+            <p v-if="movement.notes" class="rounded-xl border bg-card shadow-sm p-3 text-sm">{{ movement.notes }}</p>
 
             <DataTable>
                 <thead><tr><th>Item</th><th>SKU</th><th>Variant</th><th class="text-right">Quantity</th></tr></thead>

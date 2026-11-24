@@ -48,7 +48,7 @@ const submit = () => form.post(route('purchase.orders.store'));
                 <Button type="submit" :disabled="form.processing">Create order</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
                 <FormField label="Supplier" :error="form.errors.supplier_id" required>
                     <SelectInput v-model="form.supplier_id"><option value="" disabled>Select supplier…</option><option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }} ({{ s.supplier_code }})</option></SelectInput>
                 </FormField>
@@ -60,7 +60,7 @@ const submit = () => form.post(route('purchase.orders.store'));
                 <FormField label="Notes" :error="form.errors.notes" class="md:col-span-2"><Input v-model="form.notes" /></FormField>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="mb-3 font-medium">Items</h2>
                 <PricedLinesEditor v-model="form.items" :items="items" price-key="unit_cost" price-label="Unit cost" :errors="form.errors" />
                 <div class="mt-4 flex justify-end text-base font-semibold">Order total: <span class="ml-2 tabular-nums">{{ formatBDT(total) }}</span></div>

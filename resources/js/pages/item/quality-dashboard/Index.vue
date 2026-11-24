@@ -81,22 +81,22 @@ const openRules = computed(() => props.byRule.filter((r) => r.open > 0 || r.dism
 
             <!-- Headline numbers -->
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Average score</div>
                     <div class="text-2xl font-semibold tabular-nums">{{ summary.average ?? '—' }}</div>
                     <div class="text-xs text-muted-foreground">{{ summary.perfect }} of {{ summary.scored }} scored items at 100</div>
                 </div>
-                <Link :href="route('item.quality-issues.index', { severity: 'error' })" class="rounded-lg border bg-card p-3 hover:bg-accent">
+                <Link :href="route('item.quality-issues.index', { severity: 'error' })" class="rounded-xl border bg-card shadow-sm p-3 hover:bg-accent">
                     <div class="text-xs text-muted-foreground">Open errors</div>
                     <div class="text-2xl font-semibold tabular-nums">{{ summary.open_errors }}</div>
                     <div class="text-xs text-muted-foreground">keep items off the website</div>
                 </Link>
-                <Link :href="route('item.quality-issues.index', { severity: 'warning' })" class="rounded-lg border bg-card p-3 hover:bg-accent">
+                <Link :href="route('item.quality-issues.index', { severity: 'warning' })" class="rounded-xl border bg-card shadow-sm p-3 hover:bg-accent">
                     <div class="text-xs text-muted-foreground">Open warnings</div>
                     <div class="text-2xl font-semibold tabular-nums">{{ summary.open_warnings }}</div>
                     <div class="text-xs text-muted-foreground">lower the score only</div>
                 </Link>
-                <div class="rounded-lg border bg-card p-3">
+                <div class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">Live on website</div>
                     <div class="text-2xl font-semibold tabular-nums">{{ summary.live }}</div>
                     <div class="text-xs text-muted-foreground">{{ summary.blocked }} more marked online but blocked</div>
@@ -105,7 +105,7 @@ const openRules = computed(() => props.byRule.filter((r) => r.open > 0 || r.dism
 
             <div class="grid gap-4 lg:grid-cols-2">
                 <!-- Score distribution -->
-                <section class="rounded-lg border bg-card p-4">
+                <section class="rounded-xl border bg-card shadow-sm p-4">
                     <h2 class="font-medium">Items by quality score</h2>
                     <p class="mb-4 text-xs text-muted-foreground">{{ summary.items }} items in total</p>
                     <div class="flex h-44 items-end gap-3" role="img" :aria-label="distribution.map((d) => `${d.band}: ${d.items} items`).join(', ')">
@@ -136,7 +136,7 @@ const openRules = computed(() => props.byRule.filter((r) => r.open > 0 || r.dism
                 </section>
 
                 <!-- Opened vs closed per week -->
-                <section class="rounded-lg border bg-card p-4">
+                <section class="rounded-xl border bg-card shadow-sm p-4">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <h2 class="font-medium">Issues opened and closed per week</h2>

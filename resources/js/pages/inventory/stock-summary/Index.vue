@@ -55,10 +55,10 @@ const expanded = reactive<Record<number, boolean>>({});
             <PageHeader title="Stock Summary" description="On-hand quantity per item and warehouse." />
 
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Units on hand</div><div class="text-2xl font-semibold">{{ formatNumber(totals.units) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Out of stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Low stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.low_stock) }}</div></div>
-                <div class="rounded-lg border bg-card p-3" title="Item–warehouse pairs with zero on hand. Not the same as out-of-stock items: an item can be empty in one warehouse and stocked in another.">
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Units on hand</div><div class="text-2xl font-semibold">{{ formatNumber(totals.units) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Out of stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Low stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.low_stock) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3" title="Item–warehouse pairs with zero on hand. Not the same as out-of-stock items: an item can be empty in one warehouse and stocked in another.">
                     <div class="text-xs text-muted-foreground">Empty warehouse slots</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock_lines) }}</div>
                 </div>
             </div>

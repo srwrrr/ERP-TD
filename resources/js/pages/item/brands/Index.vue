@@ -72,9 +72,9 @@ function remove(b: Brand) {
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total brands</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ stats.active }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Inactive</div><div class="text-2xl font-semibold">{{ stats.inactive }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total brands</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ stats.active }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Inactive</div><div class="text-2xl font-semibold">{{ stats.inactive }}</div></div>
             </div>
 
             <Input v-model="filters.search" placeholder="Search brands…" class="max-w-xs" />

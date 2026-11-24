@@ -41,7 +41,7 @@ const submit = () => form.post(route('inventory.adjustments.store'));
                 <Button type="submit" :disabled="form.processing">Apply adjustment</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
                 <FormField label="Warehouse" :error="form.errors.warehouse_id" required>
                     <SelectInput v-model="form.warehouse_id">
                         <option value="" disabled>Select warehouse…</option>
@@ -56,7 +56,7 @@ const submit = () => form.post(route('inventory.adjustments.store'));
                 <FormField label="Notes" :error="form.errors.notes" class="md:col-span-2"><Input v-model="form.notes" placeholder="Optional details" /></FormField>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="mb-3 font-medium">Lines</h2>
                 <LineItemsEditor v-model="form.items" :items="items" qty-key="quantity_change" qty-label="Quantity change" allow-negative :errors="form.errors" />
             </section>

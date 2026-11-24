@@ -48,14 +48,14 @@ function cancel() {
             </PageHeader>
 
             <div class="grid gap-4 md:grid-cols-2">
-                <section class="rounded-lg border bg-card p-4 text-sm">
+                <section class="rounded-xl border bg-card shadow-sm p-4 text-sm">
                     <h2 class="mb-2 font-medium">Customer</h2>
                     <Link :href="route('customer.customers.show', invoice.customer.id)" class="font-medium text-primary hover:underline">{{ invoice.customer.name }}</Link>
                     <div class="text-muted-foreground">{{ invoice.customer.code }} · {{ invoice.customer.phone ?? 'no phone' }}</div>
                     <p v-if="invoice.is_cod" class="mt-2 text-xs font-medium text-amber-600">Cash on delivery</p>
                     <p v-if="invoice.notes" class="mt-2 text-muted-foreground">{{ invoice.notes }}</p>
                 </section>
-                <section class="rounded-lg border bg-card p-4 text-sm">
+                <section class="rounded-xl border bg-card shadow-sm p-4 text-sm">
                     <dl class="grid gap-1.5">
                         <div class="flex justify-between"><dt class="text-muted-foreground">Subtotal</dt><dd class="tabular-nums">{{ formatBDT(invoice.subtotal) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-muted-foreground">Discount</dt><dd class="tabular-nums">−{{ formatBDT(invoice.discount) }}</dd></div>
@@ -82,7 +82,7 @@ function cancel() {
             </DataTable>
 
             <div class="grid gap-4 md:grid-cols-2">
-                <section v-if="invoice.payments.length" class="rounded-lg border bg-card">
+                <section v-if="invoice.payments.length" class="rounded-xl border bg-card shadow-sm">
                     <h2 class="border-b px-4 py-2.5 font-medium">Payments</h2>
                     <ul class="divide-y text-sm">
                         <li v-for="p in invoice.payments" :key="p.id" class="flex items-center justify-between px-4 py-2">
@@ -91,7 +91,7 @@ function cancel() {
                         </li>
                     </ul>
                 </section>
-                <section v-if="invoice.returns.length" class="rounded-lg border bg-card">
+                <section v-if="invoice.returns.length" class="rounded-xl border bg-card shadow-sm">
                     <h2 class="border-b px-4 py-2.5 font-medium">Returns</h2>
                     <ul class="divide-y text-sm">
                         <li v-for="r in invoice.returns" :key="r.id" class="flex items-center justify-between px-4 py-2">

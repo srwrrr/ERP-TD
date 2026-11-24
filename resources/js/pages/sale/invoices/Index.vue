@@ -55,9 +55,9 @@ const filters = useFilters(
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Invoices</div><div class="text-2xl font-semibold">{{ formatNumber(summary.count) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Sales</div><div class="text-2xl font-semibold">{{ formatBDT(summary.sales) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Unpaid</div><div class="text-2xl font-semibold">{{ formatBDT(summary.due) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Invoices</div><div class="text-2xl font-semibold">{{ formatNumber(summary.count) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Sales</div><div class="text-2xl font-semibold">{{ formatBDT(summary.sales) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Unpaid</div><div class="text-2xl font-semibold">{{ formatBDT(summary.due) }}</div></div>
             </div>
 
             <div class="flex flex-wrap gap-2">

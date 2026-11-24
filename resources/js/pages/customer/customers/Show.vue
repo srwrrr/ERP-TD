@@ -28,13 +28,13 @@ const breadcrumbs: BreadcrumbItem[] = [
             <PageHeader :title="customer.name" :description="`${customer.customer_code} · ${customer.type ?? 'No type'}`"><StatusBadge :value="customer.status" /></PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-4">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Invoices</div><div class="text-2xl font-semibold">{{ totals.invoices }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total purchases</div><div class="text-2xl font-semibold">{{ formatBDT(totals.sales) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Balance due</div><div class="text-2xl font-semibold">{{ formatBDT(customer.current_balance) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Credit limit</div><div class="text-2xl font-semibold">{{ formatBDT(customer.credit_limit) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Invoices</div><div class="text-2xl font-semibold">{{ totals.invoices }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total purchases</div><div class="text-2xl font-semibold">{{ formatBDT(totals.sales) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Balance due</div><div class="text-2xl font-semibold">{{ formatBDT(customer.current_balance) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Credit limit</div><div class="text-2xl font-semibold">{{ formatBDT(customer.credit_limit) }}</div></div>
             </div>
 
-            <dl class="grid gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-4">
+            <dl class="grid gap-3 rounded-xl border bg-card shadow-sm p-4 text-sm sm:grid-cols-4">
                 <div><dt class="text-xs text-muted-foreground">Phone</dt><dd>{{ customer.phone ?? '—' }}</dd></div>
                 <div><dt class="text-xs text-muted-foreground">Email</dt><dd>{{ customer.email ?? '—' }}</dd></div>
                 <div><dt class="text-xs text-muted-foreground">BIN</dt><dd>{{ customer.bin ?? '—' }}</dd></div>

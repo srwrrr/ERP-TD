@@ -71,14 +71,14 @@ function remove(i: Row) {
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total items</div><div class="text-2xl font-semibold">{{ summary.total }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ summary.active }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Out of stock</div><div class="text-2xl font-semibold">{{ summary.out_of_stock }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Low stock</div><div class="text-2xl font-semibold">{{ summary.low_stock }}</div></div>
-                <button type="button" class="rounded-lg border bg-card p-3 text-left hover:bg-accent" :class="filters.review === 'live' ? 'border-primary' : ''" @click="filters.review = filters.review === 'live' ? '' : 'live'">
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total items</div><div class="text-2xl font-semibold">{{ summary.total }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ summary.active }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Out of stock</div><div class="text-2xl font-semibold">{{ summary.out_of_stock }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Low stock</div><div class="text-2xl font-semibold">{{ summary.low_stock }}</div></div>
+                <button type="button" class="rounded-xl border bg-card shadow-sm p-3 text-left hover:bg-accent" :class="filters.review === 'live' ? 'border-primary' : ''" @click="filters.review = filters.review === 'live' ? '' : 'live'">
                     <div class="text-xs text-muted-foreground">Live on website</div><div class="text-2xl font-semibold">{{ summary.live }}</div>
                 </button>
-                <button v-if="gate" type="button" class="rounded-lg border bg-card p-3 text-left hover:bg-accent" :class="filters.review === 'in_review' ? 'border-primary' : ''" @click="filters.review = filters.review === 'in_review' ? '' : 'in_review'">
+                <button v-if="gate" type="button" class="rounded-xl border bg-card shadow-sm p-3 text-left hover:bg-accent" :class="filters.review === 'in_review' ? 'border-primary' : ''" @click="filters.review = filters.review === 'in_review' ? '' : 'in_review'">
                     <div class="text-xs text-muted-foreground">Awaiting review</div><div class="text-2xl font-semibold">{{ summary.in_review }}</div>
                 </button>
             </div>

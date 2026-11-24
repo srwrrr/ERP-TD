@@ -41,7 +41,7 @@ const submit = () => form.post(route('inventory.operations.store'));
                 <Button type="submit" :disabled="form.processing">Request transfer</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
                 <FormField label="From warehouse" :error="form.errors.source_warehouse_id" required>
                     <SelectInput v-model="form.source_warehouse_id">
                         <option value="" disabled>Select source…</option>
@@ -57,7 +57,7 @@ const submit = () => form.post(route('inventory.operations.store'));
                 <FormField label="Notes" :error="form.errors.notes" class="md:col-span-2"><Input v-model="form.notes" placeholder="Optional" /></FormField>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="mb-3 font-medium">Items to move</h2>
                 <LineItemsEditor v-model="form.items" :items="items" qty-key="quantity" qty-label="Quantity" :errors="form.errors" />
             </section>

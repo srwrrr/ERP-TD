@@ -54,11 +54,11 @@ const filters = useFilters({ from: props.filters.from, to: props.filters.to, out
             </div>
 
             <div class="grid gap-3 sm:grid-cols-5">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total sales</div><div class="text-xl font-semibold">{{ formatBDT(totals.sales) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Cash</div><div class="text-xl font-semibold">{{ formatBDT(totals.cash) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Card</div><div class="text-xl font-semibold">{{ formatBDT(totals.card) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Mobile</div><div class="text-xl font-semibold">{{ formatBDT(totals.mobile) }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Cash variance</div><div class="text-xl font-semibold" :class="totals.variance !== 0 ? 'text-destructive' : ''">{{ formatBDT(totals.variance) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total sales</div><div class="text-xl font-semibold">{{ formatBDT(totals.sales) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Cash</div><div class="text-xl font-semibold">{{ formatBDT(totals.cash) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Card</div><div class="text-xl font-semibold">{{ formatBDT(totals.card) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Mobile</div><div class="text-xl font-semibold">{{ formatBDT(totals.mobile) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Cash variance</div><div class="text-xl font-semibold" :class="totals.variance !== 0 ? 'text-destructive' : ''">{{ formatBDT(totals.variance) }}</div></div>
             </div>
 
             <DataTable :empty="!rows.length" empty-text="No closed sessions in this period.">

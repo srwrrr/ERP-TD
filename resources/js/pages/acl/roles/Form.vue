@@ -104,7 +104,7 @@ function submit() {
                 <Button type="submit" :disabled="form.processing">Save role</Button>
             </PageHeader>
 
-            <div class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
+            <div class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
                 <FormField label="Name" :error="form.errors.name" required>
                     <Input v-model="form.name" placeholder="e.g. Store Keeper" />
                 </FormField>
@@ -119,7 +119,7 @@ function submit() {
 
             <p v-if="form.errors.permission_ids" class="text-sm text-destructive">{{ form.errors.permission_ids }}</p>
 
-            <section v-for="m in matrix" :key="m.slug" class="overflow-hidden rounded-lg border bg-card">
+            <section v-for="m in matrix" :key="m.slug" class="overflow-hidden rounded-xl border bg-card shadow-sm">
                 <header class="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
                     <h2 class="font-medium">{{ m.name }}</h2>
                     <label class="flex items-center gap-2 text-xs text-muted-foreground">

@@ -67,9 +67,9 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Customers</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">With a balance due</div><div class="text-2xl font-semibold">{{ stats.with_balance }}</div></div>
-                <div class="rounded-lg border bg-card p-3"><div class="text-xs text-muted-foreground">Total owed</div><div class="text-2xl font-semibold">{{ formatBDT(stats.outstanding) }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Customers</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">With a balance due</div><div class="text-2xl font-semibold">{{ stats.with_balance }}</div></div>
+                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total owed</div><div class="text-2xl font-semibold">{{ formatBDT(stats.outstanding) }}</div></div>
             </div>
 
             <div class="flex flex-wrap gap-2">

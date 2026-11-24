@@ -51,7 +51,7 @@ const save = (p: Policy) => router.put(route('acl.policies.update', p.id), { thr
             <PageHeader title="Approval Policies" description="Who may approve what. Nobody can approve their own request. Amounts above the limit need the senior permission." />
 
             <div class="grid gap-4">
-                <div v-for="p in policies" :key="p.id" class="grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-[1fr_auto]">
+                <div v-for="p in policies" :key="p.id" class="grid gap-3 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-[1fr_auto]">
                     <div>
                         <h2 class="font-medium">{{ p.label }}</h2>
                         <p class="mt-1 text-sm text-muted-foreground">

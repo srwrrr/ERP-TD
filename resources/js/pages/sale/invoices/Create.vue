@@ -63,7 +63,7 @@ const submit = () => form.post(route('sale.invoices.store'));
                 <Button type="submit" :disabled="form.processing">Create invoice</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
+            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-3">
                 <FormField label="Customer" :error="form.errors.customer_id" required>
                     <SelectInput v-model="form.customer_id">
                         <option v-for="c in customers" :key="c.id" :value="c.id">{{ c.name }}{{ c.phone ? ` · ${c.phone}` : '' }}</option>
@@ -81,13 +81,13 @@ const submit = () => form.post(route('sale.invoices.store'));
                 <label class="flex items-center gap-2 self-end text-sm"><input v-model="form.is_cod" type="checkbox" class="size-4 rounded border-input" /> Cash on delivery</label>
             </section>
 
-            <section class="rounded-lg border bg-card p-4">
+            <section class="rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="mb-3 font-medium">Items</h2>
                 <PricedLinesEditor v-model="form.items" :items="items" price-key="unit_price" price-label="Unit price" show-discount :stock="stock" :warehouse-id="form.warehouse_id" :errors="form.errors" />
             </section>
 
             <div class="grid gap-5 lg:grid-cols-2">
-                <section class="rounded-lg border bg-card p-4">
+                <section class="rounded-xl border bg-card shadow-sm p-4">
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-medium">Payments</h2>
                         <div class="flex gap-2">
@@ -106,7 +106,7 @@ const submit = () => form.post(route('sale.invoices.store'));
                     <p v-if="form.errors.customer_id" class="text-sm text-destructive">{{ form.errors.customer_id }}</p>
                 </section>
 
-                <section class="rounded-lg border bg-card p-4">
+                <section class="rounded-xl border bg-card shadow-sm p-4">
                     <h2 class="mb-3 font-medium">Totals</h2>
                     <dl class="grid gap-2 text-sm">
                         <div class="flex justify-between"><dt class="text-muted-foreground">Subtotal</dt><dd class="tabular-nums">{{ formatBDT(subtotal) }}</dd></div>

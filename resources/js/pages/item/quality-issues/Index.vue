@@ -80,7 +80,7 @@ const cards: { key: Status; label: string }[] = [
                     v-for="c in cards"
                     :key="c.key"
                     type="button"
-                    class="rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent"
+                    class="rounded-xl border bg-card shadow-sm p-3 text-left transition-colors hover:bg-accent"
                     :class="filters.status === c.key ? 'border-primary' : ''"
                     @click="filters.status = filters.status === c.key ? 'live' : c.key"
                 >

@@ -131,7 +131,7 @@ onMounted(() => (document.getElementById('pos-search') as HTMLInputElement | nul
                 <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     <button
                         v-for="s in results" :key="`${s.item_id}:${s.item_variant_id}`" type="button"
-                        class="rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary disabled:opacity-40" :disabled="qtyIn(s.item_id, s.item_variant_id) === 0"
+                        class="rounded-xl border bg-card shadow-sm p-3 text-left transition-colors hover:border-primary disabled:opacity-40" :disabled="qtyIn(s.item_id, s.item_variant_id) === 0"
                         @click="add(s)"
                     >
                         <div class="line-clamp-2 text-sm font-medium">{{ s.name }}</div>
@@ -145,7 +145,7 @@ onMounted(() => (document.getElementById('pos-search') as HTMLInputElement | nul
                 </div>
             </section>
 
-            <section class="flex flex-col gap-3 rounded-xl border bg-card p-4">
+            <section class="flex flex-col gap-3 rounded-xl border bg-card shadow-sm p-4">
                 <h2 class="font-medium">Cart</h2>
                 <p v-if="message" class="text-sm text-emerald-600">{{ message }}</p>
                 <div v-if="!cart.length" class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Add items from the left.</div>

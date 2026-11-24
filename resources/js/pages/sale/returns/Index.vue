@@ -53,7 +53,7 @@ function act(r: Row, action: 'approve' | 'reject') {
             <PageHeader title="Returns & Refunds" description="Customer returns against invoices. Start one from an invoice page." />
 
             <div class="grid gap-3 sm:grid-cols-3">
-                <div v-for="(label, key) in { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }" :key="key" class="rounded-lg border bg-card p-3">
+                <div v-for="(label, key) in { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' }" :key="key" class="rounded-xl border bg-card shadow-sm p-3">
                     <div class="text-xs text-muted-foreground">{{ label }}</div><div class="text-2xl font-semibold">{{ counts[key] }}</div>
                 </div>
             </div>
