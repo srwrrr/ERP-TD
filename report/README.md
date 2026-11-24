@@ -5,14 +5,15 @@
 **Overleaf (easiest):** zip the `report/` folder, then New Project → Upload Project. Compiler: pdfLaTeX (Menu →
 Settings). Overleaf runs Biber for the bibliography automatically.
 
-**Locally:** needs TeX Live or MiKTeX with `biber`, then run:
+**Locally with Docker (no TeX install needed), from the `report/` folder in Git Bash:**
 
 ```
-latexmk -pdf main.tex
+docker build -t erp-report .
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/work" -w /work erp-report latexmk -g -pdf -interaction=nonstopmode main.tex
 ```
 
-There is no TeX installation on this laptop yet, so **the report has not been compiled**. Expect to fix small layout
-issues on the first build, most likely the TikZ diagrams in chapter 5 and the Gantt chart in chapter 3.
+The image is TeX Live (medium) plus `pgfgantt`, `cleveref` and `biblatex-ieee`. The report compiles cleanly to 54
+pages (last checked 2026-11-24), and all references and citations resolve.
 
 ## Structure
 
@@ -47,7 +48,7 @@ Every `\todo{…}` shows up in **red** in the PDF. Search the source for `todo` 
    likely correct, but you are the one citing them.
 7. **Chapter 3**: confirm the September/October/early-November dates; fill in hours and costs.
 8. **Chapter 5**: retake the item list and item page screenshots so they show the review bar and stock cards.
-9. **Chapter 6**: add the 5,000-item timing (NFR-3) once measured.
+9. **Chapter 6**: NFR-3 is measured at 1,569 items and *estimated* at 5,000. Keep the word "estimate" if you rephrase it.
 10. **Chapter 8**: rewrite the lessons in your own voice and add your own, especially from the orientation month.
 11. Compare the page layout (margins, fonts, heading style, page numbering) with the IUB sample report and with any
     template your department requires.

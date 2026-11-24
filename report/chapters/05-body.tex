@@ -187,26 +187,27 @@ The quality logic lives in its own namespace (\code{App\textbackslash Quality}):
 \node[box,right=4mm of ui2] (ui3) {Quality Dashboard};
 \node[box,right=4mm of ui3] (ui4) {Dashboard, Stock, Brands};
 % Controllers
-\node[box,below=12mm of ui1] (c1) {ItemController, ItemReviewController};
-\node[box,below=12mm of ui2] (c2) {QualityRule-, QualityIssue- Controller};
-\node[box,below=12mm of ui3] (c3) {QualityDashboard- Controller};
-\node[box,below=12mm of ui4] (c4) {Dashboard, Stock, Brand controllers};
+\node[box,below=17mm of ui1] (c1) {ItemController, ItemReviewController};
+\node[box,below=17mm of ui2] (c2) {QualityRule-, QualityIssue- Controller};
+\node[box,below=17mm of ui3] (c3) {QualityDashboard- Controller};
+\node[box,below=17mm of ui4] (c4) {Dashboard, Stock, Brand controllers};
 % Services
-\node[box,below=12mm of c1] (s1) {ReviewWorkflow\\PriceChangeGate};
-\node[box,below=12mm of c2] (s2) {QualityChecker\\Validator\\IssueService};
-\node[box,below=12mm of c3] (s3) {QualityReport\\DuplicateFinder};
-\node[box,below=12mm of c4] (s4) {CatalogCounts\\ApprovalService};
+\node[box,below=17mm of c1] (s1) {ReviewWorkflow\\PriceChangeGate};
+\node[box,below=17mm of c2] (s2) {QualityChecker\\Validator\\IssueService};
+\node[box,below=17mm of c3] (s3) {QualityReport\\DuplicateFinder};
+\node[box,below=17mm of c4] (s4) {CatalogCounts\\ApprovalService};
 % DB
 \node[box,below=12mm of s2,xshift=17mm,text width=8cm] (db) {PostgreSQL: items, item\_changes, quality\_rules, quality\_issues,
 quality\_issue\_events, approval\_requests, item\_price\_changes, stocks, brands, \ldots};
 \begin{scope}[on background layer]
-\node[layer,fit=(ui1)(ui4),label={[lbl]north west:Browser (Vue + Inertia)}] {};
-\node[layer,fit=(c1)(c4),label={[lbl]north west:HTTP layer (permission middleware, validation)}] {};
-\node[layer,fit=(s1)(s4),label={[lbl]north west:Domain services}] {};
+\node[layer,fit=(ui1)(ui4),label={[lbl,anchor=south west,inner sep=1pt]north west:Browser (Vue + Inertia)}] {};
+\node[layer,fit=(c1)(c4),label={[lbl,anchor=south west,inner sep=1pt]north west:HTTP layer (permission middleware, validation)}] {};
+\node[layer,fit=(s1)(s4),label={[lbl,anchor=south west,inner sep=1pt]north west:Domain services}] {};
 \end{scope}
 \foreach \a/\b in {ui1/c1,ui2/c2,ui3/c3,ui4/c4,c1/s1,c2/s2,c3/s3,c4/s4} \draw[->] (\a) -- (\b);
 \draw[->] (c1) -- (s2);
-\draw[->] (s1) -- (s4);
+% Below the boxes, so the arrow does not cross QualityChecker and QualityReport.
+\draw[->,rounded corners] (s1.south) -- ++(0,-4.5mm) -| node[pos=0.25,below,font=\tiny]{approvals} (s4.south);
 \foreach \s in {s1,s2,s3,s4} \draw[->] (\s) -- (db);
 \end{tikzpicture}
 \caption{Layered architecture of the Item module with Item Quality}
@@ -229,7 +230,7 @@ Two design decisions matter most:
 \centering
 \begin{tikzpicture}[
   ent/.style={draw,rectangle split,rectangle split parts=2,align=left,font=\scriptsize,
-              rectangle split part fill={gray!20,white},text width=3.2cm,inner sep=2pt},
+              rectangle split part fill={gray!20,white},text width=3.5cm,inner sep=2pt},
   >=Stealth, rel/.style={->,thin}]
 \node[ent] (items) at (0,0) {\textbf{items}\nodepart{two}id, sku, name, brand\_id\\selling/regular/purchasing price\\available\_in\_ecommerce\\review\_status, published\_at\\quality\_score, quality\_checked\_at};
 \node[ent,left=12mm of items,yshift=18mm] (brands) {\textbf{brands}\nodepart{two}id, name, is\_active};
@@ -378,7 +379,7 @@ it is flagged and kept off the website instead of being refused.
 \draw[->] (5.4,-2.3) -- node[above,font=\tiny]{reason missing $\Rightarrow$ 422} (2.7,-2.3);
 \msg{2.7}{5.4}{-3.0}{change $>$ 20\%? park it}
 \draw[->] (2.7,-3.7) -- ++(0.6,0) -- ++(0,-0.35) node[right,font=\tiny]{save row, specs, images (transaction)} -- ++(-0.6,0);
-\msg{2.7}{8.1}{-4.7}{content changed $\Rightarrow$ back to draft}
+\msg{2.7}{8.1}{-4.85}{content changed $\Rightarrow$ back to draft}
 \msg{2.7}{10.8}{-5.5}{check(item)}
 \draw[->] (10.8,-6.1) -- ++(0.6,0) -- ++(0,-0.35) node[right,font=\tiny]{rules, score, issues} -- ++(-0.6,0);
 \msg{10.8}{8.1}{-7.0}{enforce gate}

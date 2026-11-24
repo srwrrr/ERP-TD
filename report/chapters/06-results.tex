@@ -143,9 +143,28 @@ design: warnings lower the score and are visible to the reviewer, but do not sto
         categories, syncing its issues, and enforcing the gate.
   \item The catalogue-wide duplicate scan took 22--40\,ms for about 310 items.
 \end{itemize}
-These timings are from a laptop running Docker. \todo{Insert the 5{,}000-item measurement here (see
-report/README.md): total time for the full check, to compare with NFR-3's 60-second target.} Saving an item, including
-its re-check, stays well inside NFR-3's 500\,ms target.
+These timings are from a laptop running Docker.
+
+To test NFR-3 (a full check of 5{,}000 items in under 60\,s), a larger run was made with 1{,}569 items:
+\begin{itemize}
+  \item the full check took 11.4\,s in total: 10.8\,s for the rule checks (6.9\,ms per item) and 0.54\,s for the
+        duplicate scan;
+  \item detection was again perfect (904 of 904 expected flags, no false positives), and none of the 283 items with
+        error-level defects went live.
+\end{itemize}
+
+Scaling this to 5{,}000 items is an \emph{estimate}, not a measurement:
+\begin{itemize}
+  \item rule checks grow linearly, giving about 35\,s;
+  \item the duplicate scan compares pairs within a brand, so it grows roughly with the square of the catalogue size,
+        giving about 5.5\,s.
+\end{itemize}
+The total of about 40\,s is inside the 60-second target.
+
+A run with 5{,}000 items was attempted but stopped after 23 minutes on a database uniqueness error inside the test-data
+generator, before it wrote any results. The slow part of that run was the publishing simulation (several database
+round trips per item for submit and approve), not the checks. Saving a single item, including its re-check, stays
+well inside NFR-3's 500\,ms target.
 
 \section{Requirements met}
 
@@ -166,7 +185,7 @@ FR-Q8 & Reasons in history; \code{PriceChangeTest} & Met \\
 FR-Q9 & Dashboard and CSV exports; \code{DashboardAndCountsTest} & Met \\
 FR-Q10 & One counting service on four screens; test with tricky stock data & Met \\
 NFR-1, NFR-2 & Permission per route; append-only issue events; audit log & Met \\
-NFR-3 & 6\,ms per item; 5{,}000-item run \todo{fill in} & \todo{} \\
+NFR-3 & 11.4\,s for 1{,}569 items; about 40\,s estimated for 5{,}000 & Met (estimated) \\
 NFR-4 & Plain-language messages; responsive layout & Met (not user-tested) \\
 NFR-5 & 182 tests; evaluation tool & Met \\
 NFR-6 & Synthetic data throughout & Met \\
