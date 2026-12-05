@@ -13,3 +13,4 @@
 *.toc
 *.synctex.gz
 build.log
+*-SAVE-ERROR

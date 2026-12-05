@@ -30,6 +30,12 @@ class ItemReviewController extends Controller
             $item->available_in_ecommerce ? 'Approved and published.' : 'Approved. Mark it "Available online" to publish.');
     }
 
+    public function publishDirect(Request $request, Item $item): RedirectResponse
+    {
+        return $this->attempt(fn () => $this->review->publishDirectly($item, $request->user()),
+            $item->available_in_ecommerce ? 'Published.' : 'Approved. Mark it "Available online" to publish.');
+    }
+
     public function requestChanges(Request $request, Item $item): RedirectResponse
     {
         $data = $request->validate(['comment' => ['required', 'string', 'max:255']], ['comment.required' => 'Say what needs to change.']);

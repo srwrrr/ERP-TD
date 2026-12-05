@@ -135,6 +135,7 @@ class ItemController extends Controller
                 'published_at' => $item->published_at?->toIso8601String(),
                 'publish_block' => $this->review->publishBlockReason($item),
                 'approve_block' => $item->review_status === 'in_review' ? $this->review->approveBlockReason($item, $request->user()) : null,
+                'can_publish_direct' => $request->user()->canPublishDirectly(),
                 'history' => $this->review->history($item),
             ],
             'assignees' => $request->user()->hasPermission('item.quality-issues.update')

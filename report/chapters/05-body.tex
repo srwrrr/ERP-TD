@@ -115,7 +115,7 @@ The baseline keeps Sors's gaps on purpose:
         error-level issues can be published.
   \item[FR-Q7] Separation of duties:
     \begin{itemize}
-      \item an editor cannot approve their own item's publication;
+      \item an editor cannot approve their own item's publication, unless they are a website moderator;
       \item large price changes need a second person.
     \end{itemize}
   \item[FR-Q8] Price and status changes need a written reason, stored in history.
@@ -151,8 +151,8 @@ The baseline keeps Sors's gaps on purpose:
   \item[Operational.] The workflow adds one step for publishing: a second person approves. Warnings never block, so
     house-style rules guide editors without stopping sales.
   \item[Economic.] No licences or hosting were needed during development (\cref{tab:cost}).
-  \item[Legal and ethical.] No company data was copied; the company's systems were only observed, read-only; all
-    test data is invented.
+  \item[Legal and ethical.] No internal company or customer data was copied; the company's systems were only
+    observed, read-only; all evaluation data is invented (\cref{sec:ethics}).
 \end{description}
 
 % ═══════════════════════════════════════════════════════════════════════════
@@ -333,6 +333,10 @@ The checker also moves issues on its own:
   \item[Approving.] Approval goes through the shared approval engine. On top of the engine's ``nobody decides their
     own request'', nobody who edited the item's website content since its last approval may approve it. This is read
     from item history, which now also records image and specification changes.
+  \item[Website moderators.] \label{sec:moderator} Website moderators publish their own items in one step, without
+    a second approver. This is a separate permission (\code{item.items.publish-direct}) that must be granted
+    explicitly: the administrator's full access and the manager role do not include it. The error gate still applies,
+    and the decision is stored as an approval by the moderator, so the history shows who published the item.
   \item[The gate.] An item is live only while three things hold: it is approved, it is meant for the website, and it
     has no error-level issues. After every check, a live item that breaks any of these is taken offline
     automatically, and an audit entry is written.
@@ -486,8 +490,7 @@ return match ($rule['type'] ?? null) {
 \subsection{Screens}
 
 \Cref{fig:screens-list,fig:screens-item,fig:screens-queue,fig:screens-dashboard} show the main screens with
-synthetic data. \todo{Retake the item list and item page screenshots at the end, so they show the review bar and the
-stock cards added later.}
+the demonstration data (\cref{sec:ethics}).
 
 \begin{figure}[p]
 \centering
@@ -503,7 +506,7 @@ stock cards added later.}
 \begin{figure}[p]
 \centering
 \includegraphics[width=\textwidth]{figures/review-bar.jpg}
-\caption{Review bar on the item page: draft, not live, and why}
+\caption{Review bar after submitting: the editor cannot approve their own request}
 \label{fig:screens-review}
 \vspace{6mm}
 \includegraphics[width=\textwidth]{figures/issue-queue.jpg}
@@ -526,7 +529,7 @@ stock cards added later.}
 \section{Testing}
 \label{sec:testing}
 
-The whole application has 182 automated tests with 1{,}206 assertions, all passing. \Cref{tab:tests} lists those for
+The whole application has 185 automated tests with 1{,}220 assertions, all passing. \Cref{tab:tests} lists those for
 the Item module.
 \begin{itemize}
   \item Feature tests go through HTTP as a signed-in user with a real role, so they also test permissions.
@@ -544,7 +547,7 @@ Test file & Tests & What it proves \\
 \code{ValidatorTest} (unit) & 22 & Every rule type passes and fails correctly (19 cases); messages, scope, score \\
 \code{ItemQualityTest} & 8 & Score stored on save, issues opened and closed, lifecycle, dismissals, rule screen, permissions, default rules flag Sors weaknesses \\
 \code{DuplicateFinderTest} & 6 & Three match kinds; model-number siblings not matched; renames close issues; dismissals stick \\
-\code{ReviewWorkflowTest} & 7 & Gate, separation of duties, content edits, auto-unpublish, Sors mode \\
+\code{ReviewWorkflowTest} & 10 & Gate, separation of duties, website moderators, content edits, auto-unpublish, Sors mode \\
 \code{PriceChangeTest} & 6 & Reasons, large-change approval, rejection, replacement, Sors mode \\
 \code{DashboardAndCountsTest} & 4 & Counts agree on four screens and add up; exports match the screen \\
 \code{EvaluationTest} & 1 & Evaluation runs end to end and leaves the database unchanged \\

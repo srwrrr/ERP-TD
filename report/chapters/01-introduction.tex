@@ -7,9 +7,13 @@
 physical outlets and an online shop. \todo{Confirm and expand in 3--5 sentences: what the company does, how
 long it has operated, its size, its outlets/warehouses, and your team and role.}
 
-Day-to-day operations run on an ERP system supplied by an outside vendor, referred to in this report as
-\emph{Sors ERP}. It covers items, inventory, customers, sales, purchasing and the point of sale (POS), and it also
-publishes product pages to the company website. The company does not own its source code.
+Day-to-day operations run on \emph{Sors ERP}, an ERP system that the company develops in-house. It covers items,
+inventory, customers, sales, purchasing and the point of sale (POS), and it also publishes product pages to the
+company website.
+
+During the internship I was assigned the Item module of Sors. I had built parts of the version that is live
+today. \todo{Say exactly which parts of the live Item module you built, and who built the rest.} This report reviews
+the live module as a whole, including my own earlier work, and builds an improved version as a prototype for Sors.
 
 The internship ran from \internshipperiod{} in four phases:
 \begin{description}
@@ -17,10 +21,62 @@ The internship ran from \internshipperiod{} in four phases:
     used by different staff, and what my role would be.
   \item[October (CQARS).] Building CQARS, a Content Quality Assurance and Review System: a rule-based checker,
     issue tracker and review workflow for product and web content.
-  \item[November (ERP rebuild and Item Quality).] Rebuilding the core of the ERP as a separate application,
-    then studying the Item module in depth and adding CQARS's ideas to it. This is the main subject of the report.
+  \item[November (AJAZZ page, ERP rebuild and Item Quality).] Building the AJAZZ product page in the first days of
+    the month, then rebuilding the core of the ERP as a separate application, then studying the Item module in
+    depth and adding CQARS's ideas to it. This is the main subject of the report.
   \item[December (evaluation and report).] Measuring the result and writing this report.
 \end{description}
+
+\section{Software built during the internship}
+\label{sec:other-projects}
+
+Three pieces of software came out of the internship. This report is about the third; the other two are described
+briefly here because the third builds on what they taught me.
+
+\subsection{CQARS: Content Quality Assurance and Review System}
+
+CQARS\footnote{\url{https://github.com/srwrrr/CQARS--Content-Quality-Assurance-and-Review-System}} is a web
+application that reviews the company's website content without ever writing to it. It is written in PHP~8 with a
+MySQL or MariaDB database and no framework. It:
+\begin{itemize}
+  \item imports WooCommerce product exports and other CSV or JSON files, without duplicating items on re-import;
+  \item checks every item against rules that an administrator can edit (required fields, lengths, allowed values,
+        links, image alt text, price sanity, forbidden phrases, specification consistency, SEO fields), and gives
+        each item a completeness score;
+  \item tracks every problem as an issue that can be assigned, resolved, rechecked, dismissed with a reason and
+        reopened, with a permanent history;
+  \item finds possible duplicate products and broken outbound links;
+  \item ranks issues by page views imported from Google Analytics, so the most-visited pages are fixed first;
+  \item produces a WooCommerce import file with safe, deterministic fixes for a person to review and upload;
+  \item reports progress on a dashboard whose figures match its CSV exports.
+\end{itemize}
+It has a role-based interface (administrator, reviewer, content owner), command-line tools for import, validation,
+backups and a weekly summary, continuous integration, and 213 automated tests (version 1.3.0). Its rules, scoring,
+issue lifecycle, review workflow and evaluation method are the design that Item Quality ports into the ERP
+(\cref{ch:body}).
+
+\subsection{AJAZZ Bangladesh product page}
+
+The company is the official distributor of the AJAZZ brand of keyboards, mice and gamepads in Bangladesh. I built a
+single-page promotional website for the AJAZZ range\footnote{\url{https://github.com/srwrrr/AJAZZ-WEBSITE}}. It is
+plain HTML, CSS and JavaScript, with no framework or build step. It has:
+\begin{itemize}
+  \item a hero slider and a product finder by category, with a colour-dot preview of each colourway (product art
+        is drawn as SVG and recoloured in the browser);
+  \item the company's distributor information: warranty and service centre, showrooms, a gamepad discount code and a
+        short FAQ;
+  \item a 30-second typing-speed test and a five-round reaction-time test that suggest a suitable product, with a
+        result card that can be downloaded or shared;
+  \item a ``feel the click'' area where visitors type and hear keyboard sounds with a chosen backlight colour;
+  \item a light and dark theme remembered in the browser.
+\end{itemize}
+Every product action links to the matching page on the company's online shop, which remains the place for prices,
+stock and ordering. The page holds no customer data.
+
+\subsection{Item Quality in the rebuilt ERP}
+
+The main project, and the subject of the rest of this report: a rebuild of the ERP's Item module with a quality
+layer based on CQARS.
 
 \section{Problem statement}
 
@@ -75,15 +131,17 @@ Out of scope are the Sors screens that add nothing new to the argument:
   \item the AI item builder itself (its \emph{house-style settings} are in scope and become quality rules).
 \end{itemize}
 
-The wider rebuilt ERP (inventory, sales, purchasing, POS) appears only where the Item module depends on it. All data
-is synthetic.
+The wider rebuilt ERP (inventory, sales, purchasing, POS) appears only where the Item module depends on it. All
+evaluation data is synthetic; the demonstration data is described in \cref{sec:ethics}.
 
 \section{Contributions}
 
 \begin{itemize}
+  \item Two earlier applications for the company: CQARS, a content review system for the website, and a
+        promotional product page for the AJAZZ range (\cref{sec:other-projects}).
   \item A written review of the live Item module listing 20 weaknesses with identifiers
         (\cref{tab:weaknesses}).
-  \item A baseline rebuild and an Item Quality layer, with 182 automated tests.
+  \item A baseline rebuild and an Item Quality layer, with 185 automated tests.
   \item A reproducible evaluation tool that plants known defects, decoys and blind spots in a synthetic catalogue,
         and measures precision, recall and what reaches the website in each mode.
   \item A small finding in my own baseline: a dashboard card could never show more than six, which is the same kind

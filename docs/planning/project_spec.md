@@ -9,7 +9,7 @@
 | **Data** | Synthetic seed data only — no company data |
 | **Deployment** | Local Docker first; then a public demo on a free hosting tier |
 | **Assessed by** | Written report (this spec feeds it directly) |
-| **Related docs** | [existing_erp_assessment.md](existing_erp_assessment.md) — what Sors ERP does and where it falls short · [docs/enterprise_vision_spec.md](docs/enterprise_vision_spec.md) — the full company-wide ERP vision (future work) |
+| **Related docs** | [existing_erp_assessment.md](existing_erp_assessment.md) — what Sors ERP does and where it falls short · [enterprise_vision_spec.md](enterprise_vision_spec.md) — the full company-wide ERP vision (future work) |
 
 > **Ground rules:** all code is original — no vendor code, UI assets or branding copied. The demo uses a neutral product name and fake data. Supervisor permission to build this project has been given.
 
@@ -127,7 +127,7 @@ Default policy (configurable in the UI): adjustments up to BDT 10,000 need the b
 
 ## 6. Data model
 
-A subset of the enterprise schema (full DDL in `docs/enterprise_vision_spec.md` §15.4).
+A subset of the enterprise schema (full DDL in `enterprise_vision_spec.md` §15.4).
 
 | Area | Tables |
 |---|---|

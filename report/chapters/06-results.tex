@@ -187,7 +187,7 @@ FR-Q10 & One counting service on four screens; test with tricky stock data & Met
 NFR-1, NFR-2 & Permission per route; append-only issue events; audit log & Met \\
 NFR-3 & 11.4\,s for 1{,}569 items; about 40\,s estimated for 5{,}000 & Met (estimated) \\
 NFR-4 & Plain-language messages; responsive layout & Met (not user-tested) \\
-NFR-5 & 182 tests; evaluation tool & Met \\
+NFR-5 & 185 tests; evaluation tool & Met \\
 NFR-6 & Synthetic data throughout & Met \\
 \bottomrule
 \end{tabularx}
@@ -203,7 +203,7 @@ NFR-6 & Synthetic data throughout & Met \\
     problems in the Sors catalogue the rules would catch.
   \item \textbf{Blind spots are real.} Four common kinds of problem were invisible to the rule set: filler text,
     wrong categories, meaningless alt text and cross-brand duplicates. All 78 such items went live in both modes.
-  \item \textbf{Synthetic data only.} No company data was used. Only one house-style value (a name of 50--60
+  \item \textbf{Synthetic evaluation data.} No company data was used in the evaluation. Only one house-style value (a name of 50--60
     characters) was taken from the live system; the other thresholds are my choices.
   \item \textbf{The evaluation found a bug in itself.} The first run showed one missed flag. Two defects had been
     planted on the same field, the second overwrote the first, and so the ground truth was wrong, not the checker.

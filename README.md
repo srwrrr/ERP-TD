@@ -1,13 +1,50 @@
-# TD ERP — baseline
+# TD ERP: Item module with Item Quality
 
-A re-implementation of the core of an existing ERP (access control, item catalog, inventory) built with
-**Laravel 12 + Inertia 2 + Vue 3 (TypeScript) + PostgreSQL**, running in Docker.
-All code is original and all data is synthetic.
+A re-implementation of the core of an existing ERP ("Sors ERP"), built with
+**Laravel 12 + Inertia 2 + Vue 3 (TypeScript) + PostgreSQL**, running in Docker. All code is original.
 
-This is the **baseline (v0)**: it reproduces how the existing system behaves — *including its weaknesses* — so each
-improvement can be built as a separate change and compared in the report. See
-[project_spec.md](project_spec.md) (plan), [existing_erp_assessment.md](existing_erp_assessment.md) (what was observed),
-and [docs/enterprise_vision_spec.md](docs/enterprise_vision_spec.md) (long-term vision).
+The internship report focuses on the **Item module**. It has two parts:
+
+1. **Baseline.** The module reproduces how Sors behaves, *including its weaknesses* (৳0 items can go live, there is no review step, and so on). Tests pin those weaknesses, so the comparison is fair.
+2. **Item Quality.** A port of CQARS: editable rules, a stored quality score, an issue lifecycle, duplicate detection, a review workflow with a second approver and a publish gate, reasons and approval for price changes, and shared counts. Set `QUALITY_PUBLISH_GATE=false` to switch back to Sors behaviour.
+
+**Data:** the demo seed uses the shop's real brand list and 20 real keyboard and mouse listings (names and prices). All other products, and all evaluation data, are invented.
+
+Documentation index: [docs/README.md](docs/README.md). Current status: [docs/HANDOFF.md](docs/HANDOFF.md). Report: [report/](report/).
+
+## Project structure
+
+```
+app/
+  Quality/            Item Quality: Validator, ItemSnapshot, Scorer, QualityChecker, IssueService,
+                      DuplicateFinder, ReviewWorkflow, PriceChangeGate, QualityReport
+  Evaluation/         SyntheticCatalog: defect / decoy / blind-spot generator for quality:evaluate
+  Services/           ApprovalService, StockService, InvoiceService, ReceivingService
+  Support/            ModuleRegistry (permissions), CatalogCounts (shared counts), ItemOptions
+  Http/Controllers/Modules/<Module>/   thin controllers per ERP module (Item, Inventory, Sale, ...)
+  Console/Commands/   quality:check, quality:evaluate, stock:verify
+  Models/             Eloquent models
+config/quality.php    publish gate switch, price-approval percentage
+database/
+  migrations/         schema, dated in build order
+  seeders/            ACL, catalogue and inventory, sales and purchasing, default quality rules
+resources/js/pages/   Vue pages, one folder per module (item/, inventory/, ...)
+routes/               web.php (screens), console.php (nightly quality:check at 02:00)
+tests/
+  Feature/Baseline/   baseline behaviour, including pinned Sors weaknesses
+  Feature/Quality/    Item Quality features through HTTP
+  Unit/Quality/       Validator rule types
+docs/                 design notes, requirements, evaluation results (see docs/README.md)
+report/               LaTeX internship report
+docker/, docker-compose.yml   local environment
+```
+
+## Item Quality commands
+
+```bash
+docker compose exec app php artisan quality:check                 # re-check every item (also runs nightly)
+docker compose exec -T app php artisan quality:evaluate --seed=2026   # evaluation; rolled back, changes nothing
+```
 
 ## Run it
 
@@ -31,6 +68,7 @@ Open http://localhost:8000 and sign in with a demo account (password for all: `p
 | supervisor.fs@demo.test | Sales Supervisor (approves returns up to ৳20,000) | Flagship |
 | cashier.fs@demo.test / cashier.ut@demo.test | Cashier (POS only) | Flagship / Uttara |
 | purchasing@demo.test | Purchasing | Head Office |
+| moderator@demo.test | Website Moderator (publishes own items without a second approver) | Head Office |
 
 After changing frontend code, rebuild with the `npm run build` command above. For hot reload use
 `docker compose --profile dev up vite` (can be heavy in the browser on Windows).
@@ -42,12 +80,13 @@ docker compose exec app php artisan test        # uses the separate `erp_test` d
 docker compose run --rm vite npx vue-tsc --noEmit   # TypeScript check
 ```
 
-## What the baseline contains
+## What the application contains
 
 | Area | Screens |
 |---|---|
 | ACL | Role management (module × screen × action matrix), user management, audit log |
-| Item | Categories, brands, items with variants |
+| Item | Categories, brands, units, attribute sets, specification templates, items (content, images, specs, variants, history) |
+| Item Quality | Quality rules, quality issues queue, review and publish on the item page, price-change approvals, quality dashboard with CSV export |
 | Inventory | Stock summary, warehouses, stock adjustments, transfers (request → approve → ship → receive), serial numbers, stock ledger |
 | Customer | Customers (credit limit, balance, +880 phone matching, purchase history), customer types |
 | Sale | Invoices (take stock out, partial payments, credit limit, cancel), returns & refunds (request → approve restocks) |

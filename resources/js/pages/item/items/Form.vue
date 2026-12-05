@@ -293,8 +293,9 @@ function submit() {
                     </label>
                 </div>
                 <p v-if="gate" class="mt-2 text-xs text-muted-foreground">
-                    “Available online” marks the item for the website. It goes live only after someone who did not edit it approves it,
-                    and changing its website content later sends it back for review.
+                    “Available online” marks the item for the website. It goes live once someone who did not edit it approves it
+                    (website moderators publish their own items directly). Changing its website content later takes it off the
+                    website until it is approved or published again.
                 </p>
             </section>
 

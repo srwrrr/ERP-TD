@@ -28,15 +28,15 @@ The project followed five steps. Each step produced a written artefact that the 
     (\cref{sec:eval-method}).
 \end{enumerate}
 
-\section{Why rebuild instead of changing Sors}
+\section{Why build a prototype instead of changing Sors directly}
 
-The company does not own the Sors source code, and experimenting on a live system that serves the shop and the
-website was not an option. A separate application with the same data model and screens:
+Sors is live: it serves the shop counters and the website every day, so experimenting in it was not an option.
+A separate prototype with the same data model and screens:
 \begin{itemize}
   \item can be tested freely;
   \item can run both behaviours side by side, because one configuration switch turns Item Quality's publishing
         rules off and restores Sors behaviour (the setting is \code{QUALITY\_PUBLISH\_GATE});
-  \item can be shown to the company as a concrete proposal rather than a list of complaints.
+  \item can be reviewed by the team as working, tested code, and taken into Sors once it is accepted.
 \end{itemize}
 
 \section{Development practice}
@@ -46,13 +46,15 @@ website was not an option. A separate application with the same data model and s
     \begin{itemize}
       \item Every rule type has a unit test.
       \item Every workflow transition and permission has a feature test that goes through HTTP, as a user would.
-      \item The suite has 182 tests and 1{,}206 assertions, and was run after every change.
+      \item The suite has 185 tests and 1{,}220 assertions, and was run after every change.
     \end{itemize}
   \item \textbf{Small, reviewed commits} with plain messages, so the history doubles as a project log
         (\cref{fig:gantt}).
   \item \textbf{One source of truth} for permissions (a module registry in code) and for counts (a shared counting
         service). This avoids the class of bug where two screens disagree.
-  \item \textbf{Synthetic data only.} Seeders and the evaluation generator invent brands and products.
+  \item \textbf{No internal company data.} The evaluation generator invents all brands and products. The
+        demonstration seed uses the company's public brand list and 20 product names and prices from its public
+        website, so the demo looks familiar to staff; all other demo products are invented.
 \end{itemize}
 
 \section{Evaluation method}

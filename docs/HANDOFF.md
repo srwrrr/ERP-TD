@@ -2,6 +2,11 @@
 
 A pick-up note so you don't have to scroll back through the chat. Read this top to bottom (≈5 min).
 
+> **2026-12-04:** files reorganised. The planning docs (`project_spec.md`, `existing_erp_assessment.md`,
+> `enterprise_vision_spec.md`) moved to `docs/planning/`. There's a docs index at [README.md](README.md) and a
+> viva study guide at [VIVA-GUIDE.md](VIVA-GUIDE.md). The root `README.md` now covers Item Quality and the project
+> structure. A stray LaTeX error file (`report/main.bcf-SAVE-ERROR`) was removed and is now ignored.
+
 ---
 
 ## 1. The goal

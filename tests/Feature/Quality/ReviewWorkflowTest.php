@@ -162,4 +162,43 @@ class ReviewWorkflowTest extends BaselineTestCase
 
         return $item->fresh();
     }
+
+    public function test_a_website_moderator_publishes_their_own_item_without_a_second_approver(): void
+    {
+        $moderator = $this->userWithRole('website-moderator');
+        $this->actingAs($moderator)->post('/modules/item/items', $this->payload())->assertSessionHasNoErrors();
+        $item = Item::where('sku', 'AP-1')->sole();
+
+        $this->actingAs($moderator)->post("{$this->base($item)}/review/publish-direct")->assertSessionHas('success', 'Published.');
+
+        $item->refresh();
+        $this->assertSame('approved', $item->review_status);
+        $this->assertNotNull($item->published_at);
+        $this->assertDatabaseHas('approval_requests', ['subject_id' => $item->id, 'action' => 'item.publish', 'status' => 'approved',
+            'requested_by' => $moderator->id, 'decided_by' => $moderator->id]);
+    }
+
+    public function test_a_website_moderator_still_cannot_publish_an_item_with_errors(): void
+    {
+        $moderator = $this->userWithRole('website-moderator');
+        $this->actingAs($moderator)->post('/modules/item/items', $this->payload(['selling_price' => 0]));
+        $item = Item::where('sku', 'AP-1')->sole();
+
+        $this->actingAs($moderator)->post("{$this->base($item)}/review/publish-direct")
+            ->assertSessionHas('error', 'Fix the 1 error-level quality issue(s) before publishing.');
+        $this->assertNull($item->fresh()->published_at);
+    }
+
+    public function test_managers_and_full_access_admins_do_not_get_direct_publishing(): void
+    {
+        $item = $this->create();
+        $fullAccess = \App\Models\User::factory()->create(['has_full_access' => true, 'status' => 'active',
+            'role_id' => \App\Models\Role::where('slug', 'admin')->value('id')]);
+
+        $this->assertFalse($this->userWithRole('manager')->canPublishDirectly());
+        $this->assertFalse($fullAccess->canPublishDirectly());
+        $this->actingAs($fullAccess)->post("{$this->base($item)}/review/publish-direct")
+            ->assertSessionHas('error', 'Only a website moderator can publish without review.');
+        $this->assertNull($item->fresh()->published_at);
+    }
 }

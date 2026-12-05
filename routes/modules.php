@@ -101,6 +101,7 @@ Route::middleware(['auth'])->prefix('modules')->group(function () {
 
         // Review workflow and publish gate
         Route::post('items/{item}/review/submit', [ItemReviewController::class, 'submit'])->middleware('permission:item.items.update')->name('items.review.submit');
+        Route::post('items/{item}/review/publish-direct', [ItemReviewController::class, 'publishDirect'])->middleware('permission:item.items.publish-direct')->name('items.review.publish-direct');
         Route::post('items/{item}/review/approve', [ItemReviewController::class, 'approve'])->middleware('permission:item.items.approve')->name('items.review.approve');
         Route::post('items/{item}/review/request-changes', [ItemReviewController::class, 'requestChanges'])->middleware('permission:item.items.approve')->name('items.review.request-changes');
         Route::post('items/{item}/publish', [ItemReviewController::class, 'publish'])->middleware('permission:item.items.update')->name('items.publish');

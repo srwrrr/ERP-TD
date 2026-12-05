@@ -63,12 +63,17 @@ class AclSeeder extends Seeder
     {
         $all = Permission::pluck('id', 'slug');
         $pick = fn (callable $f) => $all->filter(fn ($id, $slug) => $f($slug))->values()->all();
+        // Publishing without a second approver is granted only to website moderators, never by a wildcard.
+        $direct = 'item.items.publish-direct';
 
         $roles = [
-            ['Administrator', 'admin', 'Full access to every module', true, true, fn () => $all->values()->all()],
+            ['Administrator', 'admin', 'Full access to every module', true, true, fn () => $pick(fn ($s) => $s !== $direct)],
             ['Manager', 'manager', 'Manage catalog, stock, sales, purchasing and POS', true, false,
-                fn () => $pick(fn ($s) => preg_match('/^(item|inventory|customer|sale|purchase|pos)\./', $s) === 1
+                fn () => $pick(fn ($s) => (preg_match('/^(item|inventory|customer|sale|purchase|pos)\./', $s) === 1 && $s !== $direct)
                     || $s === 'acl.audit-logs.view' || $s === 'acl.user-management.view')],
+            ['Website Moderator', 'website-moderator', 'Builds item pages and publishes them to the website without a second approval', false, false,
+                fn () => $pick(fn ($s) => (str_starts_with($s, 'item.') && $s !== 'item.items.approve' && ! preg_match('/^item\.quality-rules\.(create|update|delete)$/', $s))
+                    || $s === 'inventory.stock-summary.view')],
             ['Staff', 'staff', 'Regular staff with limited access', true, false,
                 fn () => $pick(fn ($s) => str_ends_with($s, '.view') && preg_match('/^(item|inventory|customer|sale|purchase)\./', $s) === 1)],
             ['Cashier', 'cashier', 'Rings up sales at a POS counter', false, false,
@@ -141,6 +146,7 @@ class AclSeeder extends Seeder
             ['Flagship Cashier', 'cashier.fs@demo.test', 'cashier', false, ['FS']],
             ['Uttara Cashier', 'cashier.ut@demo.test', 'cashier', false, ['UT']],
             ['Purchasing Officer', 'purchasing@demo.test', 'purchasing', false, ['HO']],
+            ['Website Moderator', 'moderator@demo.test', 'website-moderator', false, ['HO']],
         ];
 
         foreach ($users as [$name, $email, $role, $full, $codes]) {

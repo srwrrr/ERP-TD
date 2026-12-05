@@ -67,6 +67,29 @@ class ReviewWorkflow
         });
     }
 
+    /**
+     * Website moderators publish their own work in one step: no second approver. The error gate still applies,
+     * and the decision is recorded as an approval by the moderator, so history shows who published it.
+     */
+    public function publishDirectly(Item $item, User $user): void
+    {
+        $this->expect($item, ['draft', 'needs_changes', 'in_review'], 'publish');
+        if (! $user->canPublishDirectly()) {
+            throw new InvalidTransition('Only a website moderator can publish without review.');
+        }
+        if ($n = $this->errorCount($item)) {
+            throw new InvalidTransition("Fix the {$n} error-level quality issue(s) before publishing.");
+        }
+        DB::transaction(function () use ($item, $user) {
+            $request = $this->pendingOrNull($item) ?? $this->approvals->request($item, self::ACTION, 0, $user);
+            $request->update(['status' => 'approved', 'decided_by' => $user->id, 'decided_at' => now()]);
+            $item->update(['review_status' => 'approved']);
+            if ($item->available_in_ecommerce) {
+                $item->update(['published_at' => now()]);
+            }
+        });
+    }
+
     public function requestChanges(Item $item, User $user, string $comment): void
     {
         $this->expect($item, ['in_review'], 'send back');

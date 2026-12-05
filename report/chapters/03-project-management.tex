@@ -14,13 +14,13 @@ The work was split into five packages. \Cref{fig:wbs} shows them with their main
   leaf/.style={font=\scriptsize,align=left,text width=2.5cm}]
 \node[root] (r) {Item Quality internship project};
 \node[pkg, below=10mm of r, xshift=-62mm] (p1) {1. Orientation \& discovery};
-\node[pkg, right=of p1] (p2) {2. CQARS};
+\node[pkg, right=of p1] (p2) {2. CQARS \& AJAZZ page};
 \node[pkg, right=of p2] (p3) {3. ERP and Item baseline};
 \node[pkg, right=of p3] (p4) {4. Item Quality};
 \node[pkg, right=of p4] (p5) {5. Evaluation \& report};
 \foreach \p in {p1,p2,p3,p4,p5} \draw (r.south) -- ++(0,-4mm) -| (\p.north);
 \node[leaf, below=2mm of p1] {1.1 Company and roles\\1.2 How the ERP is used\\1.3 Read-only review of the Item module\\1.4 Weakness list};
-\node[leaf, below=2mm of p2] {2.1 Rules and validator\\2.2 Score and issues\\2.3 Review workflow\\2.4 Evaluation script};
+\node[leaf, below=2mm of p2] {2.1 Rules and validator\\2.2 Score and issues\\2.3 Review workflow\\2.4 Evaluation script\\2.5 AJAZZ product page};
 \node[leaf, below=2mm of p3] {3.1 ERP core (stock, sales, purchase, POS)\\3.2 Units, attributes, spec templates\\3.3 Item content, images, history};
 \node[leaf, below=2mm of p4] {4.1 Rules engine \& score\\4.2 Issues\\4.3 Duplicates\\4.4 Review \& publish gate\\4.5 Price-change control\\4.6 Dashboard \& counts};
 \node[leaf, below=2mm of p5] {5.1 Defect generator\\5.2 Precision / recall\\5.3 Baseline vs Item Quality\\5.4 Report};
@@ -53,6 +53,7 @@ and specification work.}
 \ganttgroup{CQARS}{2026-10-01}{2026-10-31} \\
 \ganttbar{Build CQARS}{2026-10-01}{2026-10-31} \\
 \ganttmilestone{CQARS working}{2026-10-31} \\
+\ganttbar{AJAZZ product page}{2026-11-01}{2026-11-04} \\
 \ganttgroup{ERP rebuild}{2026-11-01}{2026-11-20} \\
 \ganttbar{Sors assessment, spec}{2026-11-01}{2026-11-14} \\
 \ganttbar{ERP core baseline}{2026-11-14}{2026-11-18} \\
@@ -61,6 +62,7 @@ and specification work.}
 \ganttgroup{Item Quality}{2026-11-23}{2026-11-24} \\
 \ganttbar{Rules to dashboard}{2026-11-23}{2026-11-24} \\
 \ganttbar{Evaluation}{2026-11-24}{2026-11-24} \\
+\ganttbar{CQARS 1.3 updates}{2026-11-25}{2026-11-25} \\
 \ganttgroup{Report}{2026-11-24}{2026-12-20} \\
 \ganttbar{Writing, review}{2026-11-24}{2026-12-20} \\
 \ganttmilestone{Report due}{2026-12-20}
@@ -125,10 +127,10 @@ These costs cannot be measured without the company's sales data, so they are not
 \toprule
 Risk & Effect & Response \\
 \midrule
-No access to Sors source code & Behaviour must be inferred & Read-only observation, screen by screen; findings stated as observations, not code facts \\
-Company data in the project & Privacy and agreement breach & Synthetic data only; brand and product names invented \\
+Changes to the live system & Mistakes reach the shop and the website & Improvements built in a separate prototype; the live system only observed, read-only, screen by screen \\
+Company data in the project & Privacy and agreement breach & No internal records copied; evaluation data fully invented; demo uses only public brand and product listings \\
 Scope creep (whole ERP) & Shallow report & One module studied in depth; other modules only where needed \\
-Changes breaking earlier work & Regressions & Automated tests from the first day (182 at the end) \\
+Changes breaking earlier work & Regressions & Automated tests from the first day (185 at the end) \\
 Over-claiming results & Misleading report & Blind spots added to the evaluation; threats to validity stated in \cref{sec:validity} \\
 \bottomrule
 \end{tabularx}

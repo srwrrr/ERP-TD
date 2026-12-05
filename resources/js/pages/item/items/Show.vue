@@ -90,6 +90,7 @@ interface Review {
     published_at: string | null;
     publish_block: string | null;
     approve_block: string | null;
+    can_publish_direct: boolean;
     history: { id: number; status: string; requested_by: string | null; requested_at: string; decided_by: string | null; decided_at: string | null; comment: string | null }[];
 }
 
@@ -250,7 +251,10 @@ function removeImage(id: number) {
                     <template v-else-if="!review.published_at && review.publish_block">Not live: {{ review.publish_block }}</template>
                 </p>
                 <div class="flex flex-wrap gap-1">
-                    <Button v-if="can('item.items.update') && ['draft', 'needs_changes'].includes(review.status)" size="sm" @click="act('item.items.review.submit')">
+                    <Button v-if="review.can_publish_direct && ['draft', 'needs_changes', 'in_review'].includes(review.status)" size="sm" @click="act('item.items.review.publish-direct')">
+                        Publish
+                    </Button>
+                    <Button v-else-if="can('item.items.update') && ['draft', 'needs_changes'].includes(review.status)" size="sm" @click="act('item.items.review.submit')">
                         Submit for review
                     </Button>
                     <template v-if="review.status === 'in_review' && can('item.items.approve')">

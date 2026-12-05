@@ -47,6 +47,15 @@ class User extends Authenticatable
         return $this->status === 'active';
     }
 
+    /**
+     * Website moderators publish their own items without a second approver. This must be granted to the role
+     * explicitly: full access does not imply it, so administrators keep the two-person rule.
+     */
+    public function canPublishDirectly(): bool
+    {
+        return once(fn () => (bool) $this->role?->permissions()->where('permissions.slug', 'item.items.publish-direct')->exists());
+    }
+
     /** Slugs of every permission granted through the user's role (cached per request). */
     public function permissionSlugs(): array
     {
