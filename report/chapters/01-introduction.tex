@@ -11,9 +11,8 @@ Day-to-day operations run on \emph{Sors ERP}, an ERP system that the company dev
 inventory, customers, sales, purchasing and the point of sale (POS), and it also publishes product pages to the
 company website.
 
-During the internship I was assigned the Item module of Sors. I had built parts of the version that is live
-today. \todo{Say exactly which parts of the live Item module you built, and who built the rest.} This report reviews
-the live module as a whole, including my own earlier work, and builds an improved version as a prototype for Sors.
+During the internship I was assigned the Item module of Sors, and I built the Item module that is live today.
+This report reviews that module, which is my own earlier work, and builds an improved version as a prototype for Sors.
 
 The internship ran from \internshipperiod{} in four phases:
 \begin{description}
@@ -35,7 +34,8 @@ briefly here because the third builds on what they taught me.
 
 \subsection{CQARS: Content Quality Assurance and Review System}
 
-CQARS\footnote{\url{https://github.com/srwrrr/CQARS--Content-Quality-Assurance-and-Review-System}} is a web
+CQARS\footnote{\url{https://github.com/srwrrr/CQARS--Content-Quality-Assurance-and-Review-System}. It was built
+locally in October and pushed to GitHub in November, so the repository history starts on 3 November.} is a web
 application that reviews the company's website content without ever writing to it. It is written in PHP~8 with a
 MySQL or MariaDB database and no framework. It:
 \begin{itemize}
@@ -141,7 +141,7 @@ evaluation data is synthetic; the demonstration data is described in \cref{sec:e
         promotional product page for the AJAZZ range (\cref{sec:other-projects}).
   \item A written review of the live Item module listing 20 weaknesses with identifiers
         (\cref{tab:weaknesses}).
-  \item A baseline rebuild and an Item Quality layer, with 185 automated tests.
+  \item A baseline rebuild and an Item Quality layer, with 197 automated tests.
   \item A reproducible evaluation tool that plants known defects, decoys and blind spots in a synthetic catalogue,
         and measures precision, recall and what reaches the website in each mode.
   \item A small finding in my own baseline: a dashboard card could never show more than six, which is the same kind

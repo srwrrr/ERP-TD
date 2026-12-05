@@ -4,20 +4,14 @@ import PageHeader from '@/components/app/PageHeader.vue';
 import SelectInput from '@/components/app/SelectInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MAX_VARIANTS, useVariantBuilder, type AttributeSetOption, type BuiltVariant } from '@/composables/useVariantBuilder';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus, Trash2, X } from 'lucide-vue-next';
 import { computed } from 'vue';
 
-type Variant = {
-    id?: number | null;
-    name: string;
-    sku: string;
-    barcode: string | null;
-    selling_price: string | number | null;
-    is_active: boolean;
-};
+type Variant = BuiltVariant;
 
 const props = defineProps<{
     item: Record<string, any> | null;
@@ -25,6 +19,7 @@ const props = defineProps<{
     categories: { id: number; name: string }[];
     units: { code: string; name: string }[];
     templates: { id: number; name: string; rows: { group: string | null; label: string }[] }[];
+    attributeSets: AttributeSetOption[];
     gate: boolean;
     priceApprovalPercent: number | null;
 }>();
@@ -124,7 +119,22 @@ const flags: [string, string][] = [
 ];
 
 function addVariant() {
-    form.variants.push({ name: '', sku: form.sku ? `${form.sku}-V${form.variants.length + 1}` : '', barcode: '', selling_price: '', is_active: true });
+    form.variants.push({
+        name: '', combination: null, sku: form.sku ? `${form.sku}-V${form.variants.length + 1}` : '', barcode: '', selling_price: '',
+        is_active: true, is_default: !form.variants.length,
+    });
+}
+
+// Variants from attribute sets: pick sets, tick values, Generate (see composables/useVariantBuilder.ts).
+const builder = useVariantBuilder(props.attributeSets, form.variants);
+const setName = (code: string) => props.attributeSets.find((s) => s.code === code)?.name ?? code;
+
+function generateVariants() {
+    form.variants = builder.generate(form.variants, form.sku);
+}
+
+function makeDefault(idx: number) {
+    form.variants.forEach((v, n) => (v.is_default = n === idx));
 }
 
 function toggleCategory(id: number, on: boolean) {
@@ -304,13 +314,56 @@ function submit() {
                     <h2 class="font-medium">Variants</h2>
                     <Button type="button" variant="outline" size="sm" @click="addVariant"><Plus /> Add variant</Button>
                 </div>
+
+                <div v-if="attributeSets.length" class="mb-4 rounded-md border p-3">
+                    <p class="mb-2 text-sm font-medium">Build from attribute sets</p>
+                    <div class="mb-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <label v-for="s in attributeSets" :key="s.code" class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" :checked="s.code in builder.picked" @change="builder.toggleSet(s.code, ($event.target as HTMLInputElement).checked)" />
+                            {{ s.name }}<span v-if="s.required" class="text-muted-foreground">(required)</span>
+                        </label>
+                    </div>
+                    <div v-for="s in attributeSets.filter((x) => x.code in builder.picked)" :key="s.code" class="mb-2">
+                        <p class="text-xs text-muted-foreground">{{ s.name }}</p>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            <label v-for="value in s.values" :key="value" class="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    :checked="builder.picked[s.code]?.includes(value)"
+                                    @change="builder.toggleValue(s.code, value, ($event.target as HTMLInputElement).checked)"
+                                />
+                                {{ value }}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <Button type="button" size="sm" variant="outline" :disabled="!builder.count.value || builder.count.value > MAX_VARIANTS" @click="generateVariants">
+                            Generate variants
+                        </Button>
+                        <span class="text-sm text-muted-foreground">
+                            {{ builder.count.value }} combination(s)<template v-if="builder.count.value > MAX_VARIANTS">: too many, the limit is {{ MAX_VARIANTS }}</template>.
+                            Rows already in the list are kept; delete the ones you don't sell.
+                        </span>
+                    </div>
+                </div>
+
+                <p v-if="(form.errors as any).variants" class="mb-2 text-sm text-destructive">{{ (form.errors as any).variants }}</p>
                 <p v-if="!form.variants.length" class="text-sm text-muted-foreground">No variants: the item is sold as a single SKU.</p>
-                <div v-for="(v, idx) in form.variants" :key="idx" class="mb-3 grid items-start gap-2 md:grid-cols-[1.4fr_1fr_1fr_0.8fr_auto]">
-                    <FormField label="Name" :error="(form.errors as any)[`variants.${idx}.name`]"><Input v-model="v.name" placeholder="e.g. Black / Red switch" /></FormField>
-                    <FormField label="SKU" :error="(form.errors as any)[`variants.${idx}.sku`]"><Input v-model="v.sku" /></FormField>
-                    <FormField label="Barcode" :error="(form.errors as any)[`variants.${idx}.barcode`]"><Input v-model="(v.barcode as string)" /></FormField>
-                    <FormField label="Price (optional)"><Input v-model="(v.selling_price as string)" type="number" step="0.01" min="0" /></FormField>
-                    <Button type="button" variant="ghost" size="icon" class="mt-6 text-destructive" @click="form.variants.splice(idx, 1)"><Trash2 /></Button>
+                <div v-for="(v, idx) in form.variants" :key="v.id ?? `new-${idx}`" class="mb-3 border-b pb-3 last:border-0">
+                    <p v-if="v.combination?.length" class="mb-1 text-xs text-muted-foreground">
+                        {{ v.combination.map((p) => `${setName(p.set)}: ${p.value}`).join(' · ') }}
+                    </p>
+                    <p v-if="(form.errors as any)[`variants.${idx}.combination`]" class="mb-1 text-sm text-destructive">
+                        {{ (form.errors as any)[`variants.${idx}.combination`] }}
+                    </p>
+                    <div class="grid items-start gap-2 md:grid-cols-[1.4fr_1fr_1fr_0.8fr_auto_auto]">
+                        <FormField label="Name" :error="(form.errors as any)[`variants.${idx}.name`]"><Input v-model="v.name" placeholder="e.g. Black / Red switch" /></FormField>
+                        <FormField label="SKU" :error="(form.errors as any)[`variants.${idx}.sku`]"><Input v-model="v.sku" /></FormField>
+                        <FormField label="Barcode" :error="(form.errors as any)[`variants.${idx}.barcode`]"><Input v-model="(v.barcode as string)" /></FormField>
+                        <FormField label="Price (optional)"><Input v-model="(v.selling_price as string)" type="number" step="0.01" min="0" /></FormField>
+                        <label class="mt-8 flex items-center gap-1 text-sm"><input type="radio" name="default-variant" :checked="v.is_default" @change="makeDefault(idx)" /> Default</label>
+                        <Button type="button" variant="ghost" size="icon" class="mt-6 text-destructive" @click="form.variants.splice(idx, 1)"><Trash2 /></Button>
+                    </div>
                 </div>
             </section>
         </form>

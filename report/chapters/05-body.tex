@@ -80,7 +80,8 @@ IA-1 & Custom roles with about 1{,}470 permissions each, so most staff can edit 
 \begin{description}[style=nextline,leftmargin=1.6cm]
   \item[FR-B1] Categories as a tree, with status and position.
   \item[FR-B2] Brands and units (code, plural, base unit and multiplier).
-  \item[FR-B3] Attribute sets (values, required flag) and specification templates (ordered rows).
+  \item[FR-B3] Attribute sets (values, required flag) and specification templates (ordered rows). Variants can be
+        generated from attribute sets, as in Sors.
   \item[FR-B4] Items: name, SKU, barcode, brand, type, status, flags, categories, unit, warranty, weight, dimensions,
         prices, VAT, channels.
   \item[FR-B5] Website content: slug, images with alt text, short and long description, key features,
@@ -526,10 +527,13 @@ the demonstration data (\cref{sec:ethics}).
 \end{figure}
 
 % ═══════════════════════════════════════════════════════════════════════════
+\todo{Variant builder (added 5 Dec): describe it in your own words. Pick sets, tick values, Generate; one row per
+combination; server checks in \code{VariantCombinations}; one default variant.}
+
 \section{Testing}
 \label{sec:testing}
 
-The whole application has 185 automated tests with 1{,}220 assertions, all passing. \Cref{tab:tests} lists those for
+The whole application has 197 automated tests with 1{,}257 assertions, all passing. \Cref{tab:tests} lists those for
 the Item module.
 \begin{itemize}
   \item Feature tests go through HTTP as a signed-in user with a real role, so they also test permissions.
@@ -552,6 +556,8 @@ Test file & Tests & What it proves \\
 \code{DashboardAndCountsTest} & 4 & Counts agree on four screens and add up; exports match the screen \\
 \code{EvaluationTest} & 1 & Evaluation runs end to end and leaves the database unchanged \\
 Baseline item tests & 22 & Reference data, content, images, history, and the pinned Sors weaknesses \\
+\code{VariantCombinationsTest} (unit) & 7 & Variant combinations: real values only, required sets, no duplicates, one default \\
+\code{ItemVariantBuilderTest} & 5 & Variants built from attribute sets are saved, checked and kept on edit \\
 \bottomrule
 \end{tabularx}
 \end{table}

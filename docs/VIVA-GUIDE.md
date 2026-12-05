@@ -17,7 +17,7 @@ How to use it:
 
 Hit these points in this order:
 
-- **Company:** Tech Diversity Ltd. sells computer peripherals through outlets and an online shop. It runs on Sors ERP, which the company develops in-house. I was assigned the Item module and had built parts of the live version.
+- **Company:** Tech Diversity Ltd. sells computer peripherals through outlets and an online shop. It runs on Sors ERP, which the company develops in-house. I was assigned the Item module, and **I built the Item module that is live in Sors today**.
 - **Problem:** the Item module is the master data for everything: POS, warehouse, purchasing and the website. It accepts any data and checks none of it, and one person can both edit and publish. I observed ৳0 items live on the website, sale price above regular price, missing images and specs, duplicates, and counts that disagree (1,388 vs 121 out of stock).
 - **What I did:** I built a prototype of the Item module whose **baseline** behaves like the live Sors module, *including its weaknesses* (my own code, written from scratch). Then I added **Item Quality**, a port of CQARS (my October project): rules, a stored score, an issue lifecycle, duplicate detection, a review workflow with a second approver, a publish gate, price-change control and one shared source for counts.
 - **Result:** on 941 synthetic items with 437 planted defects, it caught every planted defect with no false alarms. It kept all 141 error items off the website, where the baseline published all 141, and it blocked no clean item.
@@ -59,7 +59,7 @@ Every question maps to one of these. If you get lost in the viva, say "that was 
 | Requirements | FR-B1–B8 (baseline), FR-Q1–Q10 (Item Quality), NFR-1–6 |
 | Rule types | **10**: required, length, word_count, numeric_range, not_above_field, min_count, allowed_values, valid_url, img_alt, specs_filled |
 | Default rules | **18** = 17 scored rules + 1 built-in "Possible duplicate" (not scored) |
-| Tests | **185 tests, 1,220 assertions**, all passing |
+| Tests | **197 tests, 1,257 assertions**, all passing |
 | Evaluation | 3 seeds (2026, 7, 42) → **941 items**, **437** planted defects, **17** defect types, **464** expected flags |
 | Detection | 464/464 caught, 0 false positives, precision = recall = F1 = 1.0 |
 | Decoys | **0 of 155** falsely flagged |
@@ -174,8 +174,8 @@ For each part, be ready to answer: **What does it do? Why this way? Where is the
 
 ### 4.10 Testing
 
-- 185 tests / 1,220 assertions. Feature tests go **through HTTP as a signed-in user with a real role**, so they test permissions too. They run on PostgreSQL, the same as production.
-- Item-module tests: Validator (22), ItemQuality (8), DuplicateFinder (6), ReviewWorkflow (10), PriceChange (6), DashboardAndCounts (4), Evaluation (1), baseline item tests (22).
+- 197 tests / 1,257 assertions. Feature tests go **through HTTP as a signed-in user with a real role**, so they test permissions too. They run on PostgreSQL, the same as production.
+- Item-module tests: Validator (22), ItemQuality (8), DuplicateFinder (6), ReviewWorkflow (10), PriceChange (6), DashboardAndCounts (4), Evaluation (1), baseline item tests (22), VariantCombinations (7, unit), ItemVariantBuilder (5).
 - **Three tests to mention:**
   1. A baseline test asserts the baseline *accepts* a ৳0 published item. This proves the comparison is fair.
   2. In Sors mode, a 99.99% price cut goes through silently.
@@ -183,6 +183,39 @@ For each part, be ready to answer: **What does it do? Why this way? Where is the
 - Run: `docker compose exec -T app php artisan test`
 
 ---
+
+### 4.12 Variants from attribute sets (FR-B3, added 5 Dec)
+
+**What:** on the item form, *Build from attribute sets*: tick sets (Color, Switch Type…), tick values, press
+**Generate variants**. You get one row per combination (2 colours × 2 switches = 4 rows), each with a name, a suggested
+SKU (`RK61-BLACK-RED-LINEAR`) and a **Default** radio. Delete the rows you don't sell. This copies how Sors does it.
+
+**Where (one file per job):**
+
+| Job | File |
+|---|---|
+| Database: `combination` (JSON) and `is_default` on `item_variants` | `database/migrations/2026_12_05_000001_add_combination_to_item_variants.php` |
+| Browser: combinations, suggested SKU, keep existing rows | `resources/js/composables/useVariantBuilder.ts` |
+| Form panel | `resources/js/pages/item/items/Form.vue` (Variants section) |
+| Server rules | `app/Services/VariantCombinations.php` |
+| Wiring (sends sets to the form, calls the rules, saves one default) | `ItemController` (`attributeSets()`, `validated()`, `syncVariants()`) |
+| Tests | `tests/Unit/VariantCombinationsTest.php`, `tests/Feature/Baseline/ItemVariantBuilderTest.php` |
+
+**Why check on the server if the browser generates the rows?** The browser can be bypassed. The server checks five
+things: the set and value exist; a set is used once per variant; every **required** set (Color) is present; no two
+variants have the same combination (order doesn't matter); at most one default. If none is ticked, the first becomes
+the default.
+
+**Why is Generate safe to press twice?** Rows are matched by combination, so an existing row keeps its id, SKU, price
+and barcode; only new combinations are added. Rows typed by hand (no combination) are kept.
+
+**Limit:** Generate refuses more than 100 combinations, which is almost always a mistake.
+
+**Not copied from Sors (yet):** per-variant price adjustment (we use an optional variant price, blank = item price),
+and per-variant images. (Stock is already per variant: `stocks.item_variant_id`.)
+
+**Seen in Sors on 5 Dec (IQ-12, not yet counted in the report's 20 weaknesses):** the Color set has 539 values,
+including "Box Brown" and "Box Red", which are not colours.
 
 ## 5. Live demo script (5–7 minutes)
 
@@ -221,7 +254,9 @@ If something breaks, stay calm: "this is the test that covers it" → open the t
 ## 6. Hard questions: answer points
 
 **"Your report says you built CQARS in October, but its GitHub history starts on 3 November."**
-- ⚠ Anyone can click the footnote link and see this. Decide on a truthful answer *before* the viva. For example: was it developed locally and pushed in one go? Then the README's "Weeks 1 to 6 implemented in one pass" and the commit dates need explaining. If October isn't accurate, correct the timeline in the report instead.
+- I built it locally in October and pushed it to GitHub in November, so the history starts on 3 November. The report's footnote says this.
+- Be ready for "can you show October work?": local file dates, screenshots or messages from October help if you have them.
+- The 25 November commits are the 1.3 updates (shown as a separate Gantt bar).
 
 ### About the results
 
@@ -251,9 +286,9 @@ If something breaks, stay calm: "this is the test that covers it" → open the t
 - A prototype runs both behaviours side by side with one switch, so the comparison is fair.
 - The team can review working, tested code and take it into Sors once it's accepted.
 
-**"You built parts of the live module. Aren't some of these weaknesses yours?"**
-- Answer honestly. Know exactly which parts you built.
-- A strong answer: reviewing the whole module, including your own earlier work, is how you found what to fix. The prototype is the improved version.
+**"You built the live Item module. So these weaknesses are yours?"**
+- Yes, say it plainly. Many were built as asked at the time; others only showed up once real staff used it at scale (2,000+ items, many editors).
+- A strong answer: reviewing my own module against how it is actually used is how I found what to fix. The prototype is the improved version, built so it can go back into Sors.
 
 **"Why reproduce Sors's weaknesses on purpose?"**
 - Otherwise you'd compare against a straw man. Tests pin the weaknesses so the "before" is provably Sors-like.
@@ -329,10 +364,10 @@ If something breaks, stay calm: "this is the test that covers it" → open the t
 
 These are open items in the report that an examiner could catch:
 
-- [ ] **"All data is synthetic" wording vs the real seed.** `CatalogInventorySeeder` has real brand names and 20 real listings. Fix the wording in `frontmatter/attestation.tex`, `frontmatter/transmittal.tex`, ch. 1 (Scope: "All data is synthetic"), ch. 4 ("Synthetic data only… invent brands"), ch. 5 Feasibility ("No company data was copied"), ch. 7 Ethics, and the risk table in ch. 3. The *evaluation* data is still fully synthetic, so say that precisely.
+- [x] **"All data is synthetic" wording vs the real seed.** (Done 4 Dec.) `CatalogInventorySeeder` has real brand names and 20 real listings. Fix the wording in `frontmatter/attestation.tex`, `frontmatter/transmittal.tex`, ch. 1 (Scope: "All data is synthetic"), ch. 4 ("Synthetic data only… invent brands"), ch. 5 Feasibility ("No company data was copied"), ch. 7 Ethics, and the risk table in ch. 3. The *evaluation* data is still fully synthetic, so say that precisely.
 - [ ] **AI-use disclosure**, matching your university's policy and what you'll say in the viva.
-- [ ] **Every red `\todo`** in the PDF: company description (ch. 1), September/October dates (ch. 3), cost table (ch. 3), course codes (ch. 2), own-voice lessons (ch. 8), impact headings (ch. 7).
-- [ ] **Retake the 6 screenshots** with the new UI (ch. 5 has a todo for this).
+- [ ] **Every red `\todo`** in the PDF: company description (ch. 1), variant builder paragraph (ch. 5), September/October dates (ch. 3), cost table (ch. 3), course codes (ch. 2), own-voice lessons (ch. 8), impact headings (ch. 7).
+- [x] **Retake the 6 screenshots** with the new UI. (Done 4 Dec.)
 - [ ] **Verify all 15 references** against the originals.
 - [ ] Design note [03-item-quality-design.md §5](item-module/03-item-quality-design.md) says "17 rules", while the report says "18". Both are right (17 scored + 1 duplicate), but be ready to explain it.
 - [ ] Confirm the full registered name and the submission date in `report/config.tex`.

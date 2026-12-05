@@ -53,7 +53,7 @@ interface ItemView {
     is_serialized: boolean;
     is_track_inventory: boolean;
     featured: boolean;
-    variants: { id: number; name: string; sku: string; selling_price: string | null; is_active: boolean }[];
+    variants: { id: number; name: string; sku: string; selling_price: string | null; is_active: boolean; is_default: boolean }[];
     specifications: { group: string | null; label: string; value: string | null }[];
     images: { id: number; url: string; alt_text: string | null }[];
 }
@@ -462,7 +462,7 @@ function removeImage(id: number) {
                 <thead><tr><th>Variant</th><th>SKU</th><th class="text-right">Price</th><th>Status</th></tr></thead>
                 <tbody>
                     <tr v-for="v in item.variants" :key="v.id">
-                        <td>{{ v.name }}</td>
+                        <td>{{ v.name }}<span v-if="v.is_default" class="ml-2 text-xs text-muted-foreground">(default)</span></td>
                         <td class="font-mono text-xs">{{ v.sku }}</td>
                         <td class="text-right tabular-nums">{{ v.selling_price === null ? 'Item price' : formatBDT(v.selling_price) }}</td>
                         <td><StatusBadge :value="v.is_active" /></td>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Modules\Item;
 
 use App\Http\Controllers\Controller;
+use App\Models\AttributeSet;
 use App\Models\AuditLog;
 use App\Models\Brand;
 use App\Models\Category;
@@ -18,6 +19,7 @@ use App\Quality\PriceChangeGate;
 use App\Quality\QualityChecker;
 use Illuminate\Validation\ValidationException;
 use App\Quality\ReviewWorkflow;
+use App\Services\VariantCombinations;
 use App\Support\CatalogCounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +37,7 @@ class ItemController extends Controller
         private DuplicateFinder $duplicates,
         private ReviewWorkflow $review,
         private PriceChangeGate $prices,
+        private VariantCombinations $combinations,
     ) {}
 
     public function index(Request $request): Response
@@ -115,7 +118,7 @@ class ItemController extends Controller
                 'categories' => $item->categories->pluck('name'),
                 'template' => $item->specificationTemplate?->name,
                 'stock' => $stock,
-                'variants' => $item->variants->map->only('id', 'name', 'sku', 'selling_price', 'is_active'),
+                'variants' => $item->variants->map->only('id', 'name', 'sku', 'selling_price', 'is_active', 'is_default'),
                 'specifications' => $item->specifications->map->only('group', 'label', 'value'),
                 'images' => $item->images->map->only('id', 'url', 'alt_text'),
             ],
@@ -177,7 +180,7 @@ class ItemController extends Controller
                     'warranty_days', 'weight_kg', 'length_cm', 'width_cm', 'height_cm', 'short_description', 'description',
                     'key_features', 'meta_title', 'meta_description', 'specification_template_id'),
                 'category_ids' => $item->categories->pluck('id'),
-                'variants' => $item->variants->map->only('id', 'name', 'sku', 'barcode', 'selling_price', 'is_active'),
+                'variants' => $item->variants->map->only('id', 'name', 'combination', 'sku', 'barcode', 'selling_price', 'is_active', 'is_default'),
                 'specifications' => $item->specifications->map->only('group', 'label', 'value'),
             ],
             ...$this->lookups(),
@@ -261,6 +264,7 @@ class ItemController extends Controller
             'templates' => SpecificationTemplate::where('is_active', true)->with('rows:id,specification_template_id,group,label,position')
                 ->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'rows' => $t->rows->map->only('group', 'label')]),
+            'attributeSets' => array_values($this->attributeSets()),
             'gate' => ReviewWorkflow::enabled(),
             'priceApprovalPercent' => ($p = config('quality.price_approval_percent')) === null || $p === '' ? null : (float) $p,
         ];
@@ -329,7 +333,7 @@ class ItemController extends Controller
 
     private function validated(Request $request, ?Item $item = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:190'],
             'sku' => ['required', 'string', 'max:60', Rule::unique('items', 'sku')->ignore($item?->id)],
             'barcode' => ['nullable', 'string', 'max:60', Rule::unique('items', 'barcode')->ignore($item?->id)],
@@ -371,18 +375,45 @@ class ItemController extends Controller
             'variants.*.barcode' => ['nullable', 'string', 'max:60', 'distinct'],
             'variants.*.selling_price' => ['nullable', 'numeric', 'min:0'],
             'variants.*.is_active' => ['boolean'],
+            'variants.*.is_default' => ['boolean'],
+            'variants.*.combination' => ['nullable', 'array', 'max:10'],
+            'variants.*.combination.*.set' => ['required', 'string', 'max:60'],
+            'variants.*.combination.*.value' => ['required', 'string', 'max:80'],
         ]);
+
+        // Variants built from attribute sets: real values only, required sets present, no duplicates (FR-B3).
+        if ($errors = $this->combinations->errors($data['variants'] ?? [], $this->attributeSets())) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $data;
+    }
+
+    /** @return array<string, array{code: string, name: string, required: bool, values: list<string>}> active sets by code */
+    private function attributeSets(): array
+    {
+        return AttributeSet::where('is_active', true)->with('values:id,attribute_set_id,value,position')->orderBy('name')->get()
+            ->mapWithKeys(fn (AttributeSet $s) => [$s->code => [
+                'code' => $s->code, 'name' => $s->name, 'required' => $s->is_required, 'values' => $s->values->pluck('value')->all(),
+            ]])->all();
     }
 
     private function syncVariants(Item $item, array $variants): void
     {
+        // Exactly one default when there are variants: the one ticked, otherwise the first.
+        $variants = array_values($variants);
+        $default = collect($variants)->search(fn ($v) => ! empty($v['is_default']));
+        $default = $default === false ? 0 : $default;
+
         $keep = [];
-        foreach ($variants as $v) {
+        foreach ($variants as $i => $v) {
             $row = $item->variants()->updateOrCreate(
                 ['id' => $v['id'] ?? null],
                 [
-                    'name' => $v['name'], 'sku' => $v['sku'], 'barcode' => ($v['barcode'] ?? null) ?: null,
+                    'name' => $v['name'], 'combination' => ($v['combination'] ?? null) ?: null,
+                    'sku' => $v['sku'], 'barcode' => ($v['barcode'] ?? null) ?: null,
                     'selling_price' => $v['selling_price'] ?? null, 'is_active' => $v['is_active'] ?? true,
+                    'is_default' => $i === $default,
                 ],
             );
             $keep[] = $row->id;

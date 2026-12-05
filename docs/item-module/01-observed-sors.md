@@ -83,6 +83,11 @@ More, from the item History tab and ACL list:
   Monitor template exists.
 - **IQ-11** Test roles ("ZZTACL… Viewer, read-only item role for testing") remain in the live role list
   (same pattern as IQ-8).
+- **IQ-12** (seen 5 Dec) The Color attribute set holds 539 values, including non-colours such as "Box Brown" and
+  "Box Red", so a variant's "colour" can be a packaging name. The number of attribute sets grew from 14 (20 Nov)
+  to 127 (5 Dec). Variants in Sors are built from attribute sets: an RK61 keyboard uses Color, Hot Swap Option
+  and Switch Option (12 possible combinations), keeps 4 of them, each with a SKU suffix and a price adjustment,
+  and marks one as the default.
 - **IA-1** Several custom roles hold ~1,470 permissions each (near everything), so most staff can edit the
   catalogue; ties to the over-privilege weakness W2.
 

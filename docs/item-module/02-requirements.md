@@ -26,6 +26,8 @@ contribution, mostly the CQARS rules engine and review workflow brought into the
 - **FR-B1** Manage categories as a tree (parent/child), with status and position.
 - **FR-B2** Manage brands and units.
 - **FR-B3** Manage attribute sets (code, required flag, values) and specification templates (ordered rows).
+  Generate item variants from attribute sets (pick sets, tick values, one variant per combination, one default),
+  as Sors does; the server rejects unknown values, missing required sets and duplicate combinations.
 - **FR-B4** Create/edit items: name, SKU (generator, `TD-BRAND-MODEL-...`), barcode, brand, type, status,
   behaviour flags, categories, unit, warranty days, tags, low-stock threshold, weight, dimensions, selling price,
   regular price, VAT %, channels (POS, eCommerce).
