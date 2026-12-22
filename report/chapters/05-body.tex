@@ -52,7 +52,7 @@ IQ-1 & Every item on the first list page says ``No key points --- add a specific
 IQ-2 & Active items published to POS and website at \tk0.00; a package active at \tk0.00 & FR-Q1, FR-Q6 \\
 IQ-3 & An item's selling price above its regular (MSRP) price & FR-Q1 \\
 IQ-4 & Published items with 0 images, 0\,kg weight, 0$\times$0$\times$0\,cm size & FR-Q1 \\
-IQ-5 & Duplicate-looking items (same name with and without ``version 2'') & FR-Q5 \\
+IQ-5 & Duplicate-looking items (same name with and without ``version 2'') & FR-Q5 (partly) \\
 IQ-6 & Overlapping units: ``Pcs'', ``Piece'' and ``Unit'', all multiplier 1 & reported \\
 IQ-7 & Brands mixed into the category tree as well as being a separate field & reported \\
 IQ-8 & Test data in production (``QA Ship Tpl \ldots EDITED'', a template described as ``1'') & reported \\
@@ -137,6 +137,8 @@ The baseline keeps Sors's gaps on purpose:
   \item[NFR-6] Synthetic data only.
 \end{description}
 
+\input{chapters/body/stakeholders-usecases}
+
 % ═══════════════════════════════════════════════════════════════════════════
 \section{Feasibility}
 
@@ -215,6 +217,8 @@ quality\_issue\_events, approval\_requests, item\_price\_changes, stocks, brands
 \label{fig:architecture}
 \end{figure}
 
+\input{chapters/body/platform}
+
 \subsection{Data model}
 
 \Cref{fig:erd} shows the main tables of the Item module and of Item Quality.
@@ -283,6 +287,8 @@ The default rule set has 18 rules, each traced to a weakness. Content, media and
 meant for the website. Only one house-style value, the name length of 50--60 characters, was read from the live
 system. The word counts and the number of key features are defaults chosen for this project and can be edited.
 
+\input{chapters/body/rule-types}
+
 \subsection{Issue lifecycle}
 
 \Cref{fig:issue-states} shows the issue states, which are taken from CQARS.
@@ -324,6 +330,8 @@ The checker also moves issues on its own:
 \label{fig:issue-states}
 \end{figure}
 
+\input{chapters/body/issue-sync}
+
 \subsection{Review workflow and publish gate}
 
 \Cref{fig:review-states} shows the review workflow.
@@ -364,6 +372,8 @@ The checker also moves issues on its own:
 \caption{Review workflow; the dashed box is the publish gate}
 \label{fig:review-states}
 \end{figure}
+
+\input{chapters/body/review-transitions}
 
 \subsection{Saving an item}
 
@@ -411,6 +421,8 @@ different products. SKU matching from CQARS was dropped because SKUs are unique 
 Duplicates are a built-in rule: they can be switched off or their severity changed, but not deleted. They do not
 count towards the score, because they say nothing about the item's own content.
 
+\input{chapters/body/duplicates-complexity}
+
 \subsection{Price and status changes}
 
 \begin{itemize}
@@ -421,6 +433,8 @@ count towards the score, because they say nothing about the item's own content.
         flagged.
   \item A first price, set on an item that was at \tk0, never needs approval.
 \end{itemize}
+
+\input{chapters/body/price-flow}
 
 \subsection{Consistent counts}
 \label{sec:counts}
@@ -445,6 +459,8 @@ same way.
 
 % ═══════════════════════════════════════════════════════════════════════════
 \section{Implementation}
+
+\input{chapters/body/baseline-impl}
 
 \subsection{Main components}
 
@@ -488,6 +504,8 @@ return match ($rule['type'] ?? null) {
 };
 \end{lstlisting}
 
+\input{chapters/body/routes-config}
+
 \subsection{Screens}
 
 \Cref{fig:screens-list,fig:screens-item,fig:screens-queue,fig:screens-dashboard} show the main screens with
@@ -527,8 +545,8 @@ the demonstration data (\cref{sec:ethics}).
 \end{figure}
 
 % ═══════════════════════════════════════════════════════════════════════════
-\todo{Variant builder (added 5 Dec): describe it in your own words. Pick sets, tick values, Generate; one row per
-combination; server checks in \code{VariantCombinations}; one default variant.}
+\input{chapters/body/screens-detail}
+
 
 \section{Testing}
 \label{sec:testing}
@@ -571,3 +589,5 @@ Three tests are worth singling out:
         catalogue designed to trip them up: items with no stock rows, zero lines, an item empty in one warehouse
         and stocked in another, and more low-stock items than the preview list shows.
 \end{itemize}
+
+\input{chapters/body/testing-detail}

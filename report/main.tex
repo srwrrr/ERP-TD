@@ -12,6 +12,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{setspace}
 \onehalfspacing
+\setlength{\emergencystretch}{3em} % lets long code names wrap instead of running into the margin
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -36,7 +37,19 @@
 
 % Small helpers
 \newcommand{\tk}{Tk~}                    % Bangladeshi Taka (the ৳ sign does not exist in pdfLaTeX fonts)
-\newcommand{\code}[1]{\texttt{#1}}
+% \code{...}: typewriter text that may break after . - _ / so long names fit narrow table columns.
+\ExplSyntaxOn
+\tl_new:N \l__report_code_tl
+\NewDocumentCommand{\code}{m}{
+  \tl_set:Nn \l__report_code_tl {#1}
+  \tl_replace_all:Nnn \l__report_code_tl {.} {.\allowbreak}
+  \tl_replace_all:Nnn \l__report_code_tl {-} {-\allowbreak}
+  \tl_replace_all:Nnn \l__report_code_tl {/} {/\allowbreak}
+  \tl_replace_all:Nnn \l__report_code_tl {\_} {\_\allowbreak}
+  \texttt{\l__report_code_tl}
+}
+\ExplSyntaxOff
+\newcommand{\testtotal}{197}            % PHPUnit test cases (php artisan test, 22 Dec 2026)
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
@@ -71,5 +84,6 @@
 
 \appendix
 \input{chapters/appendix}
+\input{chapters/appendix-extra}
 
 \end{document}

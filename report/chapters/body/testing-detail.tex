@@ -1,0 +1,138 @@
+% Testing in detail (Testing section, after the existing overview).
+\subsection{Test strategy}
+\label{sec:test-strategy}
+
+I used three levels of automated testing. Each level answers a different question.
+
+\begin{description}
+  \item[Unit tests: is the logic right?] The classes that make decisions without touching the database are tested
+    on plain arrays. \code{Validator} decides whether one rule passes for one item snapshot, and
+    \code{VariantCombinations} decides whether a set of variants is valid. Because neither class needs a database,
+    their tests run in milliseconds and can cover many small cases. The validator's main test uses a data provider:
+    one test method is fed a table of cases, one for each way a rule type can pass or fail.
+  \item[Feature tests: does the system behave right for a real user?] These tests send HTTP requests to the
+    application exactly as the browser would, signed in as a user with a real role from the seeder, such as
+    manager, staff or website moderator. A test of approval, for example, signs in as the editor, saves an item,
+    submits it, tries to approve it as the same person (and checks the refusal), then signs in as someone else and
+    approves it. Because the request goes through the routes, these tests check the permissions as well as the
+    logic.
+  \item[Evaluation test: does the whole tool still work?] One test runs the full evaluation command on a small
+    catalogue and checks two things: that it produces scores, and that the database is unchanged afterwards. This
+    protects the measurement in \cref{ch:results} from silently breaking.
+\end{description}
+
+All tests run against PostgreSQL, the same database as the real system, but in a separate database called
+\code{erp\_test}. The test settings force this database name, so the tests can never touch the demonstration data.
+Each feature test class migrates the schema once and then wraps every test in a transaction that is rolled back at
+the end, so tests do not affect each other. Most feature test classes share a base class that seeds the roles,
+permissions, branches and demo users before each test and offers helpers such as ``a user with the manager role''.
+
+I ran the whole suite after every change. A change was finished only when every test passed.
+
+\subsection{Test inventory}
+\label{sec:test-inventory}
+
+\Cref{tab:test-inventory} lists every test file in the project, grouped by purpose. The counts are test methods.
+Some methods run several cases through a data provider, so the number of test cases that PHPUnit reports,
+\testtotal{}, is larger than the 177 methods listed here.
+
+\begingroup\small
+\begin{longtable}{@{}p{5.35cm}p{1.15cm}p{8.51cm}@{}}
+\caption{All automated test files}\label{tab:test-inventory}\\
+\toprule
+Test file & Methods & What it covers \\
+\midrule\endfirsthead
+\toprule Test file & Methods & What it covers \\ \midrule\endhead
+\multicolumn{3}{@{}l}{\emph{Sign-in and account (from the Laravel starter kit)}} \\
+\code{AuthenticationTest} & 4 & The sign-in screen, signing in and out, wrong passwords \\
+\code{EmailVerificationTest} & 3 & E-mail verification links \\
+\code{PasswordConfirmationTest} & 3 & Confirming the password before sensitive pages \\
+\code{PasswordResetTest} & 4 & Password reset links and new passwords \\
+\code{PasswordUpdateTest} & 2 & Changing one's own password \\
+\code{ProfileUpdateTest} & 5 & Updating and deleting one's own profile \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Baseline: the Sors-like ERP}} \\
+\code{AccessControlTest} & 10 & Every route needs a registered permission and is enforced on the server; inactive users; audit of sign-in and role changes \\
+\code{CatalogTest} & 5 & Items with variants and categories; unique SKU and barcode; delete guards; list filters \\
+\code{InventoryTest} & 9 & Adjustments, transfers, no negative stock, branch limits, serial numbers \\
+\code{SalesTest} & 12 & Customers, invoices, credit limits, cancellations, returns and branch limits \\
+\code{PurchaseTest} & 9 & Orders, partial receipts, requisitions and who may reach purchasing \\
+\code{PosTest} & 9 & Counter sessions, POS sales, closing a session and end-of-day totals \\
+\code{DashboardTest} & 2 & Guests are sent to sign in; signed-in users see the dashboard \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Baseline: the Item module}} \\
+\code{ItemReferenceDataTest} & 10 & Units, attribute sets, specification templates and their guards \\
+\code{ItemContentTest} & 7 & Website content, specifications, images, history and the pinned Sors weaknesses \\
+\code{ItemVariantBuilderTest} & 5 & Variants built from attribute sets \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Platform improvements built before Item Quality}} \\
+\code{ApprovalTest} & 11 & The approval engine on returns: no self-approval, amount tiers, recorded decisions, policy screen \\
+\code{DataScopeTest} & 10 & Data scopes per permission: all, branch and own records \\
+\code{StockLedgerTest} & 9 & Ledger rows for every movement, reversing entries, refused edits, tamper detection \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Item Quality}} \\
+\code{ItemQualityTest} & 8 & Stored score, issues, lifecycle, dismissals, rule screen, permissions \\
+\code{DuplicateFinderTest} & 6 & The three match kinds, model-number siblings, renames, dismissals \\
+\code{ReviewWorkflowTest} & 10 & Publish gate, separation of duties, moderators, content edits, Sors mode \\
+\code{PriceChangeTest} & 6 & Reasons, large-change approval, rejection, replacement, Sors mode \\
+\code{DashboardAndCountsTest} & 4 & Counts agree across screens; exports match the screen \\
+\code{EvaluationTest} & 1 & The evaluation runs end to end and rolls back \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Unit tests}} \\
+\code{ValidatorTest} & 4 & Every rule type (through a data provider), messages, scope, score formula \\
+\code{VariantCombinationsTest} & 7 & Real values only, required sets, no repeats, one default \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Framework placeholders}} \\
+Feature and Unit \code{ExampleTest} & 2 & The default checks that came with Laravel \\
+\midrule
+\textbf{Total (29 files)} & \textbf{177} & \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection{Test cases}
+\label{sec:test-cases}
+
+\Cref{tab:test-cases} describes a selection of the Item module tests as test cases: what is tried, what should
+happen, and the result. Each case corresponds to one automated test, named in brackets. All of them passed in the
+final run.
+
+\begingroup\small
+\begin{longtable}{@{}p{1.10cm}p{1.46cm}p{5.85cm}p{4.75cm}p{1.01cm}@{}}
+\caption{Item module test cases}\label{tab:test-cases}\\
+\toprule
+ID & Req. & Scenario & Expected result & Result \\
+\midrule\endfirsthead
+\toprule ID & Req. & Scenario & Expected result & Result \\ \midrule\endhead
+TC-01 & FR-B5 & Save an item with content, specifications and a creation entry (\code{an\_\allowbreak{}item\_\allowbreak{}stores\_\allowbreak{}its\_\allowbreak{}content\ldots}) & Content and specification rows stored; a ``created'' history row written & Pass \\
+TC-02 & FR-B8 & Change several fields of an item (\code{each\_\allowbreak{}changed\_\allowbreak{}field\_\allowbreak{}is\_\allowbreak{}recorded\ldots}) & One history row per changed field with old and new value & Pass \\
+TC-03 & Baseline & Publish an item at \tk0 with a sale price above the regular price in the baseline (\code{baseline\_\allowbreak{}accepts\_\allowbreak{}a\_\allowbreak{}zero\_\allowbreak{}price\ldots}) & The baseline accepts it, as Sors does & Pass \\
+TC-04 & FR-B5 & Upload a non-image file, and edit another item's image (\code{only\_\allowbreak{}images\_\allowbreak{}are\_\allowbreak{}accepted\ldots}) & Upload refused; the other item's image is ``not found'' & Pass \\
+TC-05 & FR-B2 & Delete a unit that items use, or change its code (\code{a\_\allowbreak{}unit\_\allowbreak{}in\_\allowbreak{}use\_\allowbreak{}cannot\ldots}) & Both refused with a message & Pass \\
+TC-06 & FR-B3 & Save an attribute set with blank lines and a repeated value (\code{an\_\allowbreak{}attribute\_\allowbreak{}set\_\allowbreak{}needs\_\allowbreak{}values\ldots}) & Blank lines dropped; the repeat rejected & Pass \\
+TC-07 & FR-B3 & Save variants with an unknown value, a missing required set or a repeated combination (\code{bad\_\allowbreak{}combinations\_\allowbreak{}are\_\allowbreak{}rejected}) & Save refused; the message names the row & Pass \\
+TC-08 & FR-B3 & Save variants with none marked as default (\code{first\_\allowbreak{}variant\_\allowbreak{}becomes\_\allowbreak{}default\ldots}) & The first variant becomes the default & Pass \\
+TC-09 & FR-Q1, Q3 & Save an item that breaks rules (\code{saving\_\allowbreak{}an\_\allowbreak{}item\_\allowbreak{}stores\_\allowbreak{}its\_\allowbreak{}score\ldots}) & Score stored; one issue per failed rule & Pass \\
+TC-10 & FR-Q4 & Fix the item (\code{fixing\_\allowbreak{}the\_\allowbreak{}item\_\allowbreak{}closes\_\allowbreak{}the\_\allowbreak{}issue\ldots}) & Issue closed automatically; its history kept & Pass \\
+TC-11 & FR-Q4 & Dismiss an issue, then save the item again (\code{a\_\allowbreak{}dismissed\_\allowbreak{}issue\_\allowbreak{}is\_\allowbreak{}not\_\allowbreak{}raised\ldots}) & No new issue until someone reopens it & Pass \\
+TC-12 & FR-Q1 & Switch a rule off, or move an item out of its scope (\code{switching\_\allowbreak{}a\_\allowbreak{}rule\_\allowbreak{}off\ldots}) & The rule's live issues are closed & Pass \\
+TC-13 & FR-Q5 & Items with the same name, reordered words, a typo, and a different model number (\code{it\_\allowbreak{}matches\_\allowbreak{}same\_\allowbreak{}name\ldots}) & First three matched; the different model not matched & Pass \\
+TC-14 & FR-Q6 & Tick ``available online'' in Item Quality mode (\code{ticking\_\allowbreak{}available\_\allowbreak{}online\ldots}) & The item is not live until approved & Pass \\
+TC-15 & FR-Q6, Q7 & Submit an item with errors, then approve one's own clean item (\code{submit\_\allowbreak{}needs\_\allowbreak{}a\_\allowbreak{}clean\_\allowbreak{}item\ldots}) & Both refused & Pass \\
+TC-16 & FR-Q6 & Edit website content of a live item, then change only a stock setting (\code{editing\_\allowbreak{}website\_\allowbreak{}content\ldots}) & Content edit takes it offline; the stock setting does not & Pass \\
+TC-17 & FR-Q6 & A live item starts breaking an error rule (\code{a\_\allowbreak{}live\_\allowbreak{}item\_\allowbreak{}that\_\allowbreak{}breaks\ldots}) & It comes off the website automatically & Pass \\
+TC-18 & FR-Q7 & A website moderator publishes their own item, clean and with errors (\code{a\_\allowbreak{}website\_\allowbreak{}moderator\ldots}, two tests) & Clean item published in one step; item with errors refused & Pass \\
+TC-19 & FR-Q7 & A manager and a full-access administrator try to publish directly (\code{managers\_\allowbreak{}and\_\allowbreak{}full\_\allowbreak{}access\ldots}) & Both refused: they lack the permission & Pass \\
+TC-20 & FR-Q8 & Change a price slightly without a reason, then with one (\code{a\_\allowbreak{}small\_\allowbreak{}change\_\allowbreak{}needs\_\allowbreak{}a\_\allowbreak{}reason\ldots}) & Refused without a reason; applied at once with one & Pass \\
+TC-21 & FR-Q7 & Cut the selling price by more than 20\% (\code{a\_\allowbreak{}large\_\allowbreak{}change\_\allowbreak{}waits\ldots}) & Old price kept; change waits for a second person & Pass \\
+TC-22 & FR-Q8 & Approve a price that breaks a rule (\code{an\_\allowbreak{}approved\_\allowbreak{}price\_\allowbreak{}that\_\allowbreak{}breaks\ldots}) & Price applied and flagged by the checker & Pass \\
+TC-23 & FR-Q10 & A catalogue built to confuse stock counts (\code{stock\_\allowbreak{}counts\_\allowbreak{}agree\ldots}) & Dashboard, item list and stock screen show the same counts, which add up & Pass \\
+TC-24 & FR-Q9 & Download the exports with and without permission (\code{the\_\allowbreak{}exports\_\allowbreak{}match\ldots}) & Files match the screen; refused without permission & Pass \\
+TC-25 & NFR-5 & Run the evaluation (\code{the\_\allowbreak{}evaluation\_\allowbreak{}scores\_\allowbreak{}the\_\allowbreak{}rules\ldots}) & Scores produced; database unchanged afterwards & Pass \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\paragraph{What the tests do not cover.} The automated tests check behaviour, permissions and counts. They do not
+check how the screens look, whether the messages are easy to understand, or how fast the system feels to a person.
+No usability session with catalogue editors was held (\cref{sec:validity}).

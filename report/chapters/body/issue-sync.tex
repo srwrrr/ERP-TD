@@ -1,0 +1,92 @@
+\subsubsection{Keeping issues in step with the rules}
+\label{sec:issue-sync}
+
+Every time an item is checked, the stored issues must end up matching what the rules say about the item now. The
+checker (\code{QualityChecker::check}) does this in one pass. \Cref{lst:issue-sync} gives the steps in pseudocode.
+
+\begin{lstlisting}[caption={Issue synchronisation for one item},label={lst:issue-sync}]
+rules    <- active rules, except the built-in duplicate rule
+snapshot <- ItemSnapshot.of(item)        (relations reloaded fresh)
+BEGIN TRANSACTION
+  live <- the item's issues that are not closed, duplicate issues excluded,
+          locked FOR UPDATE, keyed by rule
+  for each rule in rules:
+      if rule is out of scope for snapshot: skip (not counted)
+      mark rule as seen
+      result <- Validator.check(rule, snapshot)
+      issue  <- live[rule]
+      if result passed:
+          passed += 1
+          if issue is open, in progress or resolved: close it ("Check passed")
+      else:
+          failed += 1
+          if no issue:              open a new issue with the rule's severity
+          else if issue resolved:   move it back to in progress ("Recheck failed: ...")
+          else if not dismissed:    refresh its message and severity
+          (a dismissed issue is left alone)
+  for each issue in live whose rule was not seen:
+      close it ("Rule no longer applies")
+  score <- passed / (passed + failed) * 100, or none if both are 0
+  store score and check time with a plain UPDATE
+COMMIT
+ReviewWorkflow.enforce(item)             (publish gate)
+\end{lstlisting}
+
+Several details make this safe to run often:
+\begin{itemize}
+  \item \textbf{Locking.} The live issues are read with a row lock inside the transaction. Two saves of the same item
+        at the same moment therefore cannot both decide that an issue is missing and both create it.
+  \item \textbf{The database as a backstop.} A partial unique index on \code{(item\_id, quality\_rule\_id)} for rows
+        whose status is not \code{closed} makes a second live issue for the same item and rule impossible, even if
+        the code had a bug. Closed issues are excluded from the index, so they can pile up as history.
+  \item \textbf{No false history.} The score is written with a plain query rather than through the item model. That
+        way the check does not touch \code{updated\_at} and does not write a row to item history: a score
+        recalculation is not an edit by a person.
+  \item \textbf{Bounded text.} Issue messages and event comments are cut to 500 characters, the column size.
+  \item \textbf{Gate last.} The publish gate is enforced after the transaction commits, using the fresh issue list.
+\end{itemize}
+
+The check runs after every event that can change the answer: saving an item, adding or removing an image, changing
+an image's alt text, approving a price change, saving a rule, and an explicit recheck of an issue. A full run,
+\code{checkAll}, loads the active rules once, walks the catalogue in chunks of 200 items to keep memory flat, and
+then runs the catalogue-wide duplicate scan once at the end. The console command \code{quality:check} starts a full
+run; the scheduler calls it every night at 02:00, and \code{withoutOverlapping} prevents a slow run from overlapping
+the next one. The nightly run is what carries a rule change to items nobody has saved since.
+
+\subsubsection{Issue transitions}
+
+\Cref{tab:issue-transitions} separates the moves a person can make from the moves the checker makes by itself.
+People can only make the moves listed in \code{IssueService::TRANSITIONS}; any other move is refused with a message
+such as ``Cannot move an issue from closed to open.'' Each move, by a person or by the checker, writes one row to
+\code{quality\_issue\_events} with the old status, the new status, the user and a comment. A row without a user is
+shown on screen as ``System''.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.3cm}%
+>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{5.4cm}@{}}
+\caption{Issue transitions}\label{tab:issue-transitions}\\
+\toprule
+From & Action & To & By & Condition and comment stored \\
+\midrule\endfirsthead
+\toprule From & Action & To & By & Condition and comment stored \\ \midrule\endhead
+open & assign & in progress & person & The assignee must be an active user. Comment ``Assigned''. \\
+in progress & assign & in progress & person & Changes the assignee; logged as ``Reassigned''. \\
+in progress & resolve & resolved & person & Optional comment, default ``Fix reported''; the time is stored in
+  \code{resolved\_at}. \\
+resolved & recheck & closed or in progress & person, then checker & Only a resolved issue can be rechecked. The
+  item's rules run again; a pass closes the issue, a failure sends it back with ``Recheck failed'' and the reason. \\
+open & dismiss & dismissed & person & A reason is required; it is stored as the comment. \\
+dismissed & reopen & open & person & Optional comment, default ``Reopened''. \\
+open, in progress, resolved & check passes & closed & checker & ``Check passed''. \\
+resolved & check fails & in progress & checker & ``Recheck failed:'' followed by the rule's message. \\
+open, in progress, resolved & rule off or out of scope & closed & checker & ``Rule no longer applies''. \\
+open, in progress, resolved & item deleted & closed & system & ``Item deleted''; issue counts then never include items
+  nobody can see. \\
+open, in progress, resolved & duplicate no longer matches & closed & checker & ``No longer a duplicate''. \\
+dismissed & check fails again & dismissed & --- & Left alone: a person has already decided the rule does not fit. \\
+\bottomrule
+\end{longtable}
+}
+
+Closed is a final state for people: there is no button to reopen a closed issue. If the problem comes back, the next
+check opens a new issue, and the old one stays in the history as evidence that the problem was once fixed.

@@ -86,9 +86,13 @@ Image without alt text & IQ-4 & 23 & 23 \\
 No weight & IQ-4 & 18 & 18 \\
 Empty specification row & IQ-10 & 25 & 25 \\
 Meta title too long & -- & 16 & 16 \\
-Duplicate listing & IQ-5 & 54 & 54 \\
+Duplicate listing\textsuperscript{*} & IQ-5 & 54 & 54 \\
 \bottomrule
 \end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{*}Planted as the same words in a different order, or one typing error. The
+``version 2'' form seen in Sors was not planted and is not caught (\cref{sec:validity}).
 \end{table}
 
 \paragraph{False alarms.} None of the 155 decoys was flagged:
@@ -179,7 +183,7 @@ Requirement & Evidence & Status \\
 FR-Q1, FR-Q2 & 10 rule types, 18 default rules; \code{ValidatorTest}, detection results & Met \\
 FR-Q3 & Score stored on save and nightly; \code{ItemQualityTest} & Met \\
 FR-Q4 & Issue lifecycle with history; \code{ItemQualityTest} & Met \\
-FR-Q5 & Duplicate finder; 54/54 duplicates, 0/34 siblings flagged & Met (same-brand only) \\
+FR-Q5 & Duplicate finder; 54/54 duplicates, 0/34 siblings flagged; same brand only, and ``version 2'' names are not matched & Partly met \\
 FR-Q6, FR-Q7 & Gate and separation of duties; 0/141 error items live & Met \\
 FR-Q8 & Reasons in history; \code{PriceChangeTest} & Met \\
 FR-Q9 & Dashboard and CSV exports; \code{DashboardAndCountsTest} & Met \\
@@ -192,6 +196,122 @@ NFR-6 & Synthetic data throughout & Met \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Correct is not the same as accurate}
+
+The detection tables show perfect scores, and it would be easy to read them as ``Item Quality finds every
+problem''. They do not say that. The planted defects were written by the same person who wrote the rules, so
+each defect is exactly the shape a rule expects. What the scores do show is narrower and still useful:
+\begin{itemize}
+  \item every rule fires when its condition is broken, on every product type and with every combination of
+        two defects the generator produces;
+  \item no rule fires on the five kinds of decoy, including the cases most likely to cause a false alarm, such as
+        a name of exactly 50 characters or a price equal to the regular price.
+\end{itemize}
+In other words, the rules are implemented as specified. How many real problems in the company's 2{,}194 items they
+would catch is a separate question, and only an audit of real items can answer it (\cref{sec:validity}).
+
+\subsection{Errors block, warnings do not}
+
+\Cref{tab:publishing} shows that 207 items with warning-level problems went live under Item Quality, the same as
+under the baseline. This is a choice, not a gap. House-style rules (name length, description length, number of
+key features), missing weight and missing alt text are things the company should fix, but none of them makes a
+sale wrong. Blocking them would have kept more than a fifth of the test catalogue off the website, most of it for
+cosmetic reasons, and editors would soon learn to work around the system.
+
+Error-level rules are kept for problems that cost money or mislead a customer: a \tk0 price, a sale price above
+the regular price, no category, no description, or no image. The line between the two levels is set on the
+Quality Rules screen, so the company can move a rule from warning to error later without a code change.
+
+\subsection{The cost of the review step}
+
+The review step adds work: each publication now needs a second person. Three parts of the design keep that cost
+down.
+\begin{itemize}
+  \item \textbf{Errors are refused before review.} All 141 items with error-level defects were stopped at
+        ``submit for review'', so no reviewer looked at an item that was going to fail anyway.
+  \item \textbf{Price and stock edits do not reset approval.} Only website content sends an approved item back to
+        draft. A stock correction or a reorder-level change leaves it live.
+  \item \textbf{Website moderators can publish their own work.} The company asked for this role. It keeps the
+        error gate but skips the second approver, and the approval record still names who published.
+\end{itemize}
+One cost remains: editing the content of a live item takes it offline until it is approved again. For a small
+correction this is inconvenient. Keeping the approved version live while a new draft is reviewed is listed as
+future work (\cref{ch:future}).
+
+\subsection{What the blind spots mean}
+
+None of the 78 blind-spot items was flagged. Filler text that is long enough, a keyboard filed under mice, an alt
+text that is just a file name, and the same product under a misspelt brand all passed every rule. This is the
+honest limit of the approach: a rule checks the \emph{form} of the data, not its \emph{meaning}. Each blind spot
+could be narrowed with a new rule (\cref{ch:future}), but some problems, such as a wrong category, need knowledge
+about the product that the record alone does not contain.
+
+\subsection{Weaknesses before and after}
+
+\Cref{tab:weakness-outcomes} returns to the 20 weaknesses of \cref{tab:weaknesses} and states, for each group,
+what Item Quality does about it and what evidence supports the claim.
+
+\begin{longtable}{@{}p{2.2cm}p{6.1cm}p{5.6cm}@{}}
+\caption{Each weakness group: how Item Quality handles it and the evidence}\label{tab:weakness-outcomes}\\
+\toprule
+Weakness & How Item Quality handles it & Evidence \\
+\midrule\endfirsthead
+\toprule Weakness & How Item Quality handles it & Evidence \\ \midrule\endhead
+IQ-2, IQ-3, IP-4 (prices) & Error rules: price above zero, sale price not above regular price; an item with an error
+  cannot be submitted or stay live & 54/54 \tk0 prices and 26/26 sale-above-regular flagged; none of the 141 error
+  items went live \\
+IQ-1, IQ-4, IQ-10 (missing content) & Required, minimum-count and specification rules, scoped to website items &
+  21/21 short descriptions, 24/24 descriptions, 29/29 images, 18/18 weights and 25/25 empty specification rows
+  flagged \\
+IQ-9 (house style) & The house style becomes ordinary warning rules that an administrator can edit & 100/100 name,
+  description and key-feature defects flagged; the items still went live, by design \\
+IQ-5 (duplicates) & Three narrow matching rules; flagged for a person, never merged & 54/54 duplicates flagged,
+  0/34 model-number siblings; 0/28 cross-brand duplicates (a blind spot); the ``version 2'' pattern from Sors is not
+  matched \\
+IQ-7 (brands) & Reported; a ``Has a brand'' warning covers the related case of an item with no brand & 27/27 missing brands flagged \\
+IQ-6, IQ-8, IQ-11 & Reported to the company only; they are clean-up tasks, not checks & --- \\
+IC-1, IC-2 (counts) & One counting service with written definitions behind every card & \code{DashboardAndCountsTest}:
+  four screens agree and the counts add up \\
+IC-3, IC-4 & Reported only & --- \\
+IP-1 (no review) & Review workflow, separation of duties and the publish gate & Baseline 141/141 error items live,
+  Item Quality 0/141; \code{ReviewWorkflowTest} \\
+IP-2 (completeness not stored) & A stored 0--100 score, updated on every save and nightly & \code{ItemQualityTest} \\
+IP-3 (ungated prices) & A reason for every price or status change; a selling-price change above 20\% waits for a
+  second person & \code{PriceChangeTest} (6 tests) \\
+IA-1 (broad roles) & Partly: approving and direct publishing are separate permissions that ordinary roles do not
+  get; Sors's own role list is not changed & \code{ReviewWorkflowTest} \\
+\bottomrule
+\end{longtable}
+
+Of the 20 weaknesses, 14 are addressed fully or partly by software, and 6 are reported to the company as clean-up
+or documentation tasks. IQ-7 is counted among the reported ones, as in \cref{tab:weaknesses}: the ``Has a brand''
+warning catches items with no brand, but brands placed inside the category tree have to be tidied by hand.
+
+\section{Answers to the research questions}
+\label{sec:rq-answers}
+
+\begin{description}[style=nextline,leftmargin=1.2cm]
+  \item[RQ1] \emph{What weaknesses does the live Item module have, and which can software prevent?}
+    The read-only review found 20 weaknesses in four groups: 11 in data quality, 4 in consistency, 4 in process and
+    1 in access (\cref{tab:weaknesses}). Fourteen of them can be prevented or reduced by software; the other six are
+    data clean-up, test data left in production, or documentation.
+  \item[RQ2] \emph{Can a rule-based layer keep error items off the website without blocking correct ones?}
+    On the synthetic catalogue, yes. None of the 141 items with an error-level defect went live, against all 141
+    in the baseline, and all 486 clean items were published (\cref{tab:publishing}). The same held in the larger
+    run of 1{,}569 items, where none of the 283 error items went live.
+  \item[RQ3] \emph{How completely are the designed-for defects detected, and are decoys left alone?}
+    All 464 expected flags were raised and none of the 155 decoys was flagged (\cref{tab:detection}). Because the
+    same person wrote the rules and the data, this shows that the rules are implemented correctly, not how well
+    they would do on real items.
+  \item[RQ4] \emph{What does the approach miss?}
+    All four blind-spot types, 78 items in total, passed unflagged: filler text, wrong categories, file-name alt
+    text and cross-brand duplicates. Three of them could be narrowed with new rules; a wrong category needs product
+    knowledge that the record does not contain. \Cref{ch:future} sets out how each would be closed and measured.
+\end{description}
 
 \section{Threats to validity}
 \label{sec:validity}
@@ -208,6 +328,10 @@ NFR-6 & Synthetic data throughout & Met \\
   \item \textbf{The evaluation found a bug in itself.} The first run showed one missed flag. Two defects had been
     planted on the same field, the second overwrote the first, and so the ground truth was wrong, not the checker.
     The generator now never combines defects on the same field. This is a reminder that test data needs testing too.
+  \item \textbf{The duplicate result does not cover the case seen in Sors.} The planted duplicates were reordered
+    words or a single typo. The pair observed in Sors (IQ-5) was a name with and without ``version 2''. That adds a
+    digit and about ten characters, so it fails all three matching tests in \cref{sec:duplicates}. The 54/54 result
+    therefore says nothing about that pattern, and FR-Q5 is only partly met.
   \item \textbf{No user study.} Whether editors find the issue messages and the review step easy to use was not
     measured.
 \end{enumerate}

@@ -1,0 +1,189 @@
+% Routes, configuration, deployment and integrity (Implementation section).
+\subsection{Routes and permissions}
+\label{sec:routes}
+
+Every address in the Item module is declared in one route file, and every route names the permission it needs.
+The permission check runs on the server, in a middleware, before the controller is reached. A user without the
+permission gets a ``forbidden'' answer even if they type the address by hand. \Cref{tab:routes} lists all the Item
+module routes. Paths are relative to \code{/item}; braces mark a record id.
+
+\begingroup\small
+\begin{longtable}{@{}p{1.43cm}p{6.31cm}p{7.26cm}@{}}
+\caption{Item module routes and the permission each needs}\label{tab:routes}\\
+\toprule
+Method & Path & Permission \\
+\midrule\endfirsthead
+\toprule Method & Path & Permission \\ \midrule\endhead
+\multicolumn{3}{@{}l}{\emph{Reference data (the same four routes for each screen)}} \\
+GET & \code{brand}, \code{category}, \code{units}, \code{attribute-sets}, \code{specification-templates} & \code{item.<screen>.view} \\
+POST & the same paths & \code{item.<screen>.create} \\
+PUT & the same paths \code{/\allowbreak{}\{id\}} & \code{item.<screen>.update} \\
+DELETE & the same paths \code{/\allowbreak{}\{id\}} & \code{item.<screen>.delete} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Items}} \\
+GET & \code{items} & \code{item.items.view} \\
+GET & \code{items/\allowbreak{}create} & \code{item.items.create} \\
+POST & \code{items} & \code{item.items.create} \\
+GET & \code{items/\allowbreak{}\{item\}} & \code{item.items.view} \\
+GET & \code{items/\allowbreak{}\{item\}/\allowbreak{}edit} & \code{item.items.update} \\
+PUT & \code{items/\allowbreak{}\{item\}} & \code{item.items.update} \\
+DELETE & \code{items/\allowbreak{}\{item\}} & \code{item.items.delete} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}images} & \code{item.items.update} \\
+PUT & \code{items/\allowbreak{}\{item\}/\allowbreak{}images/\allowbreak{}\{image\}} & \code{item.items.update} \\
+DELETE & \code{items/\allowbreak{}\{item\}/\allowbreak{}images/\allowbreak{}\{image\}} & \code{item.items.update} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Review, publishing and price changes}} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}submit} & \code{item.items.update} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}approve} & \code{item.items.approve} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}request-changes} & \code{item.items.approve} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}publish-direct} & \code{item.items.publish-direct} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}publish} & \code{item.items.update} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}unpublish} & \code{item.items.update} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}price-changes/\allowbreak{}\{change\}/\allowbreak{}approve} & \code{item.items.approve} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}price-changes/\allowbreak{}\{change\}/\allowbreak{}reject} & \code{item.items.approve} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Item Quality}} \\
+GET & \code{quality-dashboard} & \code{item.quality-dashboard.view} \\
+GET & \code{quality-dashboard/\allowbreak{}export/\allowbreak{}\{type\}} & \code{item.quality-dashboard.export} \\
+GET & \code{quality-rules} & \code{item.quality-rules.view} \\
+POST & \code{quality-rules} & \code{item.quality-rules.create} \\
+POST & \code{quality-rules/\allowbreak{}run} & \code{item.quality-rules.run} \\
+PUT & \code{quality-rules/\allowbreak{}\{rule\}} & \code{item.quality-rules.update} \\
+DELETE & \code{quality-rules/\allowbreak{}\{rule\}} & \code{item.quality-rules.delete} \\
+GET & \code{quality-issues} & \code{item.quality-issues.view} \\
+POST & \code{quality-issues/\allowbreak{}\{issue\}/\allowbreak{}assign}, \code{/\allowbreak{}resolve}, \code{/\allowbreak{}dismiss}, \code{/\allowbreak{}reopen}, \code{/\allowbreak{}recheck} & \code{item.quality-issues.update} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+The route permission is only the first check. Several actions have a second check inside the service that does
+the work:
+\begin{itemize}
+  \item approving an item also needs a pending review request, a user who is not the requester and did not edit
+    the item since its last approval, and no error-level issues;
+  \item direct publishing also needs the website moderator permission to be held by the user's role, and no
+    error-level issues;
+  \item the export route accepts only the types \code{items} and \code{issues}; anything else is ``not found''.
+\end{itemize}
+The full list of Item module permissions, and the roles that hold them, is in \cref{app:permissions}.
+
+\subsection{Configuration and deployment}
+\label{sec:config}
+
+\paragraph{Switches.} Item Quality has two settings, read from environment variables through
+\code{config/quality.php}. Both can be changed without touching the code.
+
+\begin{table}[ht]
+\centering
+\caption{Item Quality settings}
+\label{tab:quality-config}
+\begin{tabularx}{\textwidth}{@{}lcL@{}}
+\toprule
+Variable & Default & Effect \\
+\midrule
+\code{QUALITY\_PUBLISH\_GATE} & \code{true} &
+  \code{true}: Item Quality mode. An item reaches the website only after review, approval by someone who did not
+  edit it, and while it has no error-level issues. Reasons and price approvals are enforced.
+  \code{false}: Sors mode. Ticking ``available online'' publishes at once, and price changes need nothing. \\
+\code{QUALITY\_PRICE\_APPROVAL\_PERCENT} & 20 &
+  A selling-price change larger than this percentage waits for a second person. An empty value switches the
+  approval off; the written reason is still required while the gate is on. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The first switch exists mainly for the evaluation. It lets the same code and the same data run in both modes, so
+the comparison in \cref{ch:results} is between two settings of one program, not between two programs.
+
+\paragraph{Scheduled work.} The full quality check, \code{php artisan quality:check}, is scheduled every night at
+02:00 in \code{routes/console.php}. It is marked \emph{without overlapping}, so a slow run is never started twice.
+The nightly run matters because a rule can be edited after an item was last saved; without it, such an item would
+keep an out-of-date score until someone opened it.
+
+\paragraph{Commands.} Three console commands support the module:
+\begin{itemize}
+  \item \code{quality:check} runs every active rule on every item, stores the scores, updates the issues and runs
+    the duplicate scan;
+  \item \code{quality:evaluate} builds the synthetic catalogue and measures the checker
+    (\cref{sec:eval-method}). Its options are the number of items (default 300), the defect rate (0.4), the decoy
+    rate (0.15), the blind-spot rate (0.08) and the random seed (2026);
+  \item \code{stock:verify} (class \code{VerifyStockLedger}) checks that the stock quantities match the
+    append-only stock ledger.
+\end{itemize}
+
+\paragraph{Containers.} The whole system runs in Docker Compose, so the environment is the same on any machine.
+\Cref{tab:docker-services} lists the services.
+
+\begin{table}[ht]
+\centering
+\caption{Docker Compose services}
+\label{tab:docker-services}
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+\toprule
+Service & Image & Role \\
+\midrule
+\code{app} & PHP image built from \code{docker/php} & The Laravel application, on port 8000 \\
+\code{queue} & same PHP image & A queue worker (\code{queue:work}, three tries per job) \\
+\code{db} & \code{postgres:17} & The database, with a health check; \code{app} and \code{queue} wait for it to be healthy \\
+\code{vite} & \code{node:22-bookworm} & The front-end development server with hot reload, on port 5173 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The \code{vite} service sits in a separate \code{dev} profile, so it does not start with the others. During the
+project the development server made the browser freeze, so I built the front end once with \code{npm run build}
+instead and started the server only when I needed hot reload. The automated tests use their own database,
+\code{erp\_test}, so running the tests never touches the data I use for demonstrations.
+
+\subsection{Concurrency, integrity and security}
+\label{sec:integrity}
+
+An ERP is used by many people at once, and two of them can act on the same record in the same second. I handled
+this in four ways.
+
+\paragraph{Transactions and row locks.} Every change that touches more than one row runs inside one database
+transaction, so it either happens completely or not at all. Where two users could change the same record, the
+code first locks the row (\code{lockForUpdate}) and reads it again:
+\begin{itemize}
+  \item the issue service locks an issue before moving it, so two people cannot resolve and dismiss the same issue
+    at once;
+  \item the checker locks an item's live issues before syncing them with the rule results;
+  \item the stock service locks the stock row before changing the quantity, and refuses to go below zero;
+  \item price-change requests and their approvals are written in one transaction, and an older pending change is
+    cancelled in the same step.
+\end{itemize}
+
+\paragraph{Rules kept by the database.} Some rules are enforced by PostgreSQL itself, so that even a bug in the
+application cannot break them:
+\begin{itemize}
+  \item a partial unique index allows at most one issue that is not closed per item and rule;
+  \item triggers on \code{stock\_ledger} reject every update, delete and truncate, so the stock history can only
+    grow;
+  \item foreign keys stop an issue, image, specification or history row from pointing at an item that does not
+    exist.
+\end{itemize}
+
+\paragraph{Permissions on the server.} Every route checks its permission on the server (\cref{sec:routes}). The
+browser also receives the user's list of permissions, but only to decide which menu entries and buttons to show.
+Hiding a button is a convenience, not a protection: if a user sent the request anyway, the server would refuse it.
+Inactive accounts are refused on every route.
+
+\paragraph{Separation of duties.} The approval engine refuses any decision by the person who made the request,
+including administrators with full access. The review workflow adds a second test: nobody who edited the item's
+website content since its last approval may approve it. The right to publish without a second person is a separate
+permission that no wildcard grants, so it has to be given on purpose (\cref{sec:moderator}).
+
+\paragraph{Audit trail.} Important actions write a row to \code{audit\_logs} with the user, the event, the record
+and a short description. The Item module writes these events:
+\begin{itemize}
+  \item \code{item.created}, \code{item.updated}, \code{item.deleted};
+  \item \code{item.images\_added}, \code{item.image\_removed};
+  \item \code{item.unpublished}, written whenever an item is taken off the website, with the reason;
+  \item \code{item.price\_change\_rejected}, with the old and new price;
+  \item \code{approval.approved} and \code{approval.rejected}, written by the approval engine for publication and
+    price decisions;
+  \item \code{quality.exported}, when someone downloads a quality CSV file;
+  \item events for creating, changing and deleting attribute sets and specification templates.
+\end{itemize}
+Together with item history and issue events, this means that for any item one can answer who changed what, why,
+and who approved it.

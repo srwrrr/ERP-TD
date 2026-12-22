@@ -29,11 +29,30 @@ The work was split into five packages. \Cref{fig:wbs} shows them with their main
 \label{fig:wbs}
 \end{figure}
 
+Each package had its own deliverables:
+\begin{description}
+  \item[1. Orientation and discovery.] In September I learnt how the company sells, how staff in different roles use
+    Sors, and where the Item module sits among the other modules. The lasting output of this package is the
+    read-only review of the live Item module and its list of 20 weaknesses (\cref{tab:weaknesses}), which every
+    later package depends on.
+  \item[2. CQARS and the AJAZZ page.] CQARS was a working content review system with its own rules, score, issue
+    lifecycle, review workflow and evaluation script. It is the design that package~4 ports. The AJAZZ page was a
+    separate request from the company and is listed for completeness; it does not feed the main project.
+  \item[3. ERP and Item baseline.] A rebuilt ERP core (access control, stock, sales, purchasing, POS) and an Item
+    module that behaves like Sors, including its weaknesses. The deliverables were the running application, its
+    database schema and the baseline tests that pin the copied weaknesses.
+  \item[4. Item Quality.] The quality layer, built one requirement at a time: rules and score, issues, duplicate
+    detection, review and publish gate, price-change control, and the dashboard with shared counts. Each step was
+    delivered with its own tests.
+  \item[5. Evaluation and report.] A generator for a synthetic catalogue with known defects, the measurement of both
+    modes on the same data, and this report.
+\end{description}
+
 \section{Schedule}
 
 \Cref{fig:gantt} shows the actual schedule. Dates from 14~November onwards are taken from the project's version
-control history. \todo{Confirm the dates of the September and October phases and of the early-November assessment
-and specification work.}
+control history. CQARS was developed locally during October and first committed to its repository on
+3~November 2026, so its commit history starts later than the work it records.
 
 \begin{figure}[ht]
 \centering
@@ -79,6 +98,49 @@ The Item Quality work looks short on the chart because most of the design had al
 The November work was mainly porting and integrating that design into the ERP, with tests. The ERP core it builds on
 was built in the middle of November.
 
+\section{Milestones}
+\label{sec:pm-milestones}
+
+\Cref{tab:pm-milestones} lists the milestones of the internship and what shows that each was reached. Where a
+milestone is backed by a commit, the date is the commit date.
+
+\begin{table}[ht]
+\centering
+\caption{Milestones and their evidence}
+\label{tab:pm-milestones}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.4cm}p{4.8cm}L@{}}
+\toprule
+Date & Milestone & Evidence \\
+\midrule
+14 Sep 2026 & Internship starts & Start of the orientation month \\
+31 Oct 2026 & CQARS working & Local build of CQARS; first pushed to its repository on 3~Nov \\
+1--4 Nov 2026 & AJAZZ product page built & AJAZZ repository \\
+14 Nov 2026 & ERP core baseline runs & First commit of this project; baseline tests passing \\
+20 Nov 2026 & Sors Item module reviewed; Item baseline built & Weakness list (\cref{tab:weaknesses}); Item reference data and content commits \\
+23 Nov 2026 & Item Quality layer complete & Rules, issues, duplicates, review, price control and dashboard commits, each with tests \\
+24 Nov 2026 & Evaluation run on three seeds & Result files kept with the source code (\cref{ch:results}) \\
+5 Dec 2026 & Variant builder added & Commit with its unit and feature tests \\
+15 Dec 2026 & Internship ends & --- \\
+24 Jan 2027 & Report submitted & This report \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Resources}
+\label{sec:pm-resources}
+
+\begin{description}
+  \item[Hardware.] One personal laptop running Windows~11. All development, testing and evaluation ran on it in
+    Docker containers. No company hardware or server was used.
+  \item[Software.] PHP, Laravel, Vue, TypeScript, PostgreSQL, Docker Desktop, Git, PHPUnit, Visual Studio Code and
+    \LaTeX{} (\cref{tab:tools}). All are free to use for this purpose.
+  \item[Access.] My own user account on Sors, used read-only for the review of the live module.
+  \item[People.] My academic supervisor, \academicsupervisor{}, and my company supervisor,
+    \companysupervisor{}. \todo{Add how supervision worked in practice: how often you met or reported, what you
+    showed them, and any decision they made (for example the website moderator role).}
+\end{description}
+
 \section{Costing}
 
 All software used is free and open source:
@@ -90,25 +152,32 @@ All software used is free and open source:
 Development ran on my own laptop in local Docker containers, so there was no hosting cost.
 \Cref{tab:cost} estimates what the same work would cost the company if done by a junior developer.
 
+The hours are my own estimates of the time spent on each part. The rate is based on junior Laravel developer job postings in Dhaka in December 2026, which offer
+about \tk18{,}000--30{,}000 a month. Taking \tk25{,}000 a month over 176 working hours gives about \tk140 an hour.
+Orientation (September) and the AJAZZ product page are not counted because they are not part of this project.
+
 \begin{table}[ht]
 \centering
-\caption{Estimated cost of the work \todo{replace hours and rate with your own figures}}
+\caption{Estimated cost of the work at a junior developer's rate (\tk140 per hour)}
 \label{tab:cost}
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}llrr@{}}
 \toprule
-Item & Quantity & Cost (\tk) \\
+Work & Dates & Hours & Cost (\tk) \\
 \midrule
-Developer time: ERP and Item baseline & [80] h & [\,] \\
-Developer time: Item Quality and evaluation & [60] h & [\,] \\
-Developer time: discovery and documentation & [40] h & [\,] \\
-Software licences & --- & 0 \\
-Hosting during development (local Docker) & --- & 0 \\
-Optional demo hosting (small virtual server, per month) & 1 & [\,] \\
+CQARS, the system Item Quality is ported from & Oct & 50 & 7{,}000 \\
+Item module: review, specification, baseline, & 5 Nov -- 5 Dec & 170 & 23{,}800 \\
+\quad Item Quality and evaluation & & & \\
+Report and documentation & 6--15 Dec & 55 & 7{,}700 \\
+Software licences & --- & --- & 0 \\
+Hosting (local Docker) & --- & --- & 0 \\
 \midrule
-\textbf{Total} & & [\,] \\
+\textbf{Total} & & \textbf{275} & \textbf{38{,}500} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+For comparison, the actual cost to the company was my internship stipend of \tk10{,}000 a month, or \tk30{,}000
+for the three months, which also covered orientation and the AJAZZ page.
 
 The more important cost for the company is the cost of \emph{not} doing it:
 \begin{itemize}
@@ -119,19 +188,27 @@ These costs cannot be measured without the company's sales data, so they are not
 
 \section{Risks}
 
+\Cref{tab:risks} is the risk register. Likelihood and impact are my own judgement at the start of the work, rated
+low, medium or high. The last three rows are problems that actually happened during development, and the response
+column says how each was handled.
+
 \begin{table}[ht]
 \centering
-\caption{Project risks and how they were handled}
+\caption{Risk register}
 \label{tab:risks}
-\begin{tabularx}{\textwidth}{@{}lLL@{}}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}p{1.6cm}p{1.2cm}L@{}}
 \toprule
-Risk & Effect & Response \\
+Risk & Likelihood & Impact & Response \\
 \midrule
-Changes to the live system & Mistakes reach the shop and the website & Improvements built in a separate prototype; the live system only observed, read-only, screen by screen \\
-Company data in the project & Privacy and agreement breach & No internal records copied; evaluation data fully invented; demo uses only public brand and product listings \\
-Scope creep (whole ERP) & Shallow report & One module studied in depth; other modules only where needed \\
-Changes breaking earlier work & Regressions & Automated tests from the first day (197 at the end) \\
-Over-claiming results & Misleading report & Blind spots added to the evaluation; threats to validity stated in \cref{sec:validity} \\
+Changes to the live system & Low & High & Improvements built in a separate prototype; the live system only observed, read-only, screen by screen \\
+Company data in the project & Medium & High & No internal records copied; evaluation data fully invented; demo uses only public brand and product listings \\
+Scope creep (whole ERP) & High & Medium & One module studied in depth; other modules only where needed \\
+Changes breaking earlier work & High & Medium & Automated tests from the first day (197 at the end) \\
+Over-claiming results & Medium & High & Blind spots added to the evaluation; threats to validity stated in \cref{sec:validity} \\
+Docker Desktop stopping during work & Medium & Low & Happened several times; restarted it and re-ran the interrupted command. No data was lost because the database runs in a named volume \\
+Front-end dev server freezing the browser & Medium & Low & Happened early on; switched to production builds of the front end, with the dev server kept as an optional profile \\
+Tests wiping the development database & Low & High & Happened once, when a database setting in the container overrode the test settings; fixed by running tests against a separate \code{erp\_test} database and removing that setting, then reseeding the development data \\
 \bottomrule
 \end{tabularx}
 \end{table}

@@ -1,0 +1,78 @@
+\subsubsection{The price-change decision}
+\label{sec:price-flow}
+
+\Cref{fig:price-flow} shows what happens to price and status changes when an existing item is saved in Item Quality
+mode. The sensitive fields are the selling price, the regular price, the purchase price and the status. Prices are
+compared after rounding to two decimals, so re-saving a form that shows ``1500'' for a stored 1500.00 is not a change.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, >=Stealth, node distance=5mm and 6mm,
+  act/.style={draw,rounded corners,align=center,text width=3.4cm,minimum height=7mm,fill=white},
+  dec/.style={draw,diamond,aspect=2.4,align=center,text width=2.6cm,inner sep=0pt,fill=gray!10},
+  end/.style={draw,rounded corners=3mm,align=center,text width=3.4cm,minimum height=7mm,fill=gray!20}]
+\node[act] (save) {Editor saves the item form};
+\node[dec,below=of save] (sens) {Price or status changed?};
+\node[end,right=14mm of sens] (plain) {Normal save, no reason needed};
+\node[dec,below=of sens] (why) {Reason given?};
+\node[end,right=14mm of why] (refuse) {Refused: ``Say why you are changing: \ldots''};
+\node[dec,below=of why,text width=3.1cm] (big) {Selling price, old price above 0, change above the limit?};
+\node[end,right=14mm of big] (apply) {Saved at once; reason stored next to each sensitive field in item history};
+\node[act,below=of big] (park) {Rest of the form saved; old selling price kept; change parked as a pending request
+  (an older pending one is cancelled)};
+\node[dec,below=of park] (decide) {Another person decides};
+\node[end,below=7mm of decide,xshift=-22mm] (ok) {Approved: price applied, reason notes requester and approver;
+  checks run again};
+\node[end,below=7mm of decide,xshift=22mm] (no) {Rejected: comment required; old price stays; audit entry};
+\draw[->] (save) -- (sens);
+\draw[->] (sens) -- node[above]{no} (plain);
+\draw[->] (sens) -- node[left]{yes} (why);
+\draw[->] (why) -- node[above]{no} (refuse);
+\draw[->] (why) -- node[left]{yes} (big);
+\draw[->] (big) -- node[above]{no} (apply);
+\draw[->] (big) -- node[left]{yes} (park);
+\draw[->] (park) -- (decide);
+\draw[->] (decide) -| node[pos=0.25,above]{approve} (ok);
+\draw[->] (decide) -| node[pos=0.25,above]{reject} (no);
+\end{tikzpicture}
+\caption{Price and status changes on save (Item Quality mode)}
+\label{fig:price-flow}
+\end{figure}
+
+The limit is a percentage of the current selling price, set by \code{QUALITY\_PRICE\_APPROVAL\_PERCENT} (20 by
+default; leaving it empty switches approval off). A change needs approval only when it is \emph{strictly} larger than
+the limit. Only the selling price is ever parked; the other sensitive fields need a reason but are applied at once.
+\Cref{tab:price-examples} shows the rule on some cases with the default limit.
+
+\begin{table}[ht]
+\centering
+\caption{Examples of the price-change rule with a 20\% limit}
+\label{tab:price-examples}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}r>{\raggedright\arraybackslash}X@{}}
+\toprule
+Change on save & Size & Outcome \\
+\midrule
+Selling price \tk1{,}000 $\to$ \tk1{,}150 & 15\% & Reason required; applied at once \\
+Selling price \tk1{,}000 $\to$ \tk1{,}200 & 20\% & Reason required; applied at once (not above the limit) \\
+Selling price \tk1{,}000 $\to$ \tk700 & 30\% & Reason required; the rest of the form is saved, the price stays
+  \tk1{,}000 until a second person approves \tk700 \\
+Selling price \tk0 $\to$ \tk1{,}500 & --- & Reason required; applied at once, because a first price never needs
+  approval \\
+Regular price \tk1{,}000 $\to$ \tk2{,}000 & 100\% & Reason required; applied at once (only the selling price is
+  parked) \\
+Status active $\to$ inactive & --- & Reason required; applied at once \\
+Any change, Sors mode & --- & No reason, no approval \\
+\bottomrule
+\end{tabularx}
+}
+\end{table}
+
+A parked change appears on the item page with the old price, the new price, the reason, who asked and when. The
+approval itself goes through the shared engine under the \code{item.price\_change} policy, so the requester cannot
+approve it and the decider needs \code{item.items.approve}. When it is approved, the new price is written with a
+reason that records both people, for example ``supplier price drop (requested by A, approved by B)'', and the item is
+checked again. An approved price can still break a rule, for instance by going above the regular price; it is then
+flagged and, if it is an error, the publish gate takes the item offline. Each control does its own job: the approval
+confirms that a person meant the change, and the rules check whether the result is valid.

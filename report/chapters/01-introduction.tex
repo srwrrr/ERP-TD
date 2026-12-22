@@ -4,14 +4,16 @@
 \section{The company and the internship}
 
 \company{} sells computer peripherals and accessories (keyboards, mice, headsets, storage, networking) through
-physical outlets and an online shop. \todo{Confirm and expand in 3--5 sentences: what the company does, how
-long it has operated, its size, its outlets/warehouses, and your team and role.}
+physical outlets and an online shop, and is the official distributor of several brands in Bangladesh. It was
+founded in 2020 and has three outlets and more than 90 staff. \todo{In your own words, 1--2 sentences: which team
+you sat in at the Uttara head office and who you reported to.}
 
 Day-to-day operations run on \emph{Sors ERP}, an ERP system that the company develops in-house. It covers items,
 inventory, customers, sales, purchasing and the point of sale (POS), and it also publishes product pages to the
 company website.
 
-During the internship I was assigned the Item module of Sors, and I built the Item module that is live today.
+During the internship I was assigned the Item module of Sors, and I built the Item module prototype that is now live in Sors
+for senior staff, ahead of its release to all users.
 This report reviews that module, which is my own earlier work, and builds an improved version as a prototype for Sors.
 
 The internship ran from \internshipperiod{} in four phases:
@@ -78,7 +80,35 @@ stock and ordering. The page holds no customer data.
 The main project, and the subject of the rest of this report: a rebuild of the ERP's Item module with a quality
 layer based on CQARS.
 
-\section{Problem statement}
+\section{Background: how an item moves through the business}
+\label{sec:item-journey}
+
+Every product the company sells starts life as a record in the Item module, and almost every other part of the
+ERP reads that record afterwards. Following one keyboard from the moment it is entered to the moment a customer
+returns it shows why.
+
+\begin{enumerate}
+  \item \textbf{Creation.} A catalogue editor enters the item: name, SKU, brand, category, unit, warranty and the
+        flags that say whether it can be sold, bought, returned, tracked by serial number and shown on the website.
+  \item \textbf{Pricing.} The editor, or a manager, sets the selling price, the regular (MSRP) price, the purchase
+        price and the VAT rate. In Sors these can be changed at any time, by anyone with edit rights, with no reason
+        recorded.
+  \item \textbf{Website content.} Descriptions, key features, specifications, images and SEO text are added so that
+        the item can have a product page.
+  \item \textbf{Stock.} Purchasing raises an order with a supplier. When the goods arrive, warehouse staff receive
+        them against the order, and the quantity on hand rises in that warehouse.
+  \item \textbf{Sale.} A cashier sells the item at a POS counter, or a customer orders it online. Both read the
+        item's name, price and VAT from the same record.
+  \item \textbf{Return.} If the customer brings it back, the return is checked against the item's returnable flag
+        and warranty, and a supervisor approves the refund.
+\end{enumerate}
+
+The people who \emph{use} the record (cashiers, warehouse staff, purchasing officers, customers on the website)
+are rarely the people who \emph{wrote} it. A cashier cannot tell that a price is wrong until a customer
+notices, and a warehouse clerk cannot weigh a parcel whose item has no weight. This is what makes the Item
+module \emph{master data}: it is owned in one place and trusted everywhere else, so a mistake is cheap to make
+and expensive to find.
+
 
 The Item module is the source of truth for every product. Its records are used by:
 \begin{itemize}
@@ -102,6 +132,22 @@ module (\cref{sec:observed}) found that:
 None of these is a rare bug. They come from a module that accepts any data, checks none of it, and lets one person
 both edit and publish.
 
+\section{Motivation}
+
+I had two reasons for choosing this problem. The first is practical. I was assigned the Item module, and parts
+of the version that staff use today are my own work, so its weaknesses are partly mine to fix. Reviewing it with
+fresh eyes, as if someone else had built it, was the honest way to find out what it gets wrong.
+
+The second reason is that I had already solved a similar problem once. In October I built CQARS, which checks
+the website's content from the outside, after it has been published. Working in the ERP showed me that the
+better place for those checks is \emph{before} publication, inside the system where the data is entered. Moving
+CQARS's ideas into the Item module lets a problem be caught when the editor saves the item, not when a customer
+finds it.
+
+A third, smaller reason is that the problem can be measured. A \tk0 price either reaches the website or it does
+not. That made it possible to compare the old behaviour with the new one on the same data, rather than argue
+about which is better.
+
 \section{Objectives}
 
 \begin{enumerate}
@@ -118,6 +164,21 @@ both edit and publish.
         \end{itemize}
   \item Evaluate Item Quality against the baseline on data with known defects, and report its limits honestly.
 \end{enumerate}
+
+\section{Research questions}
+\label{sec:rq}
+
+The objectives lead to four questions. \Cref{sec:rq-answers} answers each one from the evidence in
+\cref{ch:results}.
+
+\begin{description}[style=nextline,leftmargin=1.2cm]
+  \item[RQ1] What weaknesses does the live Item module of Sors have, and which of them can software prevent?
+  \item[RQ2] Can a rule-based quality layer inside the ERP keep items with error-level defects off the website
+        without blocking items that are correct?
+  \item[RQ3] How completely does that layer detect the defects it is designed for, and does it leave alone valid
+        items that only \emph{look} wrong?
+  \item[RQ4] What does a rule-based approach miss, and what would it take to close those gaps?
+\end{description}
 
 \section{Scope}
 

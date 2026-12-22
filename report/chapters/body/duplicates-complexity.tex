@@ -1,0 +1,71 @@
+\subsubsection{How the duplicate finder works}
+
+\paragraph{Preparing the names.}
+Each item name is prepared in three ways before any comparison:
+\begin{itemize}
+  \item the \emph{normalised} name: lower case, with every run of characters that are not letters or digits replaced
+        by one space, then trimmed. The pattern uses Unicode classes, so Bangla letters count as letters;
+  \item the \emph{word key}: the words of the normalised name, sorted alphabetically;
+  \item the \emph{digits}: every digit of the normalised name, joined. This stands in for the model number.
+\end{itemize}
+Deleted items are left out, so a deleted item can never be reported as the twin of a live one.
+
+\paragraph{The three tests.}
+\begin{enumerate}
+  \item Items whose normalised names are equal match, whatever their brand, including items with no brand.
+  \item Items of the same brand whose word keys are equal match (``same words, different order'').
+  \item Items of the same brand match as ``nearly the same name'' when all of the following hold, checked in this
+        order so that the cheap tests run first: their digits are identical; both normalised names have at least 12
+        characters; their lengths differ by at most 2; and the edit distance between them is at most 2.
+\end{enumerate}
+The minimum length stops short names from matching too easily, since two edits can turn one short name into a quite
+different one. Every match is recorded in both directions, and each item gets at most one duplicate issue. Its message
+lists up to three of the other items with their SKU, name and the test that matched, then ``and $n$ more'' if there
+are others, for example: ``Possible duplicate of EVAL-12 Zentro Wireless Gaming Mouse M2 (nearly the same name)''.
+
+\paragraph{Worked examples.}
+\Cref{tab:dup-examples} applies the tests to five invented pairs, all of the same brand.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.4cm}%
+>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\caption{Duplicate tests on example name pairs}\label{tab:dup-examples}\\
+\toprule
+Name A & Name B & Match & Why \\
+\midrule\endfirsthead
+\toprule Name A & Name B & Match & Why \\ \midrule\endhead
+Zentro Wireless Gaming Mouse M2 & zentro wireless gaming mouse, M2 & yes & Test 1: equal after normalising case and
+  punctuation \\
+Zentro Gaming Mouse M2 Wireless & Zentro Wireless Gaming Mouse M2 & yes & Test 2: same words in another order \\
+Zentro Wireles Gaming Mouse M2 & Zentro Wireless Gaming Mouse M2 & yes & Test 3: one edit, same digits, long enough \\
+Zentro Keycap Set E149 & Zentro Keycap Set E148 & no & Digits differ (149 and 148), so they are treated as two
+  models \\
+Zentro Mechanical Keyboard K7 & Zentro Mechanical Keyboard K7 version 2 & no & Digits differ (7 and 72) and the
+  lengths differ by 10 characters \\
+\bottomrule
+\end{longtable}
+}
+
+The last row is worth stating plainly. It has the same shape as the ``version 2'' pair seen in Sors (IQ-5), and none
+of the three tests catches it. The tests were designed to avoid false alarms between real sibling models, and this
+pair looks, to them, exactly like a sibling. The planted duplicates in the evaluation are reordered words or a single
+typo, so they do not cover this shape. It is a known gap, of the same kind as the blind spots in \cref{ch:results}.
+
+\paragraph{Cost.}
+Test 1 groups all items by their normalised name in one pass, which takes time proportional to the number of items
+$n$. Tests 2 and 3 compare items in pairs, but only inside a brand. If brand $i$ has $b_i$ items, the number of pairs
+is
+\[
+  \sum_i \frac{b_i (b_i - 1)}{2},
+\]
+which is much smaller than $n(n-1)/2$ when items are spread across many brands. In the worst case, a catalogue with a
+single brand, it becomes quadratic. Within a pair, the edit distance is the only expensive step, and the digit and
+length checks before it discard most pairs. In the evaluation the scan took 22--40\,ms for about 310 items and
+0.54\,s for 1{,}569 items (\cref{ch:results}).
+
+\paragraph{A limit for Bangla names.}
+The normalisation is Unicode-aware, so tests 1 and 2 work for names written in Bangla. Test 3 does not work well for
+them yet. PHP's \code{levenshtein} and \code{strlen} count bytes, not characters, and a Bangla character takes three
+bytes in UTF-8. One mistyped Bangla letter can therefore count as up to three edits, which is more than the limit of
+two, and the length checks are skewed in the same way. A character-aware edit distance is listed as future work in
+\cref{ch:future}.

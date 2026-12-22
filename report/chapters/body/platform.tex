@@ -1,0 +1,85 @@
+\subsection{The rebuilt ERP platform}
+\label{sec:platform}
+
+The Item module does not stand alone. Before building it, I rebuilt the core of the ERP that it depends on, so that
+items could be sold, stocked and purchased in the prototype just as they are in Sors. This subsection describes the
+parts of that platform that Item Quality reuses.
+
+\paragraph{Modules and the permission registry.}
+The application has seven modules: ACL, Item, Inventory, Customer, Sale, Purchase and POS. A single PHP class,
+\code{ModuleRegistry}, lists every module, every screen inside it and the actions each screen offers. Each screen gets
+the four basic actions (view, create, update, delete) plus any extras it needs, such as \code{approve},
+\code{export} or \code{receive}; a few screens list their own short set instead, for example the append-only stock
+ledger, which only has \code{view}. A permission name always has the form \code{module.screen.action}, for example
+\code{item.items.approve}.
+
+The database seeder reads the registry and creates the menu entries and permissions from it. The registry defines
+144 permissions in total; 37 of them belong to the Item module, spread over nine screens (category, brand, items,
+units, attribute sets, specification templates, quality dashboard, quality rules and quality issues). Because the
+menu, the permission list and the route checks all come from one list, a new screen cannot appear in the menu without
+a matching permission.
+
+\paragraph{Enforcement on the server.}
+Every route carries a \code{permission:} middleware with the slug it needs. The middleware first refuses inactive
+accounts, then lets the request through if the user holds any of the listed slugs, and otherwise answers with HTTP
+403. The browser also receives the user's permission list, but only to hide menu entries and buttons; nothing is
+trusted from it. The automated feature tests send requests as users with real roles, so a missing check fails a test.
+
+\paragraph{Roles and data scopes.}
+Permissions are granted to roles. Each grant stores a data scope (\code{all}, \code{branch} or \code{own}) on the
+link between the role and the permission, not on the permission itself, so the same permission can be wide for one
+role and narrow for another. A helper on the user model, \code{scopeQuery}, applies the scope to a database query:
+\code{all} leaves it unchanged, \code{own} filters on the creator, and \code{branch} filters on the warehouses of the
+user's branches. The demo data has three branches (codes HO, FS and UT) and twelve users across the eight roles of
+\cref{sec:roles}.
+
+\paragraph{The approval engine.}
+Approvals in the rebuilt ERP all go through one service, \code{ApprovalService}. It applies three rules:
+\begin{enumerate}
+  \item nobody decides their own request, not even a user with full access;
+  \item the amount of a request selects a tier, and the decider needs that tier's permission;
+  \item a request is decided once, and the decision (who, when, comment) is written to the audit log.
+\end{enumerate}
+Which permission decides which action is stored as data in \code{approval\_policies}, so it can be changed without
+a code release. \Cref{tab:policies} shows the three policies that are seeded. Item Quality added the last two; the
+first one comes from the sales part of the platform and shows the two-tier case.
+
+\begin{table}[ht]
+\centering
+\caption{Seeded approval policies}
+\label{tab:policies}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}r>{\raggedright\arraybackslash}X@{}}
+\toprule
+Action & Label & Threshold & Who decides \\
+\midrule
+\code{sale.return} & Sale returns \& refunds & \tk20{,}000 & \code{sale.returns.approve} up to the threshold;
+  \code{sale.returns.approve-high} above it \\
+\code{item.publish} & Item publication (website) & none & \code{item.items.approve} \\
+\code{item.price\_change} & Large item price change & none & \code{item.items.approve} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Reusing the engine meant that the review workflow and the price-change control did not need their own approval
+tables or their own self-approval check. They only add rules on top, such as the ``recent editor'' check in
+\cref{sec:review-transitions}.
+
+\paragraph{The stock ledger.}
+Stock quantities live in a \code{stocks} table, one row per warehouse, item and variant. Every change to a quantity
+also writes a row to \code{stock\_ledger} in the same database transaction: the change, the balance after it, its
+type (opening, purchase receipt, sale, sale cancel, sale return, adjustment, transfer out, transfer in or transfer
+cancel), the document that caused it and the user. The stock row is locked while it changes, and a change that would
+take the quantity below zero is refused.
+
+The ledger is append-only, and the database itself enforces this: a PostgreSQL trigger raises an error on any
+\code{UPDATE}, \code{DELETE} or \code{TRUNCATE} of the table. When the ledger was introduced, the existing stock was
+written into it as opening balances, so the ledger and the stock table agreed from the first day. A console command
+compares the two and reports any difference. The item list and the shared counting service read their stock numbers
+from \code{stocks}; the ledger is the evidence behind those numbers.
+
+\paragraph{The audit log.}
+The \code{audit\_logs} table records who did what to which record: an event name, the subject, a short description,
+optional details as JSON, the IP address and the time. In the Item module it receives entries such as
+\code{item.created}, \code{item.updated}, \code{item.deleted}, \code{item.images\_added}, \code{item.unpublished},
+\code{item.price\_change\_rejected}, \code{quality\_rule.updated} and \code{quality.run}, in addition to every
+approval decision.

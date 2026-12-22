@@ -1,0 +1,326 @@
+% Extra appendices: data dictionary, Item module permissions, user guide.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Data Dictionary}
+\label{app:data-dictionary}
+
+This appendix lists the columns of the tables that the Item module and Item Quality use. It is taken from the
+database migrations. Types are PostgreSQL types as Laravel creates them: \code{bigint} for ids, \code{varchar(n)}
+for short text, \code{numeric(p,s)} for money and measurements, and \code{jsonb} for lists. ``Null'' means the
+column may be empty. Every table also has the usual \code{id} primary key; most have \code{created\_at} and
+\code{updated\_at}, which are not repeated below.
+
+\section*{items}
+
+\begingroup\small
+\begin{longtable}{@{}p{3.78cm}p{2.68cm}p{2.12cm}p{6.00cm}@{}}
+\caption{Table \code{items}}\label{tab:dd-items}\\
+\toprule
+Column & Type & Null / default & Meaning \\
+\midrule\endfirsthead
+\toprule Column & Type & Null / default & Meaning \\ \midrule\endhead
+\code{name} & varchar(255) & not null & Product name shown everywhere \\
+\code{sku} & varchar(255) & unique & Stock keeping unit \\
+\code{slug} & varchar(255) & unique & Address-friendly name for the website \\
+\code{barcode} & varchar(255) & null, unique & Barcode, if the product has one \\
+\code{type} & varchar(20) & \code{standard} & standard, service or package \\
+\code{status} & varchar(20) & \code{active} & draft, active or inactive \\
+\code{brand\_\allowbreak{}id} & bigint & null & Brand; set to empty if the brand is deleted \\
+\code{unit} & varchar(20) & \code{pcs} & Code of the unit \\
+\code{has\_\allowbreak{}variants} & boolean & false & True when the item has variants \\
+\code{selling\_\allowbreak{}price} & numeric(14,2) & 0 & Price charged; 0 is allowed in the baseline \\
+\code{regular\_\allowbreak{}price} & numeric(14,2) & null & Regular price (``MSRP'' in Sors) \\
+\code{vat\_\allowbreak{}rate} & numeric(5,2) & 0 & VAT percentage \\
+\code{purchasing\_\allowbreak{}price} & numeric(14,2) & 0 & Cost price \\
+\code{available\_\allowbreak{}in\_\allowbreak{}pos} & boolean & true & Can be sold at the counter \\
+\code{available\_\allowbreak{}in\_\allowbreak{}ecommerce} & boolean & false & \emph{Meant} for the website (set by the editor) \\
+\code{is\_\allowbreak{}saleable}, \code{is\_\allowbreak{}purchaseable}, \code{is\_\allowbreak{}returnable} & boolean & true & Behaviour flags \\
+\code{is\_\allowbreak{}serialized} & boolean & false & Each unit has its own serial number \\
+\code{is\_\allowbreak{}track\_\allowbreak{}inventory} & boolean & true & Stock is counted for this item \\
+\code{featured} & boolean & false & Highlighted on the website \\
+\code{reorder\_\allowbreak{}level} & integer & 0 & At or below this quantity the item counts as low stock \\
+\code{created\_\allowbreak{}by} & bigint & null & User who created the item \\
+\code{warranty\_\allowbreak{}days} & integer & 0 & Warranty period \\
+\code{weight\_\allowbreak{}kg} & numeric(8,3) & null & Shipping weight \\
+\code{length\_\allowbreak{}cm}, \code{width\_\allowbreak{}cm}, \code{height\_\allowbreak{}cm} & numeric(8,2) & null & Package size \\
+\code{short\_\allowbreak{}description} & varchar(500) & null & Short website description \\
+\code{description} & text & null & Full website description \\
+\code{key\_\allowbreak{}features} & jsonb & null & List of bullet points \\
+\code{meta\_\allowbreak{}title} & varchar(120) & null & Title for search engines \\
+\code{meta\_\allowbreak{}description} & varchar(300) & null & Description for search engines \\
+\code{specification\_\allowbreak{}template\_\allowbreak{}id} & bigint & null & Template used for the specification rows \\
+\code{quality\_\allowbreak{}score} & numeric(5,2) & null, indexed & Stored 0--100 score; empty when no rule applies \\
+\code{quality\_\allowbreak{}checked\_\allowbreak{}at} & timestamp & null & When the item was last checked \\
+\code{review\_\allowbreak{}status} & varchar(20) & \code{draft}, indexed & draft, in\_\allowbreak{}review, needs\_\allowbreak{}changes or approved \\
+\code{published\_\allowbreak{}at} & timestamp & null, indexed & \emph{Actually} live since; set only by the review workflow \\
+\code{deleted\_\allowbreak{}at} & timestamp & null & Soft-delete marker \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+An index on (\code{status}, \code{brand\_id}) speeds up the filtered item list.
+
+\section*{Item detail tables}
+
+\begingroup\small
+\begin{longtable}{@{}p{3.78cm}p{2.68cm}p{2.12cm}p{6.00cm}@{}}
+\caption{Tables \code{item\_\allowbreak{}variants}, \code{item\_\allowbreak{}specifications}, \code{item\_\allowbreak{}images} and \code{category\_\allowbreak{}item}}\label{tab:dd-item-details}\\
+\toprule
+Column & Type & Null / default & Meaning \\
+\midrule\endfirsthead
+\toprule Column & Type & Null / default & Meaning \\ \midrule\endhead
+\multicolumn{4}{@{}l}{\emph{item\_\allowbreak{}variants}} \\
+\code{item\_\allowbreak{}id} & bigint & not null & Parent item; variants are deleted with it \\
+\code{name} & varchar(255) & not null & For example ``Black / Red'' \\
+\code{combination} & jsonb & null & List of \{set, value\} pairs; empty for hand-made rows \\
+\code{sku} & varchar(255) & unique & Variant SKU \\
+\code{barcode} & varchar(255) & null, unique & Variant barcode \\
+\code{selling\_\allowbreak{}price}, \code{purchasing\_\allowbreak{}price} & numeric(14,2) & null & Override of the item's prices \\
+\code{is\_\allowbreak{}active} & boolean & true & Variant can be sold \\
+\code{is\_\allowbreak{}default} & boolean & false & The variant chosen first; exactly one per item \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{item\_\allowbreak{}specifications}} \\
+\code{item\_\allowbreak{}id} & bigint & not null & Item \\
+\code{group} & varchar(60) & null & For example ``Connectivity'' \\
+\code{label} & varchar(80) & not null & For example ``Bluetooth version'' \\
+\code{value} & varchar(255) & null & The value; empty rows are flagged by a rule \\
+\code{position} & smallint & 0 & Display order \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{item\_\allowbreak{}images}} \\
+\code{item\_\allowbreak{}id} & bigint & not null & Item \\
+\code{path} & varchar(255) & not null & File path on the public disk \\
+\code{alt\_\allowbreak{}text} & varchar(160) & null & Description for screen readers and search engines \\
+\code{position} & smallint & 0 & Display order \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{category\_\allowbreak{}item}} \\
+\code{category\_\allowbreak{}id}, \code{item\_\allowbreak{}id} & bigint & primary key & Links items to one or more categories \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section*{History and price control}
+
+\begingroup\small
+\begin{longtable}{@{}p{3.78cm}p{2.68cm}p{2.12cm}p{6.00cm}@{}}
+\caption{Tables \code{item\_\allowbreak{}changes} and \code{item\_\allowbreak{}price\_\allowbreak{}changes}}\label{tab:dd-history}\\
+\toprule
+Column & Type & Null / default & Meaning \\
+\midrule\endfirsthead
+\toprule Column & Type & Null / default & Meaning \\ \midrule\endhead
+\multicolumn{4}{@{}l}{\emph{item\_\allowbreak{}changes} (one row per changed field; has \code{created\_\allowbreak{}at} only)} \\
+\code{item\_\allowbreak{}id} & bigint & not null & Item \\
+\code{user\_\allowbreak{}id} & bigint & null & Who made the change \\
+\code{field} & varchar(60) & not null & Column name, or \code{created}, \code{images}, \code{specifications} \\
+\code{old\_\allowbreak{}value}, \code{new\_\allowbreak{}value} & text & null & Values as text \\
+\code{reason} & varchar(255) & null & Reason given for a price or status change \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{item\_\allowbreak{}price\_\allowbreak{}changes} (large selling-price changes waiting for approval)} \\
+\code{item\_\allowbreak{}id} & bigint & not null & Item \\
+\code{approval\_\allowbreak{}request\_\allowbreak{}id} & bigint & not null & The matching approval request \\
+\code{old\_\allowbreak{}price}, \code{new\_\allowbreak{}price} & numeric(14,2) & not null & Price before and after \\
+\code{reason} & varchar(255) & not null & Why the price should change \\
+\code{status} & varchar(12) & \code{pending}, indexed & pending, approved, rejected or cancelled \\
+\code{requested\_\allowbreak{}by} & bigint & null & Who asked for the change \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section*{Item Quality tables}
+
+\begingroup\small
+\begin{longtable}{@{}p{3.78cm}p{2.68cm}p{2.12cm}p{6.00cm}@{}}
+\caption{Tables \code{quality\_\allowbreak{}rules}, \code{quality\_\allowbreak{}issues} and \code{quality\_\allowbreak{}issue\_\allowbreak{}events}}\label{tab:dd-quality}\\
+\toprule
+Column & Type & Null / default & Meaning \\
+\midrule\endfirsthead
+\toprule Column & Type & Null / default & Meaning \\ \midrule\endhead
+\multicolumn{4}{@{}l}{\emph{quality\_\allowbreak{}rules}} \\
+\code{name} & varchar(150) & not null & Rule name shown in issues \\
+\code{field} & varchar(60) & not null & Field of the item snapshot that is checked \\
+\code{type} & varchar(30) & not null & One of the ten rule types, or \code{duplicate} \\
+\code{params} & jsonb & null & Minimum, maximum, other field, allowed values, scope \\
+\code{severity} & varchar(10) & not null & error or warning \\
+\code{category} & varchar(20) & not null & Content, Pricing, Media, Specifications, SEO or Logistics \\
+\code{is\_\allowbreak{}active} & boolean & true & Rule is switched on \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{quality\_\allowbreak{}issues}} \\
+\code{item\_\allowbreak{}id} & bigint & not null & Item with the problem \\
+\code{quality\_\allowbreak{}rule\_\allowbreak{}id} & bigint & not null & Rule that failed \\
+\code{severity} & varchar(10) & not null & Copied from the rule when raised or refreshed \\
+\code{message} & varchar(500) & not null & The problem in plain words \\
+\code{status} & varchar(20) & \code{open}, indexed & open, in\_\allowbreak{}progress, resolved, closed or dismissed \\
+\code{assigned\_\allowbreak{}to} & bigint & null & User working on it \\
+\code{resolved\_\allowbreak{}at} & timestamp & null & When it was marked resolved \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{quality\_\allowbreak{}issue\_\allowbreak{}events} (append-only history of each issue)} \\
+\code{quality\_\allowbreak{}issue\_\allowbreak{}id} & bigint & not null & Issue \\
+\code{user\_\allowbreak{}id} & bigint & null & Who acted; empty when the checker acted \\
+\code{from\_\allowbreak{}status} & varchar(20) & null & Status before; empty for the first event \\
+\code{to\_\allowbreak{}status} & varchar(20) & not null & Status after \\
+\code{comment} & varchar(500) & null & Reason, note or check result \\
+\code{created\_\allowbreak{}at} & timestamp & null & When it happened \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+A partial unique index, \code{quality\_issues\_one\_live}, covers (\code{item\_id}, \code{quality\_rule\_id}) for
+rows whose status is not \code{closed}. It allows any number of closed issues for the same item and rule, as
+history, but at most one that is still being worked on.
+
+\section*{Approvals and stock ledger}
+
+\begingroup\small
+\begin{longtable}{@{}p{3.78cm}p{2.68cm}p{2.12cm}p{6.00cm}@{}}
+\caption{Tables \code{approval\_\allowbreak{}policies}, \code{approval\_\allowbreak{}requests} and \code{stock\_\allowbreak{}ledger}}\label{tab:dd-approvals}\\
+\toprule
+Column & Type & Null / default & Meaning \\
+\midrule\endfirsthead
+\toprule Column & Type & Null / default & Meaning \\ \midrule\endhead
+\multicolumn{4}{@{}l}{\emph{approval\_\allowbreak{}policies}} \\
+\code{action} & varchar(60) & unique & For example \code{item.publish}, \code{item.price\_\allowbreak{}change} \\
+\code{label} & varchar(255) & not null & Name shown on the policy screen \\
+\code{threshold} & numeric(14,2) & null & Above this amount the high tier is needed; empty means one tier \\
+\code{standard\_\allowbreak{}permission} & varchar(255) & not null & Permission that may approve up to the threshold \\
+\code{high\_\allowbreak{}permission} & varchar(255) & null & Permission that may approve any amount \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{approval\_\allowbreak{}requests}} \\
+\code{action} & varchar(60) & not null & Which policy applies \\
+\code{subject\_\allowbreak{}type}, \code{subject\_\allowbreak{}id} & varchar(60), bigint & not null & The record to be approved, for example an item \\
+\code{amount} & numeric(14,2) & 0 & Amount used to pick the tier \\
+\code{tier} & varchar(10) & \code{standard} & standard or high, fixed when requested \\
+\code{status} & varchar(12) & \code{pending} & pending, approved, rejected or cancelled \\
+\code{requested\_\allowbreak{}by}, \code{decided\_\allowbreak{}by} & bigint & null & Requester and decider; different people, except when a website moderator publishes directly \\
+\code{decided\_\allowbreak{}at} & timestamp & null & When it was decided \\
+\code{comment} & varchar(255) & null & Note given with the decision \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{stock\_\allowbreak{}ledger} (append-only; has \code{created\_\allowbreak{}at} only)} \\
+\code{warehouse\_\allowbreak{}id}, \code{item\_\allowbreak{}id} & bigint & not null & Where and what \\
+\code{item\_\allowbreak{}variant\_\allowbreak{}id} & bigint & null & Variant, if any \\
+\code{delta} & integer & not null & Quantity in ($+$) or out ($-$) \\
+\code{balance\_\allowbreak{}after} & integer & not null & Running balance after this entry \\
+\code{type} & varchar(30) & not null & opening, purchase\_\allowbreak{}receipt, sale, sale\_\allowbreak{}cancel, sale\_\allowbreak{}return, adjustment, transfer\_\allowbreak{}out, transfer\_\allowbreak{}in or transfer\_\allowbreak{}cancel \\
+\code{reference\_\allowbreak{}type}, \code{reference\_\allowbreak{}id} & varchar(40), bigint & null & The document that caused the movement \\
+\code{user\_\allowbreak{}id} & bigint & null & Who caused it \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+Database triggers refuse any \code{UPDATE}, \code{DELETE} or \code{TRUNCATE} on \code{stock\_ledger}. A mistake is
+corrected by a new, reversing entry, never by changing an old one.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Item Module Permissions}
+\label{app:permissions}
+
+Permission names follow the pattern \code{module.screen.action}. They are generated from one registry in the code
+(\code{ModuleRegistry}), so a screen and its permissions cannot drift apart. The Item module has 37 permissions on
+nine screens, out of 144 in the whole application.
+
+\begingroup\small
+\begin{longtable}{@{}p{4.32cm}p{11.10cm}@{}}
+\caption{Item module permissions by screen}\label{tab:item-permissions}\\
+\toprule
+Screen & Permissions (\code{item.<screen>.<action>}) \\
+\midrule\endfirsthead
+\toprule Screen & Permissions \\ \midrule\endhead
+Category (\code{category}) & view, create, update, delete \\
+Brand (\code{brand}) & view, create, update, delete \\
+Items (\code{items}) & view, create, update, delete, export, import, approve, publish-direct \\
+Units (\code{units}) & view, create, update, delete \\
+Attribute Sets (\code{attribute-sets}) & view, create, update, delete \\
+Specification Templates (\code{specification-templates}) & view, create, update, delete \\
+Quality Dashboard (\code{quality-dashboard}) & view, export \\
+Quality Rules (\code{quality-rules}) & view, create, update, delete, run \\
+Quality Issues (\code{quality-issues}) & view, update \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\code{item.items.export} and \code{item.items.import} are registered for the item import and export of Sors
+(FR-B9). No screen uses them yet.
+
+\begingroup\small
+\begin{longtable}{@{}p{3.54cm}p{11.89cm}@{}}
+\caption{Which seeded roles hold Item module permissions}\label{tab:item-role-permissions}\\
+\toprule
+Role & Item permissions \\
+\midrule\endfirsthead
+\toprule Role & Item permissions \\ \midrule\endhead
+Administrator & All except \code{item.items.publish-direct}. The demo administrator also has full access, which passes every permission check but still does not allow direct publishing, because that is read from the role. \\
+Manager & All except \code{item.items.publish-direct}. \\
+Website Moderator & All except \code{item.items.approve} and creating, changing or deleting quality rules. Holds \code{item.items.publish-direct}, the only role that does. \\
+Staff & Every \code{view} permission of the module, nothing else. \\
+Cashier, Sales Supervisor, Purchasing, Warehouse Staff & \code{item.items.view} only, so they can look items up. \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{User Guide: Creating and Publishing an Item}
+\label{app:user-guide}
+
+This short guide describes the normal path of an item from creation to the website, with Item Quality switched on.
+Button and screen names are those of the prototype.
+
+\section*{For a catalogue editor}
+
+\begin{enumerate}
+  \item Open \textbf{Item $\to$ Items} and press \textbf{Add item}.
+  \item Fill in \emph{Basics}: name, SKU, type, status, brand and unit. Choose at least one category.
+  \item Fill in \emph{Pricing and stock}. Give a real selling price; an item at \tk0 will be flagged as an error.
+  \item Fill in \emph{Weight and size}, so shipping can be calculated.
+  \item Fill in \emph{Website content}: short description, full description and at least three key features.
+  \item In \emph{Specifications}, choose the template for the product type and fill in every row.
+  \item If the product comes in versions, open \emph{Variants}, tick the attribute sets and values, and press
+    \textbf{Generate}. Check the suggested SKUs.
+  \item Tick \emph{Available online} if the item should be on the website, then save. Ticking the box does not
+    publish the item; it only says the item is meant for the website.
+  \item On the item page, open the \textbf{Images} tab, press \textbf{Add images} and give every image a short
+    description (alt text).
+  \item Open the \textbf{Quality} tab. Fix every \emph{error}. Warnings are advice and do not block.
+  \item Press \textbf{Submit for review} in the review bar. If the button is refused, the message says how many
+    errors are left.
+\end{enumerate}
+
+\section*{For a reviewer}
+
+\begin{enumerate}
+  \item Open \textbf{Item $\to$ Items} and filter by review state \emph{In review}.
+  \item Open the item and read the Overview, Quality and Images tabs.
+  \item Press \textbf{Approve} if the item is ready. It goes live at once if it is marked for the website.
+  \item Otherwise press \textbf{Request changes} and write what must change. The item goes back to the editor.
+  \item If the review bar says you cannot approve, it gives the reason: you asked for the review, you edited the
+    item since its last approval, or the item has errors. Ask a colleague.
+  \item If a price change is waiting on the item page, read the reason and press \textbf{Approve} or
+    \textbf{Reject change}. A rejection needs a short explanation.
+\end{enumerate}
+
+\section*{For a website moderator}
+
+\begin{enumerate}
+  \item Prepare the item as an editor does.
+  \item Use the direct-publish button in the review bar. The item is approved and published in one step, recorded in
+    your name.
+  \item If the item has errors, publishing is refused until they are fixed, exactly as for everyone else.
+\end{enumerate}
+
+\section*{For an administrator}
+
+\begin{enumerate}
+  \item Open \textbf{Item $\to$ Quality Rules} to see every rule, its severity and how many open issues it has.
+  \item Press \textbf{Add rule} to add a check, or edit a rule to change its limits, severity or scope. Saving
+    re-checks the whole catalogue.
+  \item Switch a rule off instead of deleting it if it has raised issues; its history is kept.
+  \item Use \textbf{Run all checks} after a large change. The same check also runs every night at 02:00.
+  \item Watch \textbf{Item $\to$ Quality Dashboard} for the average score, open errors and the list of items that
+    are marked for the website but not live, with the reason for each. Download the CSV files to share the figures.
+\end{enumerate}
+
+\section*{Changing a price}
+
+\begin{enumerate}
+  \item Edit the item and change the price. A \emph{reason} box appears; fill it in.
+  \item If the selling price changes by 20\% or less, the new price applies when you save.
+  \item If it changes by more, the current price stays and the new one waits on the item page until someone else
+    approves it.
+\end{enumerate}

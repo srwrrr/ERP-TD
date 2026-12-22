@@ -1,0 +1,75 @@
+\subsubsection{Review transitions in detail}
+\label{sec:review-transitions}
+
+An item has two separate pieces of publishing state. \code{review\_status} is one of draft, in review, needs changes
+and approved. \code{published\_at} is either empty (not live) or the time the item went live. Keeping them apart
+means an approved item can be offline, for example because it is not marked for the website, and a live item can be
+taken offline without losing its approval. \Cref{tab:review-transitions} lists every way these two values change.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.9cm}%
+>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.4cm}%
+>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\caption{Review and publishing transitions}\label{tab:review-transitions}\\
+\toprule
+From & Action & To & Who & Guards & Side effects \\
+\midrule\endfirsthead
+\toprule From & Action & To & Who & Guards & Side effects \\ \midrule\endhead
+draft, needs changes & Submit for review & in review & editor (\code{item.items.update}) & Gate on; no live
+  error-level issue & A pending \code{item.publish} approval request is created, with the submitter as requester \\
+in review & Approve & approved & reviewer (\code{item.items.approve}) & A pending request exists; the reviewer is not
+  the requester; the reviewer has not edited website content since the last approval; no live error-level issue &
+  Request approved and audited; \code{published\_at} set if the item is marked ``available online'' \\
+in review & Request changes & needs changes & reviewer (\code{item.items.approve}) & A note is required; the reviewer
+  is not the requester & Request rejected with the note (up to 255 characters) and audited \\
+draft, needs changes, in review & Publish directly & approved & website moderator (\code{item.items.publish-direct}
+  on the role) & No live error-level issue & The pending request is reused, or one is created; it is marked approved
+  with the moderator as decider; live if marked online \\
+approved, in review & Website content edited & draft & system, on save & Gate on & Pending request cancelled with
+  ``Content changed during review''; the item is taken offline \\
+approved and live & A check finds a block & approved, not live & system, after every check & Gate on; the item is not
+  marked online, is not approved, or has an error-level issue & \code{published\_at} cleared; audit entry
+  \code{item.unpublished} with the reason \\
+approved, not live & Publish & live & editor (\code{item.items.update}) & Marked online, approved, no error-level
+  issue & \code{published\_at} set \\
+live & Unpublish & not live & editor (\code{item.items.update}) & --- & \code{published\_at} cleared; audited as
+  ``taken down by hand'' \\
+\bottomrule
+\end{longtable}
+}
+
+Every refusal comes back as a plain sentence on the item page, for example ``Cannot approve an item that is draft.''
+or ``The item has 2 error-level quality issue(s).'' The item page also asks the workflow in advance whether the
+current user may approve, and shows the reason next to a disabled Approve button rather than letting the user try and
+fail.
+
+\paragraph{Who counts as an editor.}
+The approval engine already stops a requester from approving their own request. That alone is not enough: an editor
+could ask a colleague to press Submit and then approve the item themselves. The workflow therefore also refuses any
+user who changed the item's website content since its last approval. It finds them in item history:
+\begin{enumerate}
+  \item It takes the time of the item's most recent approved \code{item.publish} request. If there is none, it
+        looks at the whole history.
+  \item It collects the distinct users of item history rows after that time whose field is a website-content field:
+        name, short description, description, key features, meta title, meta description, specification template or
+        brand.
+  \item It adds rows for three special entries: \code{created}, \code{specifications} and \code{images}.
+\end{enumerate}
+Because of the \code{created} entry, the person who created an item can never give its first approval.
+
+Images and specification rows live in their own tables, so the item model's change events never see them. The item
+controller therefore writes its own history rows for them, such as ``3 images'' $\to$ ``4 images'', a changed alt
+text, or ``4 rows'' $\to$ ``5 rows''. Without these rows, someone could replace every image of an approved item and
+then approve it themselves. The same code also sends the item back to draft, exactly as an edit to the description
+would.
+
+Price and stock settings are not website content in this sense. Changing them does not reset the review; prices have
+their own control, described in \cref{sec:price-flow}.
+
+\paragraph{Sors mode.}
+With \code{QUALITY\_PUBLISH\_GATE=false}, the prototype behaves like Sors. Every review action is refused with ``The
+review workflow is switched off (publish gate disabled).'' Instead, after every check \code{published\_at} simply
+follows the ``available online'' flag: ticking it publishes the item and unticking it takes the item down. Editing
+content does not reset anything, and the price-change control is off as well. When the review columns were added, a
+migration set \code{published\_at} for every item already marked online, because under Sors rules those items were
+live. This mode exists so that the evaluation can run both behaviours on the same data.

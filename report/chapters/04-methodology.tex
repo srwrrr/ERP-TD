@@ -28,6 +28,51 @@ The project followed five steps. Each step produced a written artefact that the 
     (\cref{sec:eval-method}).
 \end{enumerate}
 
+\section{Software development life cycle}
+\label{sec:method-sdlc}
+
+The build followed an \emph{incremental} model. Requirements were analysed and written down first, for the whole
+Item module, and the system was then built in small increments. Each increment delivered one requirement and
+ended in the same way:
+\begin{enumerate}
+  \item the requirement was implemented, together with the tests that prove it;
+  \item the whole test suite was run and had to pass, not only the new tests;
+  \item a short design note was written, describing the decision and anything left open;
+  \item the work was committed with a plain message, so the history records the increment.
+\end{enumerate}
+The Item Quality layer, for example, was built as six increments in this order: rules and score, issues, duplicate
+detection, review and publish gate, price-change control, and the dashboard with shared counts. Each depends on the
+one before it, so the order was fixed by the design rather than chosen freely.
+
+I considered two other common models.
+\begin{itemize}
+  \item \textbf{Waterfall}, with all design done before any code, did not suit the work. Several design questions
+        could only be answered by building: for example, how the checker should treat an empty field, or which
+        history rows count as ``editing'' an item. Finding these late would have meant reworking finished parts.
+  \item \textbf{Scrum} assumes a team, a product owner and regular sprint meetings. As a single developer working
+        for about one month on the main build, most of its ceremonies would have been empty. I kept the part of it
+        that matters here: short cycles that each end with working, tested software.
+\end{itemize}
+
+\section{Requirements elicitation}
+\label{sec:method-elicitation}
+
+The requirements came from three sources.
+\begin{description}
+  \item[Observation of the live system.] I went through every screen of the Item module with my own account,
+    read-only, and noted what each screen showed, what the item form accepted, and where the system contradicted
+    itself. Counts were copied from the screens as totals, never as records.
+  \item[Document analysis.] Two documents inside Sors were read closely: the in-app user guide, which turned out to
+    be out of date (IC-4), and the house-style settings of the AI item builder, which define how product names and
+    descriptions should look but are never checked against existing items (IQ-9).
+  \item[Prior design.] CQARS had already settled many questions about rules, scoring, issues and review. Its design
+    was used as a starting point and adapted where the ERP context differs.
+\end{description}
+
+Every finding received an identifier (IQ, IC, IP or IA), and every requirement an identifier (FR-B, FR-Q or NFR).
+\Cref{tab:weaknesses} links each weakness to the requirement that addresses it, or marks it as reported only. This
+traceability was kept to the end: the requirement status in \cref{tab:req-status} uses the same identifiers.
+
 \section{Why build a prototype instead of changing Sors directly}
 
 Sors is live: it serves the shop counters and the website every day, so experimenting in it was not an option.
@@ -38,6 +83,24 @@ A separate prototype with the same data model and screens:
         rules off and restores Sors behaviour (the setting is \code{QUALITY\_PUBLISH\_GATE});
   \item can be reviewed by the team as working, tested code, and taken into Sors once it is accepted.
 \end{itemize}
+
+\section{Design approach}
+\label{sec:method-design}
+
+Three principles guided the design.
+\begin{description}
+  \item[Layers with thin controllers.] A request passes through a permission check, input validation in the
+    controller, and then a domain service that does the work. Controllers decide nothing about quality, review or
+    prices; they only call the service that owns that decision. This keeps each rule in one class.
+  \item[Pure functions where possible.] The \code{Validator} takes a rule and a flattened copy of an item, and
+    returns pass or fail. It reads no database and changes nothing. The same holds for the class that checks
+    variant combinations. Such code can be tested with plain arrays, quickly and without set-up, which is why
+    the rule types have the densest tests in the project.
+  \item[One source of truth.] Each fact the system reports has one place that computes it. Permissions are declared
+    once in a module registry; stock and brand counts come from one counting service; the dashboard and its CSV
+    exports read the same methods. Two of the weaknesses found in Sors (IC-1 and IC-2) are exactly what happens
+    without this principle.
+\end{description}
 
 \section{Development practice}
 
@@ -56,6 +119,44 @@ A separate prototype with the same data model and screens:
         demonstration seed uses the company's public brand list and 20 product names and prices from its public
         website, so the demo looks familiar to staff; all other demo products are invented.
 \end{itemize}
+
+\section{Coding and version-control conventions}
+\label{sec:method-conventions}
+
+\begin{itemize}
+  \item \textbf{Permission names} follow one pattern, \code{module.screen.action}, for example
+        \code{item.items.approve} or \code{item.quality-rules.run}. Every route names the permission it needs, and the
+        menu in the browser is built from the same list. The browser only uses permissions to hide menu items; the
+        server checks every request itself.
+  \item \textbf{Services own decisions.} Anything with a business rule (publishing, approving, changing a price,
+        moving an issue) lives in a service class under \code{App\textbackslash Quality} or
+        \code{App\textbackslash Services}. A rule that is broken produces an exception with a plain message,
+        which the controller shows to the user.
+  \item \textbf{Database changes} are made only through migrations, so the schema can be rebuilt from nothing. Where
+        a rule must hold even if the application has a bug, it is enforced by the database: unique indexes, a
+        partial unique index for live issues, and a trigger on the stock ledger.
+  \item \textbf{Commits} are small and described in plain words, one increment at a time. I made every commit myself
+        after reviewing the change.
+  \item \textbf{No secrets in the repository.} Environment files with passwords or keys are ignored by Git. The demo
+        accounts use a known password because they only exist in a local, synthetic database.
+\end{itemize}
+
+\section{Testing strategy}
+\label{sec:method-testing}
+
+Testing worked at three levels.
+\begin{description}
+  \item[Unit tests] cover pure logic: every rule type of the validator, the score formula, the scope of a rule, and
+    the variant combination checks.
+  \item[Feature tests] send real HTTP requests as a signed-in user with a real role, and check both the response and
+    the database afterwards. Because they go through the same routes as the browser, they also test permissions
+    and the order of steps when an item is saved.
+  \item[The evaluation] runs the real checker and publishing code on a generated catalogue with known defects
+    (\cref{sec:eval-method}). It measures the system as a whole rather than one function.
+\end{description}
+Tests run on PostgreSQL, the same database as the application, but against a separate test database
+(\code{erp\_test}), so a test run can never touch development data. Every test that uses the database runs inside a
+transaction that is rolled back at the end. The test suite and its results are described in \cref{sec:testing}.
 
 \section{Evaluation method}
 \label{sec:eval-method}
