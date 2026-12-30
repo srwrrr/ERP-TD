@@ -4,7 +4,7 @@ import { computed, reactive } from 'vue';
 export type AttributeSetOption = { code: string; name: string; required: boolean; values: string[] };
 
 /** One part of a variant's combination: which value of which set, e.g. { set: 'color', value: 'Black' }. */
-export type CombinationPart = { set: string; value: string };
+type CombinationPart = { set: string; value: string };
 
 export type BuiltVariant = {
     id?: number | null;
@@ -21,18 +21,26 @@ export type BuiltVariant = {
 export const MAX_VARIANTS = 100;
 
 /** Every combination of the ticked values: [Black, White] x [Red, Blue] gives 4. */
-export function combinationsOf(lists: CombinationPart[][]): CombinationPart[][] {
+function combinationsOf(lists: CombinationPart[][]): CombinationPart[][] {
     return lists.reduce<CombinationPart[][]>((acc, list) => acc.flatMap((combo) => list.map((part) => [...combo, part])), [[]]);
 }
 
 /** Same key whatever order the sets are in, so an edited item finds its existing rows. Matches the server check. */
-export function combinationKey(combination: CombinationPart[]): string {
-    return combination.map((p) => `${p.set}=${p.value}`.toLowerCase()).sort().join('|');
+function combinationKey(combination: CombinationPart[]): string {
+    return combination
+        .map((p) => `${p.set}=${p.value}`.toLowerCase())
+        .sort()
+        .join('|');
 }
 
 /** Suggested SKU: the item SKU plus the values, e.g. RK61 + Black + Red = RK61-BLACK-RED. */
-export function suggestSku(base: string, combination: CombinationPart[]): string {
-    const parts = combination.map((p) => p.value.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, ''));
+function suggestSku(base: string, combination: CombinationPart[]): string {
+    const parts = combination.map((p) =>
+        p.value
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, '-')
+            .replace(/^-|-$/g, ''),
+    );
     return [base, ...parts].filter(Boolean).join('-').slice(0, 60);
 }
 

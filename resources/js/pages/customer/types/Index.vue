@@ -43,7 +43,14 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
                 <Button v-if="can('customer.customer-types.create')" @click="openCreate"><Plus /> Add type</Button>
             </PageHeader>
             <DataTable :empty="!types.length" empty-text="No customer types yet.">
-                <thead><tr><th>Type</th><th>Customers</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Customers</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
                 <tbody>
                     <tr v-for="t in types" :key="t.id">
                         <td class="font-medium">{{ t.name }}</td>
@@ -51,8 +58,17 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
                         <td><StatusBadge :value="t.is_active" /></td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
-                                <Button v-if="can('customer.customer-types.update')" variant="ghost" size="icon" @click="openEdit(t)"><Pencil /></Button>
-                                <Button v-if="can('customer.customer-types.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(t, t.name)"><Trash2 /></Button>
+                                <Button v-if="can('customer.customer-types.update')" variant="ghost" size="icon" @click="openEdit(t)"
+                                    ><Pencil
+                                /></Button>
+                                <Button
+                                    v-if="can('customer.customer-types.delete')"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(t, t.name)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -61,10 +77,14 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
         </div>
         <Dialog v-model:open="open">
             <DialogContent class="max-w-md">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit customer type' : 'Add customer type' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit customer type' : 'Add customer type' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" /></FormField>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label>
+                    <label class="flex items-center gap-2 text-sm"
+                        ><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label
+                    >
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

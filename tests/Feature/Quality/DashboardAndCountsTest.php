@@ -3,7 +3,6 @@
 namespace Tests\Feature\Quality;
 
 use App\Models\Brand;
-use App\Models\Item;
 use App\Models\QualityIssue;
 use App\Models\QualityRule;
 use App\Quality\QualityChecker;

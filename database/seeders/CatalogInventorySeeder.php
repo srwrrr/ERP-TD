@@ -3,14 +3,15 @@
 namespace Database\Seeders;
 
 use App\Models\AttributeSet;
-use App\Models\Brand;
 use App\Models\Branch;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\SerialNumber;
 use App\Models\SpecificationTemplate;
 use App\Models\Stock;
 use App\Models\Warehouse;
+use App\Services\StockService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -156,7 +157,7 @@ class CatalogInventorySeeder extends Seeder
                         $qty = mt_rand(0, 100) < 15 ? 0 : mt_rand(1, $w->is_default ? 40 : 12);
                         $exists = Stock::where(['warehouse_id' => $w->id, 'item_id' => $item->id, 'item_variant_id' => $variant?->id])->exists();
                         if (! $exists && $qty > 0) {
-                            app(\App\Services\StockService::class)->change($w->id, $item->id, $variant?->id, $qty, 'opening');
+                            app(StockService::class)->change($w->id, $item->id, $variant?->id, $qty, 'opening');
                         }
 
                         if ($serialized) {

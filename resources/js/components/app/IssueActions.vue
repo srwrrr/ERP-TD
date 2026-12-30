@@ -66,7 +66,9 @@ const titles = { assign: 'Assign issue', resolve: 'Mark as resolved', dismiss: '
                     </FormField>
                     <p class="text-xs text-muted-foreground">A dismissed issue is not raised again for this item until someone reopens it.</p>
                 </template>
-                <p v-if="dialog === 'resolve'" class="text-xs text-muted-foreground">Then use Recheck: the issue closes only if the rule now passes.</p>
+                <p v-if="dialog === 'resolve'" class="text-xs text-muted-foreground">
+                    Then use Recheck: the issue closes only if the rule now passes.
+                </p>
                 <DialogFooter>
                     <Button type="button" variant="outline" @click="dialog = null">Cancel</Button>
                     <Button type="submit" :disabled="form.processing">Save</Button>

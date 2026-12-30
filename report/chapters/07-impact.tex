@@ -1,94 +1,66 @@
-\chapter{Sustainability and Social Impact}
+\chapter{Project as Engineering Problem Analysis}
 \label{ch:impact}
 
-\todo{Your programme may ask for specific headings here (for example environmental, economic and social
-sustainability, or ethics). Match them and expand each section with your own view.}
+\section{Sustainability of the project}
+\label{sec:sustainability}
 
-\section{Economic}
+\subsection{Economic}
 
-Bad product data costs money directly and indirectly:
-\begin{itemize}
-  \item an item sold online at \tk0, or below its purchase price, is a direct loss;
-  \item an item without weight cannot have its shipping cost calculated, so a person has to step in for every order;
-  \item duplicate items split stock and sales history, so reorder decisions are made on wrong numbers.
-\end{itemize}
-Item Quality catches these before they reach customers, and it needs no licences or new hardware.
+An item sold online at \tk0, or below its purchase price, is a direct loss; an item without weight needs a person to
+work out shipping for every order; and duplicates split stock and sales history. Item Quality catches these before
+customers see them, with no licences or new hardware.
 
-\section{Customers}
+\subsection{Environmental}
 
-Customers see the website, not the ERP. Complete descriptions, real images, correct prices and specifications help
-them buy the right product and reduce returns. Alt text on images makes product pages usable with screen readers,
-which matters for customers with visual impairments.
+The system adds little load: about 6\,ms per item check and one nightly run. Fewer wrong orders and returns mean fewer
+wasted deliveries, though without company data the effect could not be measured.
 
-\section{Staff and accountability}
+\section{Social effects}
+\label{sec:social}
 
-The review step changes how responsibility is shared:
-\begin{itemize}
-  \item every price change carries a reason;
-  \item every publication carries the name of whoever approved it, and outside the website moderator role that
-        is a different person from the editor;
-  \item mistakes become visible and fixable rather than personal.
-\end{itemize}
-Staff are protected too, because a disputed change can be traced to its decision.
+\subsection{Customers}
 
-The rules are written to guide, not to punish:
-\begin{itemize}
-  \item warnings never block work;
-  \item every issue says in plain words what to fix;
-  \item a person can dismiss an issue with a reason when the rule does not fit the item.
-\end{itemize}
+Complete descriptions, real images and correct prices help customers buy the right product, and image alt text makes
+product pages usable with screen readers.
 
-\section{Environmental}
+\subsection{Staff and accountability}
 
-The system runs on the company's existing infrastructure and adds little computing load: about 6\,ms per item check,
-and one nightly run. Fewer wrong orders and returns, from wrong descriptions, missing weights or duplicate listings,
-mean fewer wasted deliveries. The size of this effect could not be measured without company data.
+Every price change carries a reason and every publication names its approver, so a disputed change can be traced to
+its decision rather than blamed on a person. The rules guide rather than punish: warnings never block, every issue
+says what to fix, and an issue can be dismissed with a reason when a rule does not fit.
 
 \section{Contribution to the Sustainable Development Goals}
 \label{sec:sdg}
 
-The project is small, and its effect on any global goal is indirect. With that caveat, it touches three of the
-United Nations Sustainable Development Goals.
-
+The project's effect is indirect, but it touches three United Nations Sustainable Development Goals.
 \begin{description}
-  \item[SDG 9: industry, innovation and infrastructure.] The work strengthens a locally built business system
-    instead of replacing it with an imported product. It shows that a Bangladeshi retailer's in-house ERP can
-    gain data-quality controls of the kind usually found in large commercial suites, with free software and
-    without new hardware.
-  \item[SDG 12: responsible consumption and production.] Wrong prices, missing weights and misleading
-    descriptions lead to wrong orders, failed deliveries and returns. Each of those means packaging, transport and
-    handling that achieve nothing. Keeping incomplete or wrong items off the website should reduce that waste,
-    although its size could not be measured without company data.
-  \item[SDG 8: decent work and economic growth.] The review step makes responsibility clear without making it
-    personal. Every price change has a stated reason and every publication names who approved it, so a disputed
-    decision can be traced instead of blamed. The rules are written to guide: warnings never stop work, and an
-    editor can dismiss an issue with a reason when a rule does not fit.
+  \item[SDG 9: industry, innovation and infrastructure.] It strengthens a locally built business system, giving a
+    Bangladeshi retailer's in-house ERP controls usually found in large commercial suites, with free software.
+  \item[SDG 12: responsible consumption and production.] Keeping wrong prices, weights and descriptions off the
+    website should reduce wrong orders, failed deliveries and returns, and the packaging and transport they waste.
+  \item[SDG 8: decent work and economic growth.] Traceable responsibility lets decisions be checked instead of blamed,
+    while warnings never stop work.
 \end{description}
 
 \section{Legal and professional considerations}
 \label{sec:legal}
 
 \begin{itemize}
-  \item \textbf{Permission.} The project, and the read-only review of the live system, were done with the
-        knowledge and permission of my company supervisor.
-  \item \textbf{Read-only observation.} I looked at the live Item module through my own account. Nothing was
-        created, edited or deleted there, and no automated scraping was used.
-  \item \textbf{Personal data.} No customer or employee data appears in the software, the evaluation or this
-        report. Figures quoted from the live system are screen totals, not records.
-  \item \textbf{Honest reporting.} The schedule shows when work actually happened, the evaluation reports its
-        blind spots alongside its perfect scores, and every estimate is labelled as one.
-  \item \textbf{AI assistance.} AI coding assistance was used during development and writing. This is disclosed
-        in the declaration at the front of the report, and I take responsibility for all of the work presented.
+  \item \textbf{Permission.} The project and the read-only review were done with my company supervisor's knowledge
+        and permission.
+  \item \textbf{Read-only observation.} I reviewed the older module through my own account, without changing anything
+        and without automated scraping.
+  \item \textbf{Personal data.} No customer or employee data appears in the software, the evaluation or this report;
+        figures from Sors are screen totals, not records.
+  \item \textbf{Honest reporting.} The schedule shows when work actually happened, the evaluation reports its blind
+        spots, and every estimate is labelled.
+  \item \textbf{Company information.} \Cref{tab:weaknesses} and the screenshots in \cref{sec:live-module} are
+        included with the company's permission.
 \end{itemize}
 
 \section{Ethics and data}
 \label{sec:ethics}
 
-No customer data or internal company records were copied. The live system was only observed, read-only, through my
-own account, and automated scraping was avoided.
-\begin{itemize}
-  \item The evaluation catalogue is entirely invented.
-  \item The demonstration data uses the company's public brand list and the names and prices of 20 keyboards and
-        mice from its public website. I copied these by hand so the demo would look familiar to staff. All other
-        demo products, and all people in the software, are invented.
-\end{itemize}
+No customer data was used, and the evaluation catalogue is entirely invented. The demonstration data uses the
+company's public brand list and the names and prices of 20 products from its public website, copied by hand; all
+other products and all people in the software are invented.

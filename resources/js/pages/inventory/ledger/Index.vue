@@ -65,10 +65,17 @@ const label = (t: string) => t.replace(/_/g, ' ');
                 <ShieldCheck v-if="integrity.ok" class="mt-0.5 size-5 text-emerald-600" />
                 <CircleAlert v-else class="mt-0.5 size-5 text-destructive" />
                 <div>
-                    <p class="font-medium">{{ integrity.ok ? 'Ledger and stock quantities agree.' : `${integrity.count} discrepancies between the ledger and stock quantities.` }}</p>
+                    <p class="font-medium">
+                        {{
+                            integrity.ok
+                                ? 'Ledger and stock quantities agree.'
+                                : `${integrity.count} discrepancies between the ledger and stock quantities.`
+                        }}
+                    </p>
                     <ul v-if="!integrity.ok" class="mt-1 list-disc pl-5 text-muted-foreground">
                         <li v-for="(p, i) in integrity.problems" :key="i">
-                            {{ label(p.problem) }}: warehouse {{ p.warehouse_id }}, item {{ p.item_id }} — stock says {{ p.on_hand }}, ledger says {{ p.ledger_total }}
+                            {{ label(p.problem) }}: warehouse {{ p.warehouse_id }}, item {{ p.item_id }} — stock says {{ p.on_hand }}, ledger says
+                            {{ p.ledger_total }}
                         </li>
                     </ul>
                 </div>
@@ -88,18 +95,31 @@ const label = (t: string) => t.replace(/_/g, ' ');
 
             <DataTable :empty="!entries.data.length" empty-text="No stock movements yet.">
                 <thead>
-                    <tr><th>When</th><th>Item</th><th>Warehouse</th><th>Type</th><th>Change</th><th>Balance</th><th>Document</th><th>By</th></tr>
+                    <tr>
+                        <th>When</th>
+                        <th>Item</th>
+                        <th>Warehouse</th>
+                        <th>Type</th>
+                        <th>Change</th>
+                        <th>Balance</th>
+                        <th>Document</th>
+                        <th>By</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="e in entries.data" :key="e.id">
                         <td class="whitespace-nowrap text-muted-foreground">{{ formatDateTime(e.at) }}</td>
                         <td>
-                            <div class="font-medium">{{ e.item }}<span v-if="e.variant" class="text-muted-foreground"> · {{ e.variant }}</span></div>
+                            <div class="font-medium">
+                                {{ e.item }}<span v-if="e.variant" class="text-muted-foreground"> · {{ e.variant }}</span>
+                            </div>
                             <div class="font-mono text-xs text-muted-foreground">{{ e.sku }}</div>
                         </td>
                         <td>{{ e.warehouse }}</td>
                         <td class="capitalize">{{ label(e.type) }}</td>
-                        <td class="font-semibold tabular-nums" :class="e.delta < 0 ? 'text-destructive' : 'text-emerald-600'">{{ e.delta > 0 ? '+' : '' }}{{ e.delta }}</td>
+                        <td class="font-semibold tabular-nums" :class="e.delta < 0 ? 'text-destructive' : 'text-emerald-600'">
+                            {{ e.delta > 0 ? '+' : '' }}{{ e.delta }}
+                        </td>
                         <td class="tabular-nums">{{ e.balance }}</td>
                         <td class="font-mono text-xs">{{ e.reference ?? '—' }}</td>
                         <td>{{ e.by ?? '—' }}</td>

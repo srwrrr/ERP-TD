@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\ApprovalPolicy;
 use App\Models\Branch;
 use App\Models\Module;
 use App\Models\Permission;
@@ -113,17 +114,17 @@ class AclSeeder extends Seeder
     /** Who may approve what, and above which amount the senior tier is needed. */
     private function seedApprovalPolicies(): void
     {
-        \App\Models\ApprovalPolicy::updateOrCreate(['action' => 'sale.return'], [
+        ApprovalPolicy::updateOrCreate(['action' => 'sale.return'], [
             'label' => 'Sale returns & refunds', 'threshold' => 20000,
             'standard_permission' => 'sale.returns.approve', 'high_permission' => 'sale.returns.approve-high',
         ]);
         // Item Quality: publishing an item needs someone other than its editors (FR-Q7).
-        \App\Models\ApprovalPolicy::updateOrCreate(['action' => 'item.publish'], [
+        ApprovalPolicy::updateOrCreate(['action' => 'item.publish'], [
             'label' => 'Item publication (website)', 'threshold' => null,
             'standard_permission' => 'item.items.approve', 'high_permission' => null,
         ]);
         // Large selling-price changes (above config quality.price_approval_percent) need a second person (FR-Q7).
-        \App\Models\ApprovalPolicy::updateOrCreate(['action' => 'item.price_change'], [
+        ApprovalPolicy::updateOrCreate(['action' => 'item.price_change'], [
             'label' => 'Large item price change', 'threshold' => null,
             'standard_permission' => 'item.items.approve', 'high_permission' => null,
         ]);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PageHeader from '@/components/app/PageHeader.vue';
-import { formatDateTime, formatNumber } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import type { BreadcrumbItem, SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { AlertTriangle, ArrowLeftRight, Boxes, Package } from 'lucide-vue-next';
@@ -22,29 +22,35 @@ const user = computed(() => usePage<SharedData>().props.auth.user);
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-1 flex-col gap-6 p-4">
-            <PageHeader :title="`Welcome, ${user.name}`" :description="`${user.role ?? 'No role'} · ${user.branches.map((b) => b.name).join(', ') || 'No branch'}`" />
+            <PageHeader
+                :title="`Welcome, ${user.name}`"
+                :description="`${user.role ?? 'No role'} · ${user.branches.map((b) => b.name).join(', ') || 'No branch'}`"
+            />
 
             <div v-if="cards" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-xl border bg-card shadow-sm p-4">
+                <div class="rounded-xl border bg-card p-4 shadow-sm">
                     <div class="flex items-center gap-2 text-sm text-muted-foreground"><Package class="size-4" /> Items</div>
                     <div class="mt-2 text-3xl font-semibold">{{ formatNumber(cards.items) }}</div>
                 </div>
-                <div class="rounded-xl border bg-card shadow-sm p-4">
+                <div class="rounded-xl border bg-card p-4 shadow-sm">
                     <div class="flex items-center gap-2 text-sm text-muted-foreground"><Boxes class="size-4" /> Units in stock</div>
                     <div class="mt-2 text-3xl font-semibold">{{ formatNumber(cards.units) }}</div>
                 </div>
-                <div class="rounded-xl border bg-card shadow-sm p-4">
+                <div class="rounded-xl border bg-card p-4 shadow-sm">
                     <div class="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle class="size-4" /> Out of stock / low stock</div>
                     <div class="mt-2 text-3xl font-semibold">
-                        {{ formatNumber(cards.out_of_stock) }}<span class="text-lg text-muted-foreground"> / {{ formatNumber(cards.low_stock) }}</span>
+                        {{ formatNumber(cards.out_of_stock)
+                        }}<span class="text-lg text-muted-foreground"> / {{ formatNumber(cards.low_stock) }}</span>
                     </div>
                 </div>
-                <div class="rounded-xl border bg-card shadow-sm p-4">
+                <div class="rounded-xl border bg-card p-4 shadow-sm">
                     <div class="flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeftRight class="size-4" /> Open transfers</div>
                     <div class="mt-2 text-3xl font-semibold">{{ formatNumber(cards.open_transfers) }}</div>
                 </div>
             </div>
-            <p v-else class="rounded-xl border bg-card shadow-sm p-6 text-sm text-muted-foreground">Your role has no dashboard widgets yet. Use the menu on the left.</p>
+            <p v-else class="rounded-xl border bg-card p-6 text-sm text-muted-foreground shadow-sm">
+                Your role has no dashboard widgets yet. Use the menu on the left.
+            </p>
 
             <div class="grid gap-4 lg:grid-cols-2">
                 <section v-if="lowStock.length" class="rounded-xl border bg-card shadow-sm">
@@ -61,7 +67,9 @@ const user = computed(() => usePage<SharedData>().props.auth.user);
                             </div>
                         </li>
                     </ul>
-                    <Link href="/modules/inventory/stock-summary" class="block border-t px-4 py-2.5 text-sm text-primary hover:underline">Open stock summary</Link>
+                    <Link href="/modules/inventory/stock-summary" class="block border-t px-4 py-2.5 text-sm text-primary hover:underline"
+                        >Open stock summary</Link
+                    >
                 </section>
 
                 <section v-if="recent.length" class="rounded-xl border bg-card shadow-sm">

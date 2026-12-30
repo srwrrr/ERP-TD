@@ -1,37 +1,24 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-Product data in an enterprise resource planning (ERP) system feeds the shop counter, the warehouse and the company
-website at the same time, so a mistake in one item record spreads everywhere. This report studies one module of the
-ERP used at \company{}, the Item module, which holds 2{,}194 products. A read-only review of the live system found
-recurring problems:
-\begin{itemize}
-  \item items published to the website at a price of zero, or with a sale price above the regular price;
-  \item missing images, weights and specifications, and likely duplicate items;
-  \item a house style that is defined but never checked;
-  \item no review step before publication, and price changes without reasons or approval;
-  \item summary counts that disagree between screens.
-\end{itemize}
+Product data in an ERP system feeds the shop counter, the warehouse and the website at once, so one bad item record
+spreads everywhere. This report studies the Item module of Sors, the ERP at \company{}, which holds 2{,}194 products.
+During the internship I built a new Item module from scratch, live for senior staff since 20 November 2026. A
+read-only review of the older module it replaces found 20 weaknesses: items published at zero price, missing
+content, an unchecked house style, no review before publication, prices changed without reason or approval, and
+counts that disagreed between screens.
 
-The module was rebuilt as a baseline in a Laravel, Vue and PostgreSQL application that deliberately keeps these
-weaknesses. Then \emph{Item Quality}, a port of a content quality assurance system I had built earlier in the
-internship, was added on top of it:
-\begin{itemize}
-  \item administrator-editable rules with a stored quality score;
-  \item an issue lifecycle and duplicate detection;
-  \item a review workflow in which a second person approves publication (designated website moderators excepted), and a
-        publish gate that keeps items with
-        errors off the website;
-  \item reasons and second-person approval for large price changes;
-  \item a dashboard whose counts come from one shared source.
-\end{itemize}
+To measure what quality controls achieve without disturbing the live system, I rebuilt the older module, weaknesses
+included, as a baseline in a separate Laravel, Vue and PostgreSQL application, and added \emph{Item Quality}:
+editable rules with a stored score, an issue lifecycle, duplicate detection, second-person approval of publication
+(except website moderators), a publish gate, approval of large price changes, and one shared source of counts. Its
+design comes from CQARS, a content quality system I built earlier in the internship.
 
-The system was evaluated on a synthetic catalogue of 941 items with 437 planted defects of 17 types. Item Quality
-raised all 464 expected flags with no false alarms on 155 valid items designed to look suspicious. It kept all 141
-items with error-level defects off the website, where the baseline published every one of them, and it blocked none
-of the 486 clean items. It did not detect four kinds of problem for which no rule exists (78 items). Because the
-same person wrote the rules and the test data, these figures show that the rules are implemented correctly, not how
-well they would do on real data. A reviewed sample of real items is the main next step.
+On a synthetic catalogue of 941 items with 437 planted defects of 17 types, Item Quality raised all 464 expected
+flags with no false alarms on 155 suspicious-looking valid items. It kept all 141 error items off the website, where
+the baseline published every one, and blocked none of the 486 clean items. It missed all 78 items with four kinds of
+problem no rule covers. As I wrote both rules and data, this shows the rules are implemented correctly, not how they
+would do on real data; a reviewed sample of real items is the main next step.
 
 \bigskip
 \noindent\textbf{Keywords:} ERP, product information, data quality, rule-based validation, separation of duties,

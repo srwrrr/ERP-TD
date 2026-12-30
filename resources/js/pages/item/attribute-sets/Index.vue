@@ -37,7 +37,12 @@ const open = ref(false);
 const editing = ref<AttributeSet | null>(null);
 const valuesText = ref('');
 const form = useForm({ name: '', code: '', is_required: false as boolean, is_active: true as boolean });
-const valueErrors = computed(() => Object.entries(form.errors as Record<string, string>).filter(([k]) => k.startsWith('values')).map(([, v]) => v)[0]);
+const valueErrors = computed(
+    () =>
+        Object.entries(form.errors as Record<string, string>)
+            .filter(([k]) => k.startsWith('values'))
+            .map(([, v]) => v)[0],
+);
 
 function openCreate() {
     editing.value = null;
@@ -63,7 +68,8 @@ function submit() {
 }
 
 function remove(s: AttributeSet) {
-    if (confirm(`Delete attribute set "${s.name}" and its values?`)) router.delete(route('item.attribute-sets.destroy', s.id), { preserveScroll: true });
+    if (confirm(`Delete attribute set "${s.name}" and its values?`))
+        router.delete(route('item.attribute-sets.destroy', s.id), { preserveScroll: true });
 }
 </script>
 
@@ -83,21 +89,41 @@ function remove(s: AttributeSet) {
 
             <DataTable :empty="!sets.data.length" empty-text="No attribute sets yet.">
                 <thead>
-                    <tr><th>Name</th><th>Code</th><th>Values</th><th>Required</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Name</th>
+                        <th>Code</th>
+                        <th>Values</th>
+                        <th>Required</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="s in sets.data" :key="s.id">
                         <td class="font-medium">{{ s.name }}</td>
                         <td class="font-mono text-xs">{{ s.code }}</td>
                         <td class="max-w-sm truncate text-muted-foreground" :title="s.values.map((v) => v.value).join(', ')">
-                            {{ s.values.length }} · {{ s.values.slice(0, 4).map((v) => v.value).join(', ') }}{{ s.values.length > 4 ? '…' : '' }}
+                            {{ s.values.length }} ·
+                            {{
+                                s.values
+                                    .slice(0, 4)
+                                    .map((v) => v.value)
+                                    .join(', ')
+                            }}{{ s.values.length > 4 ? '…' : '' }}
                         </td>
                         <td>{{ s.is_required ? 'Required' : '—' }}</td>
                         <td><StatusBadge :value="s.is_active" /></td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('item.attribute-sets.update')" variant="ghost" size="icon" @click="openEdit(s)"><Pencil /></Button>
-                                <Button v-if="can('item.attribute-sets.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(s)"><Trash2 /></Button>
+                                <Button
+                                    v-if="can('item.attribute-sets.delete')"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(s)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -108,7 +134,9 @@ function remove(s: AttributeSet) {
 
         <Dialog v-model:open="open">
             <DialogContent class="max-w-md">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit attribute set' : 'Add attribute set' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit attribute set' : 'Add attribute set' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3" @submit.prevent="submit">
                     <div class="grid grid-cols-2 gap-3">
                         <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" /></FormField>
@@ -118,8 +146,12 @@ function remove(s: AttributeSet) {
                         <textarea v-model="valuesText" rows="6" class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                     </FormField>
                     <div class="flex gap-5">
-                        <label class="flex items-center gap-2 text-sm"><input v-model="form.is_required" type="checkbox" class="size-4 rounded border-input" /> Required</label>
-                        <label class="flex items-center gap-2 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label>
+                        <label class="flex items-center gap-2 text-sm"
+                            ><input v-model="form.is_required" type="checkbox" class="size-4 rounded border-input" /> Required</label
+                        >
+                        <label class="flex items-center gap-2 text-sm"
+                            ><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label
+                        >
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>

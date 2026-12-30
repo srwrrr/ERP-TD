@@ -11,8 +11,8 @@ import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCrud } from '@/composables/useCrud';
 import { useFilters } from '@/composables/useFilters';
-import { formatBDT } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatBDT } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
@@ -52,7 +52,16 @@ const filters = useFilters(
 const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Row, Record<string, any>>(
     { store: 'customer.customers.store', update: 'customer.customers.update', destroy: 'customer.customers.destroy' },
     { name: '', customer_type_id: '', email: '', phone: '', address: '', bin: '', credit_limit: 0, status: 'active' },
-    (r) => ({ name: r.name, customer_type_id: r.customer_type_id ?? '', email: r.email ?? '', phone: r.phone ?? '', address: r.address ?? '', bin: r.bin ?? '', credit_limit: r.credit_limit, status: r.status }),
+    (r) => ({
+        name: r.name,
+        customer_type_id: r.customer_type_id ?? '',
+        email: r.email ?? '',
+        phone: r.phone ?? '',
+        address: r.address ?? '',
+        bin: r.bin ?? '',
+        credit_limit: r.credit_limit,
+        status: r.status,
+    }),
     (d) => ({ ...d, customer_type_id: d.customer_type_id === '' ? null : d.customer_type_id }),
 );
 </script>
@@ -62,14 +71,26 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-1 flex-col gap-5 p-4">
-            <PageHeader title="Customers" description="Registered customers, credit limits and what they owe. Phone numbers are matched in +880 format.">
+            <PageHeader
+                title="Customers"
+                description="Registered customers, credit limits and what they owe. Phone numbers are matched in +880 format."
+            >
                 <Button v-if="can('customer.customers.create')" @click="openCreate"><Plus /> Add customer</Button>
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Customers</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">With a balance due</div><div class="text-2xl font-semibold">{{ stats.with_balance }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total owed</div><div class="text-2xl font-semibold">{{ formatBDT(stats.outstanding) }}</div></div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Customers</div>
+                    <div class="text-2xl font-semibold">{{ stats.total }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">With a balance due</div>
+                    <div class="text-2xl font-semibold">{{ stats.with_balance }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Total owed</div>
+                    <div class="text-2xl font-semibold">{{ formatBDT(stats.outstanding) }}</div>
+                </div>
             </div>
 
             <div class="flex flex-wrap gap-2">
@@ -86,7 +107,17 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
             </div>
 
             <DataTable :empty="!customers.data.length" empty-text="No customers found.">
-                <thead><tr><th>Customer</th><th>Phone</th><th>Type</th><th class="text-right">Credit limit</th><th class="text-right">Balance due</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Type</th>
+                        <th class="text-right">Credit limit</th>
+                        <th class="text-right">Balance due</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
                 <tbody>
                     <tr v-for="c in customers.data" :key="c.id">
                         <td>
@@ -96,12 +127,21 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
                         <td>{{ c.phone ?? '—' }}</td>
                         <td>{{ c.type ?? '—' }}</td>
                         <td class="text-right tabular-nums">{{ formatBDT(c.credit_limit) }}</td>
-                        <td class="text-right tabular-nums" :class="Number(c.current_balance) > 0 ? 'font-semibold text-amber-600' : ''">{{ formatBDT(c.current_balance) }}</td>
+                        <td class="text-right tabular-nums" :class="Number(c.current_balance) > 0 ? 'font-semibold text-amber-600' : ''">
+                            {{ formatBDT(c.current_balance) }}
+                        </td>
                         <td><StatusBadge :value="c.status" /></td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('customer.customers.update')" variant="ghost" size="icon" @click="openEdit(c)"><Pencil /></Button>
-                                <Button v-if="can('customer.customers.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(c, c.name)"><Trash2 /></Button>
+                                <Button
+                                    v-if="can('customer.customers.delete')"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(c, c.name)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -112,7 +152,9 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
 
         <Dialog v-model:open="open">
             <DialogContent class="max-w-lg">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit customer' : 'Add customer' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit customer' : 'Add customer' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required class="sm:col-span-2"><Input v-model="form.name" /></FormField>
                     <FormField label="Type" :error="form.errors.customer_type_id">
@@ -122,13 +164,18 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
                         </SelectInput>
                     </FormField>
                     <FormField label="Status" :error="form.errors.status">
-                        <SelectInput v-model="form.status"><option value="active">Active</option><option value="inactive">Inactive</option></SelectInput>
+                        <SelectInput v-model="form.status"
+                            ><option value="active">Active</option>
+                            <option value="inactive">Inactive</option></SelectInput
+                        >
                     </FormField>
                     <FormField label="Phone" :error="form.errors.phone" hint="e.g. 01712-345678"><Input v-model="form.phone" /></FormField>
                     <FormField label="Email" :error="form.errors.email"><Input v-model="form.email" type="email" /></FormField>
                     <FormField label="Address" :error="form.errors.address" class="sm:col-span-2"><Input v-model="form.address" /></FormField>
                     <FormField label="BIN (VAT no.)" :error="form.errors.bin"><Input v-model="form.bin" /></FormField>
-                    <FormField label="Credit limit (৳)" :error="form.errors.credit_limit" required hint="0 = must pay in full"><Input v-model="form.credit_limit" type="number" min="0" step="0.01" /></FormField>
+                    <FormField label="Credit limit (৳)" :error="form.errors.credit_limit" required hint="0 = must pay in full"
+                        ><Input v-model="form.credit_limit" type="number" min="0" step="0.01"
+                    /></FormField>
                     <DialogFooter class="sm:col-span-2">
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

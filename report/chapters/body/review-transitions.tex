@@ -7,9 +7,9 @@ means an approved item can be offline, for example because it is not marked for 
 taken offline without losing its approval. \Cref{tab:review-transitions} lists every way these two values change.
 
 {\footnotesize
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.9cm}%
->{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.4cm}%
->{\raggedright\arraybackslash}p{2.9cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.56cm}>{\raggedright\arraybackslash}p{1.75cm}%
+>{\raggedright\arraybackslash}p{1.38cm}>{\raggedright\arraybackslash}p{2.02cm}>{\raggedright\arraybackslash}p{3.13cm}%
+>{\raggedright\arraybackslash}p{2.67cm}@{}}
 \caption{Review and publishing transitions}\label{tab:review-transitions}\\
 \toprule
 From & Action & To & Who & Guards & Side effects \\
@@ -32,7 +32,7 @@ approved and live & A check finds a block & approved, not live & system, after e
   \code{item.unpublished} with the reason \\
 approved, not live & Publish & live & editor (\code{item.items.update}) & Marked online, approved, no error-level
   issue & \code{published\_at} set \\
-live & Unpublish & not live & editor (\code{item.items.update}) & --- & \code{published\_at} cleared; audited as
+live & Unpublish & not live & editor (\code{item.items.update}) & none & \code{published\_at} cleared; audited as
   ``taken down by hand'' \\
 \bottomrule
 \end{longtable}

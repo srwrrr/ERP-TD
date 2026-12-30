@@ -2,186 +2,23 @@
 \subsection{Item module baseline}
 \label{sec:baseline-impl}
 
-The baseline is the part of the prototype that copies Sors. I built it before any quality feature, so that the
-later changes could be compared with something that behaves like the live module. This section describes what the
-baseline does and the small guards I added to keep reference data consistent. None of these guards change the
-weaknesses that the comparison depends on.
+The baseline copies the older Sors module and was built before any quality feature.
 
-\subsubsection{Reference data screens}
+\paragraph{Reference data.}
+Categories, brands, units, attribute sets and specification templates each have a screen; one in use cannot be
+deleted. The Sors unit list is kept, overlap included (IQ-6).
 
-Five screens hold the data that items point to. Each one is a list with a search box, an ``Add'' button and an
-edit dialog. Every save writes an audit entry.
+\paragraph{The item form.}
+One page with the Sors form's sections in the same order. The server re-validates every field (unique SKU, no
+negative prices), but on purpose still accepts a \tk0 selling price and one above the regular price; a baseline test
+pins both. The completeness bar is shown only in the browser and never stored, reproducing IP-2.
 
-\begin{description}
-  \item[Categories.] Categories form a tree through a \code{parent\_id} column. A category cannot be made its own
-    parent. A category that still has items or sub-categories cannot be deleted; the screen says why instead of
-    deleting it.
-  \item[Brands.] A brand has a unique name and slug and an active flag. A brand that still has items cannot be
-    deleted, so no item is left pointing at nothing.
-  \item[Units.] Nine units ship with the database schema itself, because every item needs one. The list is the one
-    seen in Sors, including its overlap: \emph{Pcs}, \emph{Piece} and \emph{Unit} all mean one item (weakness IQ-6).
-    I kept the overlap on purpose. A unit can name a \emph{base unit} and a multiplier, which says how many base
-    units one of this unit is. Gram is stored as $0.001$ of a kilogram, millilitre as $0.001$ of a litre and
-    centimetre as $0.01$ of a metre. Four guards apply:
-    \begin{itemize}
-      \item the code of a unit that items use cannot change, because items store the code;
-      \item a unit that items use cannot be deleted;
-      \item a unit that other units are based on cannot be deleted;
-      \item a unit cannot be its own base.
-    \end{itemize}
-  \item[Attribute sets.] An attribute set is a named list of values, such as \emph{Color} or \emph{Switch Type}. The
-    values are typed one per line. Blank lines are dropped and the order of typing is kept as the display order. The
-    same value cannot appear twice, ignoring case. The code must be lower-case letters, digits and underscores. A set
-    can be marked \emph{required}, which means every variant built from sets must include it.
-  \item[Specification templates.] A template is an ordered list of rows. Each row has a label, such as
-    \emph{Bluetooth version}, and an optional group, such as \emph{Connectivity}. A template needs at least one row.
-    On the item form, choosing a template fills the specification table with its rows. Values the editor has
-    already typed are kept when the label matches, so applying a template never wipes out work.
-\end{description}
+\paragraph{Images, history and deletion.}
+The \code{Item} model writes its own history, so no controller can forget it: one \code{item\_changes} row per changed
+field, with user, old and new value and, for prices and status, the reason. Items with stock cannot be deleted;
+others are soft-deleted so old invoices keep their names.
 
-\subsubsection{The item form}
-
-The item form is one page divided into sections, in the same order as the Sors form:
-\begin{enumerate}
-  \item \textbf{Basics}: name, SKU, barcode, type (standard, service or package), status (draft, active or
-    inactive), brand and unit.
-  \item \textbf{Pricing and stock}: selling price, regular price, VAT rate, purchase price, warranty in days and
-    reorder level.
-  \item \textbf{Weight and size}: weight in kilograms and length, width and height in centimetres.
-  \item \textbf{Website content}: short description, full description, key features, meta title and meta
-    description.
-  \item \textbf{Specifications}: the template picker and the table of group, label and value rows.
-  \item \textbf{Categories}: one or more categories.
-  \item \textbf{Options}: the behaviour flags, such as available at the POS, available online, saleable,
-    purchasable, returnable, serialised, stock-tracked and featured.
-  \item \textbf{Variants}: the variant table and the builder described below.
-\end{enumerate}
-
-The server validates every field again, whatever the browser sends. The main checks are:
-\begin{itemize}
-  \item SKU and barcode are unique across items;
-  \item the unit must be an existing unit code, and the brand, categories and template must exist;
-  \item prices must be numbers of at least zero, the VAT rate is between 0 and 100, and warranty is at most ten
-    years;
-  \item text fields have upper limits, for example 500 characters for the short description, 20 key features and
-    100 specification rows.
-\end{itemize}
-Two Sors behaviours are kept on purpose. A selling price of \tk0 is accepted, and so is a selling price above the
-regular price. A baseline test pins both, so a later change cannot remove them by accident (\cref{sec:testing}).
-
-\paragraph{Completeness bar.} While the editor types, a bar at the top of the form shows a completeness percentage,
-as Sors does. It is the share of eleven checks that pass:
-\begin{enumerate}
-  \item name filled in;
-  \item SKU filled in;
-  \item brand chosen;
-  \item at least one category;
-  \item selling price above zero;
-  \item short description filled in;
-  \item full description filled in;
-  \item at least one key feature;
-  \item at least one specification value;
-  \item weight above zero;
-  \item meta title filled in.
-\end{enumerate}
-In the baseline this number lives only in the browser. It is not stored and nothing depends on it, which reproduces
-weakness IP-2. Item Quality replaces it with a stored score (\cref{sec:requirements}).
-
-\subsubsection{Images}
-
-Images are added on the item page, not in the form, so that an editor can add photos without opening the whole
-item. Up to ten files can be sent at once. Each must be a JPG, PNG or WebP image of at most 4\,MB. Files are stored
-on the public disk under \code{items/\{id\}}, where the id is the item's id, and each image gets the next position
-number so the order is stable. An image can be given alt text of up to 160 characters, and it can be removed, which
-also deletes the file. Every image route checks that the image belongs to the item in the address; if it does not,
-the server answers ``not found''. This stops a user from editing another item's image by changing a number in the
-request.
-
-\subsubsection{Item history}
-
-Every change to an item is recorded in \code{item\_changes} without any controller having to remember to do it.
-The \code{Item} model listens to its own events:
-\begin{itemize}
-  \item when an item is created, one row with the field name \code{created} is written;
-  \item when an item is updated, one row is written for each changed column in the list \code{Item::TRACKED}, with
-    the user, the old value and the new value.
-\end{itemize}
-Values are stored as text so that one table can hold every kind of field: true and false become \emph{yes} and
-\emph{no}, and lists such as key features are stored as JSON. Bookkeeping columns, such as timestamps and the
-quality score, are not tracked. For the four sensitive fields (the three prices and the status) the row also holds
-the reason the editor gave, which Item Quality requires for these fields. Images and specifications live in their own tables, so the
-controller writes a summary row for them, such as ``3 images'' $\to$ ``4 images''.
-
-\subsubsection{Deleting an item}
-
-An item that still has stock on hand cannot be deleted. Otherwise the item is \emph{soft-deleted}: it disappears
-from every list but stays in the database, so old invoices and stock movements can still show its name. When an
-item is deleted, its open quality issues are closed with the comment ``Item deleted'', and the duplicate check runs
-again, because the deleted item's twin is no longer a duplicate.
-
-\subsubsection{Variant builder}
-\label{sec:variant-builder}
-
-Many products come in several versions, for example a keyboard in two colours with two kinds of switch. Sors lets
-an editor build these versions from attribute sets, and the baseline does the same. It has two halves: a builder
-in the browser and a check on the server.
-
-\paragraph{In the browser.} The builder is a Vue composable, \code{useVariantBuilder}, used by the item form. The
-editor:
-\begin{enumerate}
-  \item ticks the attribute sets that apply, for example \emph{Color} and \emph{Switch Type};
-  \item ticks the values wanted in each set;
-  \item presses \emph{Generate}.
-\end{enumerate}
-The builder shows the number of variants before generating: the product of the number of ticked values in each
-set. It refuses to generate more than 100 rows, because a number that large is almost always a mistake. The rows
-are the Cartesian product of the ticked values (\code{combinationsOf}). Each new row gets a name made of its values,
-such as ``Black / Red'', and a suggested SKU made of the item's SKU and the values in capitals
-(\code{suggestSku}).
-
-When an item is edited, the builder starts with the sets and values of the saved variants already ticked. Pressing
-\emph{Generate} again does not throw away existing rows. Each row is identified by a \emph{combination key}: its
-set--value pairs in lower case, sorted and joined (\code{combinationKey}). Because the pairs are sorted, ``Color =
-Black, Switch = Red'' and ``Switch = Red, Color = Black'' give the same key. A combination that already exists keeps
-its row, with its id, SKU, barcode and price. Only new combinations get new rows. Rows that an editor typed in by
-hand, without a combination, are kept at the end of the list.
-
-\paragraph{On the server.} The browser cannot be trusted, so the class \code{VariantCombinations} checks every
-submitted combination before anything is saved. It is a plain class with no database access, so it is unit-tested
-on arrays. It enforces five rules:
-\begin{enumerate}
-  \item every set and every value exists and is active;
-  \item a set appears at most once in a combination;
-  \item every required set is part of every combination;
-  \item no two variants have the same combination, whatever the order of the sets;
-  \item at most one variant is marked as the default.
-\end{enumerate}
-Each problem is reported against the row it belongs to, so the form can show the message next to that row. When
-the variants are saved, the controller makes sure there is exactly one default: the row the editor ticked, or the
-first row if none was ticked.
-
-\paragraph{Worked example.} Suppose an item has the SKU \code{RK61}. The editor ticks \emph{Black} and
-\emph{White} under Color, and \emph{Red} and \emph{Brown} under Switch Type. The builder announces
-$2 \times 2 = 4$ variants and generates:
-
-\begin{table}[ht]
-\centering
-\small
-\caption{Variants generated for the worked example}
-\label{tab:variant-example}
-\begin{tabular}{@{}llll@{}}
-\toprule
-Name & Combination & Suggested SKU & Default \\
-\midrule
-Black / Red & Color = Black, Switch Type = Red & \code{RK61-BLACK-RED} & yes (first row) \\
-Black / Brown & Color = Black, Switch Type = Brown & \code{RK61-BLACK-BROWN} & no \\
-White / Red & Color = White, Switch Type = Red & \code{RK61-WHITE-RED} & no \\
-White / Brown & Color = White, Switch Type = Brown & \code{RK61-WHITE-BROWN} & no \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-If the editor later also ticks \emph{Blue} under Switch Type and generates again, the four rows above are kept as
-they are, including any price changed by hand, and two new rows are added for Black / Blue and White / Blue. If
-Color were a required set and a hand-made row had no colour, the server would refuse the save and say which row
-needs a colour.
+\paragraph{Variant builder.}\label{sec:variant-builder}
+As in Sors, the editor ticks attribute values and the builder creates every combination (up to 100) with a
+suggested name and SKU, such as \code{RK61-BLACK-RED}; the server re-checks that values exist, no combination
+repeats and at most one variant is the default.

@@ -1,222 +1,117 @@
 \chapter{Literature Review and Related Courses}
 \label{ch:literature}
 
-\todo{Every reference in this chapter must be checked by you against the original source before submission (title,
-authors, year, venue, page numbers), and you should read at least the abstract of each. Replace or remove any you
-cannot verify. See report/README.md.}
-
 \section{ERP systems and master data}
 
-An ERP system brings a company's processes onto one shared database so that sales, stock, purchasing and accounts
-work from the same records~\cite{davenport1998}. The benefit depends on the quality of that shared data. Studies of
-ERP implementations repeatedly list data accuracy and data ownership among the critical success
-factors~\cite{umble2003,xu2002}. Xu et~al.~\cite{xu2002} found that data quality problems in ERP projects come
-less from technology than from unclear responsibility for entering and checking data. The Item module is master
-data in this sense: other modules read it but do not own it, so its errors spread.
+An ERP system puts a company's processes on one shared database, so sales, stock, purchasing and accounts use the
+same records~\cite{davenport1998}. Umble et~al.~\cite{umble2003} count data accuracy among the critical success
+factors of an ERP implementation, and Xu et~al.~\cite{xu2002} build a framework of the factors that affect ERP data
+quality. The Item module is master data in this sense: other modules read it but do not own it, so its errors spread.
 
 \section{What ``data quality'' means}
 
-Wang and Strong~\cite{wang1996} asked data consumers what quality meant to them and grouped the answers into four
-categories:
-\begin{itemize}
-  \item \emph{intrinsic} (accuracy, objectivity);
-  \item \emph{contextual} (completeness, relevance, timeliness);
-  \item \emph{representational} (consistency, interpretability);
-  \item \emph{accessibility}.
-\end{itemize}
-ISO/IEC~25012~\cite{iso25012} defines a similar model for software products. Batini et~al.~\cite{batini2009} survey
-methods for assessing and improving data quality; most begin by defining measurable dimensions and then check
-data against them.
-
-The rules in this project map onto these dimensions:
-\begin{itemize}
-  \item \emph{completeness}: required fields, images, specifications;
-  \item \emph{accuracy and consistency}: price above zero, sale price not above regular;
-  \item \emph{representational consistency}: the house style for names and descriptions;
-  \item \emph{uniqueness}: duplicates.
-\end{itemize}
+Wang and Strong~\cite{wang1996} grouped data quality into four categories: \emph{intrinsic} (accuracy),
+\emph{contextual} (completeness, timeliness), \emph{representational} (consistency) and \emph{accessibility}.
+ISO/IEC~25012~\cite{iso25012} defines a similar model, and Batini et~al.~\cite{batini2009} show that most assessment
+methods define measurable dimensions and check data against them. This project's rules map onto completeness
+(required fields, images, specifications), accuracy (price above zero, sale price not above regular),
+representational consistency (house style) and uniqueness (duplicates).
 
 \section{Rule-based validation and quality scoring}
 
-Validating records against declared constraints is the simplest assessment method. It is also the easiest to
-explain to the people who must fix the data, because each failed rule says what is wrong~\cite{batini2009}.
-
-Its weakness is just as clear: a rule-based checker only finds problems someone has written a rule for. This limit
-is measured directly in \cref{ch:results}. A quality score that summarises how many applicable checks pass is a
-common way to rank records for attention. This project uses the share of passed checks, the same formula as CQARS.
+Checking records against declared rules is the simplest assessment method and the easiest to explain, because each
+failed rule says what is wrong~\cite{batini2009}; but it only finds problems someone wrote a rule for, a limit
+\cref{ch:results} measures. As in CQARS, the score is the share of applicable checks passed.
 
 \section{Duplicate detection}
 
-Elmagarmid et~al.~\cite{elmagarmid2007} survey duplicate record detection: records are compared field by field
-with string similarity measures, and pairs above a threshold are reported. The edit distance of
-Levenshtein~\cite{levenshtein1966} counts the insertions, deletions and substitutions needed to turn one string
-into another, and is a standard choice for catching typing errors.
-
-This project uses three narrow matching rules instead of a learned threshold:
-\begin{itemize}
-  \item an exact normalised name;
-  \item the same words in a different order;
-  \item at most two edits with identical model numbers.
-\end{itemize}
-These make every flag easy to explain to a catalogue editor.
+Elmagarmid et~al.~\cite{elmagarmid2007} survey duplicate detection: records are compared with string similarity
+measures, and pairs above a threshold are reported. Levenshtein's edit distance~\cite{levenshtein1966} counts the
+single-character edits between two strings. Instead of a learned threshold, this project uses three narrow rules, so
+every flag is easy to explain.
 
 \section{Separation of duties and access control}
 \label{sec:lit-sod}
 
-Saltzer and Schroeder~\cite{saltzer1975} named \emph{separation of privilege}: a protection mechanism that needs
-two keys is more robust than one that needs one. Role-based access control~\cite{sandhu1996} assigns permissions
-to roles rather than to people, and supports separation-of-duty constraints so that no single role can complete a
-sensitive task alone.
-
-The review workflow here applies both ideas:
-\begin{itemize}
-  \item publishing needs a permission that ordinary staff do not have;
-  \item the approver must be a different person from anyone who edited the item since its last approval.
-\end{itemize}
-The one deliberate exception is the website moderator role, which the company asked for: moderators publish their
-own items directly. It is a separate permission that no other role receives by default (\cref{sec:moderator}).
+Saltzer and Schroeder~\cite{saltzer1975} named \emph{separation of privilege}: a mechanism that needs two keys is more
+robust than one that needs one. Role-based access control~\cite{sandhu1996} gives permissions to roles, not people,
+and supports separation-of-duty constraints. Here, publishing needs a permission ordinary staff lack, and the approver
+must not have edited the item since its last approval; the one exception, requested by the company, is the website
+moderator (\cref{sec:moderator}).
 
 \section{Measuring a checker}
 
-When a checker's job is to flag defects, its quality is described with \emph{precision} (the share of raised flags
-that are real) and \emph{recall} (the share of real defects that are flagged)~\cite{sokolova2009}. F1 is their
-harmonic mean. These measures need ground truth: a set of defects known in advance. This is why the evaluation
+A checker is measured by \emph{precision} (the share of flags that are real) and \emph{recall} (the share of real
+defects flagged)~\cite{sokolova2009}; F1 is their harmonic mean. Both need ground truth, which is why the evaluation
 plants defects in a synthetic catalogue.
 
 \section{Product information management and existing tools}
 \label{sec:lit-tools}
 
-Product data has its own software category, usually called product information management (PIM). A PIM system
-keeps the descriptive side of a product (names, descriptions, images, specifications, translations) and sends it to
-sales channels such as a web shop. An ERP keeps the operational side (prices, stock, purchasing). In many companies
-the two are separate systems that are kept in step by an import or a connector. At \company{} both sides live in one
-place, the Item module of Sors, so the question for this project was whether an existing product already does what
-the module is missing.
-
-I looked at four well-known products through their public documentation. \Cref{tab:lit-tools} summarises what I
-found, and compares it with Sors as it is today and with this project. The comparison only covers the two features
-that matter here: whether the tool checks product data before it is used, and whether a second person has to agree
-before a product goes live.
-
-\todo{Check each product claim in \cref{tab:lit-tools} against the current documentation (links in the
-bibliography) before submission. Products change between versions; correct or remove any claim you cannot confirm.}
+Product information management (PIM) systems keep the descriptive side of a product and send it to sales channels;
+an ERP keeps the operational side. At \company{} both live in the Sors Item module, so I checked whether an existing
+product already does what the module is missing (\cref{tab:lit-tools}).
 
 \begin{table}[ht]
 \centering
-\caption{Existing tools compared on the features this project needs (based on each product's documentation at the
-time of writing)}
+\caption{Existing tools compared on the features this project needs (from each product's documentation)}
 \label{tab:lit-tools}
 \small
-\begin{tabularx}{\textwidth}{@{}p{2.2cm}LLp{2.6cm}@{}}
+\begin{tabularx}{\textwidth}{@{}p{2.02cm}LLp{2.39cm}@{}}
 \toprule
 Tool & Quality checks on product data & Approval before going live & Fit for \company{} \\
 \midrule
-Sors today & None: any data is saved & None: saving publishes & Current system \\
-Odoo~\cite{odoodocs} & Required fields only & A publish switch on the product; no approval step built in & Means replacing Sors \\
-ERPNext~\cite{erpnextdocs} & Required fields only & Workflows can be set up on items, but publishing to the website is a separate step & Means replacing Sors \\
-Akeneo PIM~\cite{akeneodocs} & Completeness per channel and a data quality grade & Review steps in its workflows & A second system to integrate \\
-SAP MDG~\cite{sapmdgdocs} & Validation rules and data quality dashboards & Change requests with approval & Enterprise licence; works with SAP only \\
+Older Sors module & None & None: saving publishes & Being replaced \\
+Odoo~\cite{odoodocs} & Required fields only & A publish switch; no approval step & Replaces Sors \\
+ERPNext~\cite{erpnextdocs} & Required fields only & Configurable workflows; publishing is separate & Replaces Sors \\
+Akeneo PIM~\cite{akeneodocs} & Completeness and a quality grade & Review steps in workflows & A second system \\
+SAP MDG~\cite{sapmdgdocs} & Validation rules, dashboards & Change requests with approval & SAP only \\
 \midrule
-This project & 10 rule types, a stored 0--100 score and an issue queue & A second person approves; errors block publishing & Inside Sors's own stack \\
+This project & 10 rule types, stored score, issue queue & Second-person approval; errors block & Inside Sors's stack \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Three points come out of the comparison.
-\begin{itemize}
-  \item The ideas are not new. Completeness scores, validation rules and approval before publication all exist in
-        commercial tools, mostly in dedicated PIM and master data products rather than in general ERP systems.
-  \item None of the tools fits without a large change. Odoo and ERPNext would replace Sors, which the company builds
-        and runs itself. Akeneo would add a second system that every product has to pass through, with its own
-        licence, hosting and synchronisation. SAP MDG assumes an SAP landscape.
-  \item The two general ERP products check little more than required fields. The gap this project fills is
-        therefore not an unknown feature, but the lack of these features \emph{inside} the system the company
-        already uses.
-\end{itemize}
+The ideas are not new, but none of these products fits without a large change: Odoo and ERPNext would replace Sors,
+Akeneo would add a second system to licence, host and synchronise, and SAP MDG assumes an SAP landscape. The gap is
+the lack of these features \emph{inside} the system the company already uses.
 
 \section{Workflow and state machines}
 \label{sec:lit-workflow}
 
-Both the review of an item and the life of a quality issue are processes with a small number of named states. A
-simple way to build such a process is to let any code set the status field to any value. That is how many bugs of
-the kind seen in Sors arise: nothing stops a record from jumping from ``draft'' straight to ``live''.
-
-This project models each process as an explicit \emph{state machine}: a fixed list of states, and a table of the
-moves allowed from each one. Any move that is not in the table is refused with a message. For issues, the table is a
-single constant (\code{IssueService::TRANSITIONS}): an open issue may be assigned or dismissed, an issue in progress
-may be resolved, a resolved issue may go back to in progress, a dismissed issue may be reopened, and a closed issue
-cannot be moved by a person at all. For review, each method of \code{ReviewWorkflow} first states which states it
-accepts. Approving, for example, only works on an item that is in review.
-
-This has three practical benefits.
-\begin{itemize}
-  \item \textbf{The rules are in one place.} To know what may happen to an issue, a developer reads one table instead
-        of searching every controller.
-  \item \textbf{The process can be drawn.} The diagrams in \cref{ch:body} were drawn from these tables, so the report
-        and the code describe the same process.
-  \item \textbf{The process can be tested exhaustively.} With a small table, every allowed move and a sample of
-        forbidden moves can be covered by automated tests.
-\end{itemize}
+If any code may set a status to any value, a record can jump from ``draft'' straight to ``live'', as in Sors. This
+project models item review and issue life as \emph{state machines}: a fixed list of states and a table of allowed
+moves, with any other move refused. The rules sit in one place (\code{IssueService::TRANSITIONS} and
+\code{ReviewWorkflow}), the diagrams in \cref{ch:body} are drawn from them, and every move can be tested.
 
 \section{Audit trails and append-only records}
 \label{sec:lit-audit}
 
-Separation of duties (\cref{sec:lit-sod}) only helps if decisions can be checked afterwards. This needs an
-\emph{audit trail}: a record of who did what, and when, that is not rewritten later. A history that can be edited
-proves little, because a mistake or a dispute can be hidden by changing it.
-
-The project keeps several append-only records:
-\begin{itemize}
-  \item \code{item\_changes} stores one row per changed field of an item: who changed it, the old and new value,
-        and, for prices and status, the reason given. Rows are only ever added.
-  \item \code{quality\_issue\_events} stores every status change of every quality issue, whether a person or the
-        checker made it. Closed issues are kept, not deleted, so the history of a fix survives.
-  \item \code{approval\_requests} keeps every request with who asked, who decided, when and with what comment.
-  \item \code{stock\_ledger}, from the ERP core, goes one step further. A database trigger refuses any
-        \code{UPDATE}, \code{DELETE} or \code{TRUNCATE} on the table, so even a faulty program cannot rewrite stock
-        history.
-\end{itemize}
-The first three are append-only by convention: the application has no code path that edits or deletes them. Only
-the stock ledger is protected by the database itself. Protecting the item and issue histories in the same way is a
-small, possible extension.
+Separation of duties only helps if decisions can be checked later, which needs an audit trail that is never
+rewritten. The project keeps \code{item\_changes}, \code{quality\_issue\_events}, \code{approval\_requests} and
+\code{stock\_ledger}; the first three are append-only by convention, and the stock ledger is also protected by a
+database trigger.
 
 \section{Architecture patterns used}
 
-The application follows a layered design with thin controllers and domain services. This follows
-Fowler's~\cite{fowler2002} distinction between the domain layer and the presentation layer: the validation logic
-is a pure function of an item snapshot, so it can be tested without a database. The server is built with
-Laravel~\cite{laravel} and the browser interface with Vue through Inertia~\cite{inertia}, on
-PostgreSQL~\cite{postgresql}.
+The application uses layers with thin controllers and domain services, following Fowler's~\cite{fowler2002}
+separation of domain and presentation, and is built with Laravel~\cite{laravel}, Vue through Inertia~\cite{inertia}
+and PostgreSQL~\cite{postgresql}.
 
 \section{Summary and research gap}
 \label{sec:lit-gap}
 
-The literature and the tools agree on what good product data needs:
-\begin{itemize}
-  \item clear ownership of the data and of fixing it~\cite{xu2002};
-  \item measurable quality dimensions, checked against the data~\cite{wang1996,batini2009};
-  \item a way to find likely duplicates that a person can confirm~\cite{elmagarmid2007};
-  \item two people for sensitive actions, with roles holding the permissions~\cite{saltzer1975,sandhu1996};
-  \item a record of decisions that is not rewritten later.
-\end{itemize}
-
-What \company{} has is different. Its ERP is built in-house, and its Item module checks almost nothing before an
-item reaches the shop counter and the website (\cref{sec:observed}). The tools that do these things are either
-whole ERP systems that would replace Sors, or separate PIM and master data products that would sit beside it.
-
-The gap is therefore practical rather than theoretical. The question this project asks is:
+The literature calls for treating data quality as a success factor~\cite{umble2003,xu2002}, checking data against
+measurable dimensions~\cite{wang1996,batini2009}, confirming duplicates by a person~\cite{elmagarmid2007}, and
+requiring two people for sensitive actions~\cite{saltzer1975,sandhu1996}. The older Sors module did none of this
+(\cref{sec:observed}), and the tools that do would replace Sors or sit beside it. The gap is practical:
 \begin{quote}
-Can the known techniques of rule-based quality checking, duplicate detection and separation of duties be built
-into an existing in-house ERP item module, on its own technology stack, and can their effect be measured fairly
-against the module's current behaviour?
+Can rule-based quality checking, duplicate detection and separation of duties be built into an existing in-house ERP
+item module, on its own stack, and can their effect be measured fairly against the module it replaces?
 \end{quote}
-The rest of the report answers it: the design in \cref{ch:body}, the measurement in \cref{ch:results}.
 
 \section{Related university courses}
 \label{sec:courses}
-
-\todo{Replace the course names below with the exact course codes and titles from your programme, and keep only
-those you actually took.}
 
 \begin{table}[ht]
 \centering
@@ -224,14 +119,14 @@ those you actually took.}
 \label{tab:courses}
 \begin{tabularx}{\textwidth}{@{}lL@{}}
 \toprule
-Course (placeholder) & How it was used \\
+Course & How it was used \\
 \midrule
-Database Management Systems & Schema design, foreign keys, partial unique indexes, transactions and row locks \\
-Software Engineering & Requirements, traceability from weaknesses to requirements, testing, version control \\
-Web Application Development & Laravel, Vue, HTTP, forms, server-side validation \\
-Data Structures and Algorithms & Edit distance, grouping for duplicate detection, cost of pairwise comparison \\
-Information Security & Role-based access control, separation of duties, audit logging \\
-Statistics / Probability & Precision, recall and F1; seeded random sampling for the evaluation \\
+CSE303 Database Management & Schema design, foreign keys, partial unique indexes \\
+CSC416 Distributed Database Systems & Transactions and row locks \\
+CSE307 System Analysis and Design & Requirements, use cases, state diagrams \\
+CSC445 Software Engineering & Incremental development, traceability, testing \\
+CSE309 Web Application \& Internet & Laravel, Vue, forms, server-side validation \\
+CSE425 Artificial Intelligence & Rule-based checking; precision, recall and F1 \\
 \bottomrule
 \end{tabularx}
 \end{table}

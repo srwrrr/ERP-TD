@@ -16,11 +16,6 @@ class SaleReturnItem extends Model
         return ['amount' => 'decimal:2'];
     }
 
-    public function saleReturn(): BelongsTo
-    {
-        return $this->belongsTo(SaleReturn::class, 'sale_return_id');
-    }
-
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
@@ -29,10 +24,5 @@ class SaleReturnItem extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ItemVariant::class, 'item_variant_id');
-    }
-
-    public function invoiceItem(): BelongsTo
-    {
-        return $this->belongsTo(InvoiceItem::class);
     }
 }

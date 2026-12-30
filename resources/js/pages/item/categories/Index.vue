@@ -79,7 +79,13 @@ function remove(c: Category) {
 
             <DataTable :empty="!categories.data.length" empty-text="No categories yet.">
                 <thead>
-                    <tr><th>Category</th><th>Parent</th><th>Items</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Category</th>
+                        <th>Parent</th>
+                        <th>Items</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="c in categories.data" :key="c.id">
@@ -90,7 +96,9 @@ function remove(c: Category) {
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('item.category.update')" variant="ghost" size="icon" @click="openEdit(c)"><Pencil /></Button>
-                                <Button v-if="can('item.category.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(c)"><Trash2 /></Button>
+                                <Button v-if="can('item.category.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(c)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -101,7 +109,9 @@ function remove(c: Category) {
 
         <Dialog v-model:open="open">
             <DialogContent class="max-w-md">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit category' : 'Add category' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit category' : 'Add category' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" /></FormField>
                     <FormField label="Parent category" :error="form.errors.parent_id">
@@ -110,7 +120,9 @@ function remove(c: Category) {
                             <option v-for="p in parents.filter((p) => p.id !== editing?.id)" :key="p.id" :value="p.id">{{ p.name }}</option>
                         </SelectInput>
                     </FormField>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label>
+                    <label class="flex items-center gap-2 text-sm"
+                        ><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label
+                    >
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

@@ -40,7 +40,15 @@ const filters = useFilters({ search: props.filters.search ?? '', status: props.f
 const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Row, Record<string, any>>(
     { store: 'purchase.suppliers.store', update: 'purchase.suppliers.update', destroy: 'purchase.suppliers.destroy' },
     { name: '', email: '', phone: '', address: '', bin: '', country: '', status: 'active' },
-    (r) => ({ name: r.name, email: r.email ?? '', phone: r.phone ?? '', address: r.address ?? '', bin: r.bin ?? '', country: r.country ?? '', status: r.status }),
+    (r) => ({
+        name: r.name,
+        email: r.email ?? '',
+        phone: r.phone ?? '',
+        address: r.address ?? '',
+        bin: r.bin ?? '',
+        country: r.country ?? '',
+        status: r.status,
+    }),
 );
 </script>
 
@@ -55,22 +63,48 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
 
             <div class="flex flex-wrap gap-2">
                 <Input v-model="filters.search" placeholder="Search name, code or phone…" class="max-w-xs" />
-                <SelectInput v-model="filters.status" class="w-36"><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></SelectInput>
+                <SelectInput v-model="filters.status" class="w-36"
+                    ><option value="">Any status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option></SelectInput
+                >
             </div>
 
             <DataTable :empty="!suppliers.data.length" empty-text="No suppliers found.">
-                <thead><tr><th>Supplier</th><th>Contact</th><th>Country</th><th>Orders</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Contact</th>
+                        <th>Country</th>
+                        <th>Orders</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
                 <tbody>
                     <tr v-for="s in suppliers.data" :key="s.id">
-                        <td><div class="font-medium">{{ s.name }}</div><div class="text-xs text-muted-foreground">{{ s.supplier_code }}</div></td>
-                        <td><div>{{ s.phone ?? '—' }}</div><div class="text-xs text-muted-foreground">{{ s.email }}</div></td>
+                        <td>
+                            <div class="font-medium">{{ s.name }}</div>
+                            <div class="text-xs text-muted-foreground">{{ s.supplier_code }}</div>
+                        </td>
+                        <td>
+                            <div>{{ s.phone ?? '—' }}</div>
+                            <div class="text-xs text-muted-foreground">{{ s.email }}</div>
+                        </td>
                         <td>{{ s.country ?? '—' }}</td>
                         <td>{{ s.purchase_orders_count }}</td>
                         <td><StatusBadge :value="s.status" /></td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('purchase.suppliers.update')" variant="ghost" size="icon" @click="openEdit(s)"><Pencil /></Button>
-                                <Button v-if="can('purchase.suppliers.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(s, s.name)"><Trash2 /></Button>
+                                <Button
+                                    v-if="can('purchase.suppliers.delete')"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(s, s.name)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -81,7 +115,9 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
 
         <Dialog v-model:open="open">
             <DialogContent class="max-w-lg">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit supplier' : 'Add supplier' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit supplier' : 'Add supplier' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required class="sm:col-span-2"><Input v-model="form.name" /></FormField>
                     <FormField label="Phone" :error="form.errors.phone"><Input v-model="form.phone" /></FormField>
@@ -89,7 +125,12 @@ const { open, editing, form, openCreate, openEdit, submit, remove } = useCrud<Ro
                     <FormField label="Country" :error="form.errors.country"><Input v-model="form.country" /></FormField>
                     <FormField label="BIN" :error="form.errors.bin"><Input v-model="form.bin" /></FormField>
                     <FormField label="Address" :error="form.errors.address" class="sm:col-span-2"><Input v-model="form.address" /></FormField>
-                    <FormField label="Status" :error="form.errors.status"><SelectInput v-model="form.status"><option value="active">Active</option><option value="inactive">Inactive</option></SelectInput></FormField>
+                    <FormField label="Status" :error="form.errors.status"
+                        ><SelectInput v-model="form.status"
+                            ><option value="active">Active</option>
+                            <option value="inactive">Inactive</option></SelectInput
+                        ></FormField
+                    >
                     <DialogFooter class="sm:col-span-2">
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

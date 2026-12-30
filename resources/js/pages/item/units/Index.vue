@@ -38,7 +38,14 @@ const filters = useFilters({ search: props.filters.search ?? '' }, route('item.u
 
 const open = ref(false);
 const editing = ref<Unit | null>(null);
-const form = useForm({ name: '', code: '', plural_name: '', base_unit_id: '' as string | number, multiplier: '1' as string | number, is_active: true as boolean });
+const form = useForm({
+    name: '',
+    code: '',
+    plural_name: '',
+    base_unit_id: '' as string | number,
+    multiplier: '1' as string | number,
+    is_active: true as boolean,
+});
 
 function openCreate() {
     editing.value = null;
@@ -50,7 +57,14 @@ function openCreate() {
 function openEdit(u: Unit) {
     editing.value = u;
     form.clearErrors();
-    Object.assign(form, { name: u.name, code: u.code, plural_name: u.plural_name ?? '', base_unit_id: u.base_unit_id ?? '', multiplier: u.multiplier, is_active: u.is_active });
+    Object.assign(form, {
+        name: u.name,
+        code: u.code,
+        plural_name: u.plural_name ?? '',
+        base_unit_id: u.base_unit_id ?? '',
+        multiplier: u.multiplier,
+        is_active: u.is_active,
+    });
     open.value = true;
 }
 
@@ -79,7 +93,16 @@ function remove(u: Unit) {
 
             <DataTable :empty="!units.length" empty-text="No units yet.">
                 <thead>
-                    <tr><th>Unit</th><th>Code</th><th>Plural</th><th>Base unit</th><th class="text-right">Multiplier</th><th>Items</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Unit</th>
+                        <th>Code</th>
+                        <th>Plural</th>
+                        <th>Base unit</th>
+                        <th class="text-right">Multiplier</th>
+                        <th>Items</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="u in units" :key="u.id">
@@ -93,7 +116,9 @@ function remove(u: Unit) {
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('item.units.update')" variant="ghost" size="icon" @click="openEdit(u)"><Pencil /></Button>
-                                <Button v-if="can('item.units.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(u)"><Trash2 /></Button>
+                                <Button v-if="can('item.units.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(u)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -103,7 +128,9 @@ function remove(u: Unit) {
 
         <Dialog v-model:open="open">
             <DialogContent class="max-w-md">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit unit' : 'Add unit' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit unit' : 'Add unit' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3" @submit.prevent="submit">
                     <div class="grid grid-cols-2 gap-3">
                         <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" /></FormField>
@@ -117,9 +144,13 @@ function remove(u: Unit) {
                                 <option v-for="b in units.filter((x) => x.id !== editing?.id)" :key="b.id" :value="b.id">{{ b.name }}</option>
                             </SelectInput>
                         </FormField>
-                        <FormField label="Multiplier" :error="form.errors.multiplier" required><Input v-model="form.multiplier" type="number" step="0.0001" min="0" /></FormField>
+                        <FormField label="Multiplier" :error="form.errors.multiplier" required
+                            ><Input v-model="form.multiplier" type="number" step="0.0001" min="0"
+                        /></FormField>
                     </div>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label>
+                    <label class="flex items-center gap-2 text-sm"
+                        ><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label
+                    >
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

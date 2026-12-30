@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatBDT, formatDate } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatBDT, formatDate } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
@@ -42,21 +42,43 @@ const filters = useFilters({ search: props.filters.search ?? '', status: props.f
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-1 flex-col gap-5 p-4">
             <PageHeader title="Purchase Orders" description="Orders placed with suppliers. Receiving goods against an approved order adds stock.">
-                <Button v-if="can('purchase.orders.create')" as-child><Link :href="route('purchase.orders.create')"><Plus /> New order</Link></Button>
+                <Button v-if="can('purchase.orders.create')" as-child
+                    ><Link :href="route('purchase.orders.create')"><Plus /> New order</Link></Button
+                >
             </PageHeader>
 
             <div class="flex flex-wrap gap-2">
                 <Input v-model="filters.search" placeholder="Order no. or supplier…" class="max-w-xs" />
                 <SelectInput v-model="filters.status" class="w-44">
-                    <option value="">All statuses</option><option value="draft">Draft</option><option value="approved">Approved</option><option value="partial">Partly received</option><option value="received">Received</option><option value="cancelled">Cancelled</option>
+                    <option value="">All statuses</option>
+                    <option value="draft">Draft</option>
+                    <option value="approved">Approved</option>
+                    <option value="partial">Partly received</option>
+                    <option value="received">Received</option>
+                    <option value="cancelled">Cancelled</option>
                 </SelectInput>
             </div>
 
             <DataTable :empty="!orders.data.length" empty-text="No purchase orders yet.">
-                <thead><tr><th>Order</th><th>Supplier</th><th>Deliver to</th><th>Ordered</th><th>Expected</th><th>Lines</th><th class="text-right">Total</th><th>Status</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Supplier</th>
+                        <th>Deliver to</th>
+                        <th>Ordered</th>
+                        <th>Expected</th>
+                        <th>Lines</th>
+                        <th class="text-right">Total</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
                 <tbody>
                     <tr v-for="o in orders.data" :key="o.id">
-                        <td><Link :href="route('purchase.orders.show', o.id)" class="font-mono text-xs font-medium text-primary hover:underline">{{ o.order_number }}</Link></td>
+                        <td>
+                            <Link :href="route('purchase.orders.show', o.id)" class="font-mono text-xs font-medium text-primary hover:underline">{{
+                                o.order_number
+                            }}</Link>
+                        </td>
                         <td>{{ o.supplier }}</td>
                         <td>{{ o.warehouse }}</td>
                         <td class="whitespace-nowrap">{{ formatDate(o.order_date) }}</td>

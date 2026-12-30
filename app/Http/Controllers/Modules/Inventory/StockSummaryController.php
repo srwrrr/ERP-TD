@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\Item;
 use App\Models\Stock;
 use App\Models\Warehouse;
+use App\Support\CatalogCounts;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,7 +60,7 @@ class StockSummaryController extends Controller
                 'units' => (int) (clone $stockQuery)->sum('quantity'),
                 'out_of_stock_lines' => (clone $stockQuery)->where('quantity', 0)->count(),
                 // FR-Q10: item-level counts from the shared source, so they match the Dashboard and Items page.
-                ...\App\Support\CatalogCounts::stock($ids),
+                ...CatalogCounts::stock($ids),
             ],
             'filters' => $request->only('search', 'brand_id'),
         ]);

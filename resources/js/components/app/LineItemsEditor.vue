@@ -29,7 +29,10 @@ function add() {
     emit('update:modelValue', [...props.modelValue, { item_id: '', item_variant_id: null, [props.qtyKey]: props.allowNegative ? -1 : 1 }]);
 }
 function remove(idx: number) {
-    emit('update:modelValue', props.modelValue.filter((_, i) => i !== idx));
+    emit(
+        'update:modelValue',
+        props.modelValue.filter((_, i) => i !== idx),
+    );
 }
 function pickItem(line: Line, value: string) {
     line.item_id = value;
@@ -58,7 +61,7 @@ function pickItem(line: Line, value: string) {
             </label>
             <label class="grid gap-1 text-xs font-medium">
                 {{ qtyLabel }}
-                <Input v-model="(line[qtyKey] as number)" type="number" :min="allowNegative ? undefined : 1" step="1" />
+                <Input v-model="line[qtyKey] as number" type="number" :min="allowNegative ? undefined : 1" step="1" />
                 <span v-if="errors?.[`items.${idx}.${qtyKey}`]" class="text-destructive">{{ errors[`items.${idx}.${qtyKey}`] }}</span>
             </label>
             <Button type="button" variant="ghost" size="icon" class="mt-5 text-destructive" @click="remove(idx)"><Trash2 /></Button>

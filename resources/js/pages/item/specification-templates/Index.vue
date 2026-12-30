@@ -39,7 +39,12 @@ const filters = useFilters({ search: props.filters.search ?? '' }, route('item.s
 const open = ref(false);
 const editing = ref<Template | null>(null);
 const form = useForm({ name: '', description: '', is_active: true as boolean, rows: [] as { group: string; label: string }[] });
-const rowError = computed(() => Object.entries(form.errors as Record<string, string>).filter(([k]) => k.startsWith('rows')).map(([, v]) => v)[0]);
+const rowError = computed(
+    () =>
+        Object.entries(form.errors as Record<string, string>)
+            .filter(([k]) => k.startsWith('rows'))
+            .map(([, v]) => v)[0],
+);
 
 function openCreate() {
     editing.value = null;
@@ -52,7 +57,12 @@ function openCreate() {
 function openEdit(t: Template) {
     editing.value = t;
     form.clearErrors();
-    Object.assign(form, { name: t.name, description: t.description ?? '', is_active: t.is_active, rows: t.rows.map((r) => ({ group: r.group ?? '', label: r.label })) });
+    Object.assign(form, {
+        name: t.name,
+        description: t.description ?? '',
+        is_active: t.is_active,
+        rows: t.rows.map((r) => ({ group: r.group ?? '', label: r.label })),
+    });
     open.value = true;
 }
 
@@ -85,7 +95,14 @@ const groupsOf = (t: Template) => [...new Set(t.rows.map((r) => r.group).filter(
 
             <DataTable :empty="!templates.data.length" empty-text="No templates yet.">
                 <thead>
-                    <tr><th>Name</th><th>Description</th><th>Rows</th><th>Groups</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Rows</th>
+                        <th>Groups</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="t in templates.data" :key="t.id">
@@ -96,8 +113,17 @@ const groupsOf = (t: Template) => [...new Set(t.rows.map((r) => r.group).filter(
                         <td><StatusBadge :value="t.is_active" /></td>
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
-                                <Button v-if="can('item.specification-templates.update')" variant="ghost" size="icon" @click="openEdit(t)"><Pencil /></Button>
-                                <Button v-if="can('item.specification-templates.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(t)"><Trash2 /></Button>
+                                <Button v-if="can('item.specification-templates.update')" variant="ghost" size="icon" @click="openEdit(t)"
+                                    ><Pencil
+                                /></Button>
+                                <Button
+                                    v-if="can('item.specification-templates.delete')"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(t)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -108,7 +134,9 @@ const groupsOf = (t: Template) => [...new Set(t.rows.map((r) => r.group).filter(
 
         <Dialog v-model:open="open">
             <DialogContent class="max-h-[90vh] max-w-xl overflow-y-auto">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit template' : 'Add template' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit template' : 'Add template' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" placeholder="Keyboard" /></FormField>
                     <FormField label="Description" :error="form.errors.description"><Input v-model="form.description" /></FormField>
@@ -117,14 +145,24 @@ const groupsOf = (t: Template) => [...new Set(t.rows.map((r) => r.group).filter(
                             <div v-for="(r, i) in form.rows" :key="i" class="flex gap-2">
                                 <Input v-model="r.group" placeholder="Group, e.g. Connectivity" class="w-2/5" />
                                 <Input v-model="r.label" placeholder="Label, e.g. Bluetooth version" />
-                                <Button type="button" variant="ghost" size="icon" :aria-label="`Remove row ${i + 1}`" @click="form.rows.splice(i, 1)"><X /></Button>
+                                <Button type="button" variant="ghost" size="icon" :aria-label="`Remove row ${i + 1}`" @click="form.rows.splice(i, 1)"
+                                    ><X
+                                /></Button>
                             </div>
-                            <Button type="button" variant="outline" size="sm" class="justify-self-start" @click="form.rows.push({ group: form.rows.at(-1)?.group ?? '', label: '' })">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                class="justify-self-start"
+                                @click="form.rows.push({ group: form.rows.at(-1)?.group ?? '', label: '' })"
+                            >
                                 <Plus /> Add row
                             </Button>
                         </div>
                     </FormField>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label>
+                    <label class="flex items-center gap-2 text-sm"
+                        ><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label
+                    >
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

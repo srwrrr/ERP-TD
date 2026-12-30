@@ -16,8 +16,9 @@ defineProps<{ paginator: Paginated<unknown> }>();
                     preserve-scroll
                     class="rounded-md border px-3 py-1.5 transition-colors hover:bg-accent"
                     :class="l.active ? 'border-primary bg-primary text-primary-foreground hover:bg-primary' : 'bg-card'"
-                    v-html="l.label"
-                />
+                >
+                    <span v-html="l.label" />
+                </Link>
                 <span v-else class="rounded-md border px-3 py-1.5 opacity-40" v-html="l.label" />
             </template>
         </nav>

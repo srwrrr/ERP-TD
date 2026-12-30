@@ -36,12 +36,15 @@ const submit = () => form.post(route('inventory.adjustments.store'));
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <form class="flex flex-1 flex-col gap-5 p-4" @submit.prevent="submit">
-            <PageHeader title="New stock adjustment" description="Positive numbers add stock, negative numbers remove it. It takes effect immediately.">
+            <PageHeader
+                title="New stock adjustment"
+                description="Positive numbers add stock, negative numbers remove it. It takes effect immediately."
+            >
                 <Button type="button" variant="outline" as-child><Link :href="route('inventory.adjustments.index')">Cancel</Link></Button>
                 <Button type="submit" :disabled="form.processing">Apply adjustment</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-2">
                 <FormField label="Warehouse" :error="form.errors.warehouse_id" required>
                     <SelectInput v-model="form.warehouse_id">
                         <option value="" disabled>Select warehouse…</option>
@@ -53,12 +56,21 @@ const submit = () => form.post(route('inventory.adjustments.store'));
                         <option v-for="r in reasons" :key="r" :value="r">{{ r }}</option>
                     </SelectInput>
                 </FormField>
-                <FormField label="Notes" :error="form.errors.notes" class="md:col-span-2"><Input v-model="form.notes" placeholder="Optional details" /></FormField>
+                <FormField label="Notes" :error="form.errors.notes" class="md:col-span-2"
+                    ><Input v-model="form.notes" placeholder="Optional details"
+                /></FormField>
             </section>
 
-            <section class="rounded-xl border bg-card shadow-sm p-4">
+            <section class="rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="mb-3 font-medium">Lines</h2>
-                <LineItemsEditor v-model="form.items" :items="items" qty-key="quantity_change" qty-label="Quantity change" allow-negative :errors="form.errors" />
+                <LineItemsEditor
+                    v-model="form.items"
+                    :items="items"
+                    qty-key="quantity_change"
+                    qty-label="Quantity change"
+                    allow-negative
+                    :errors="form.errors"
+                />
             </section>
         </form>
     </AppLayout>

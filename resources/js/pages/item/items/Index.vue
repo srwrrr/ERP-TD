@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatBDT } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatBDT } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
@@ -50,7 +50,13 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const filters = useFilters(
-    { search: props.filters.search ?? '', brand_id: props.filters.brand_id ?? '', category_id: props.filters.category_id ?? '', status: props.filters.status ?? '', review: props.filters.review ?? '' },
+    {
+        search: props.filters.search ?? '',
+        brand_id: props.filters.brand_id ?? '',
+        category_id: props.filters.category_id ?? '',
+        status: props.filters.status ?? '',
+        review: props.filters.review ?? '',
+    },
     route('item.items.index'),
 );
 
@@ -71,15 +77,40 @@ function remove(i: Row) {
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total items</div><div class="text-2xl font-semibold">{{ summary.total }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ summary.active }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Out of stock</div><div class="text-2xl font-semibold">{{ summary.out_of_stock }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Low stock</div><div class="text-2xl font-semibold">{{ summary.low_stock }}</div></div>
-                <button type="button" class="rounded-xl border bg-card shadow-sm p-3 text-left hover:bg-accent" :class="filters.review === 'live' ? 'border-primary' : ''" @click="filters.review = filters.review === 'live' ? '' : 'live'">
-                    <div class="text-xs text-muted-foreground">Live on website</div><div class="text-2xl font-semibold">{{ summary.live }}</div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Total items</div>
+                    <div class="text-2xl font-semibold">{{ summary.total }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Active</div>
+                    <div class="text-2xl font-semibold">{{ summary.active }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Out of stock</div>
+                    <div class="text-2xl font-semibold">{{ summary.out_of_stock }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Low stock</div>
+                    <div class="text-2xl font-semibold">{{ summary.low_stock }}</div>
+                </div>
+                <button
+                    type="button"
+                    class="rounded-xl border bg-card p-3 text-left shadow-sm hover:bg-accent"
+                    :class="filters.review === 'live' ? 'border-primary' : ''"
+                    @click="filters.review = filters.review === 'live' ? '' : 'live'"
+                >
+                    <div class="text-xs text-muted-foreground">Live on website</div>
+                    <div class="text-2xl font-semibold">{{ summary.live }}</div>
                 </button>
-                <button v-if="gate" type="button" class="rounded-xl border bg-card shadow-sm p-3 text-left hover:bg-accent" :class="filters.review === 'in_review' ? 'border-primary' : ''" @click="filters.review = filters.review === 'in_review' ? '' : 'in_review'">
-                    <div class="text-xs text-muted-foreground">Awaiting review</div><div class="text-2xl font-semibold">{{ summary.in_review }}</div>
+                <button
+                    v-if="gate"
+                    type="button"
+                    class="rounded-xl border bg-card p-3 text-left shadow-sm hover:bg-accent"
+                    :class="filters.review === 'in_review' ? 'border-primary' : ''"
+                    @click="filters.review = filters.review === 'in_review' ? '' : 'in_review'"
+                >
+                    <div class="text-xs text-muted-foreground">Awaiting review</div>
+                    <div class="text-2xl font-semibold">{{ summary.in_review }}</div>
                 </button>
             </div>
 
@@ -111,7 +142,15 @@ function remove(i: Row) {
 
             <DataTable :empty="!items.data.length" empty-text="No items match your filters.">
                 <thead>
-                    <tr><th>Item</th><th>Brand</th><th>Price</th><th>Stock</th><th>Quality</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Item</th>
+                        <th>Brand</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Quality</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="i in items.data" :key="i.id">
@@ -129,7 +168,9 @@ function remove(i: Row) {
                         </td>
                         <td class="whitespace-nowrap">
                             <QualityScore :score="i.quality_score" />
-                            <span v-if="i.open_issues" class="ml-1 text-xs text-muted-foreground">{{ i.open_issues }} issue{{ i.open_issues === 1 ? '' : 's' }}</span>
+                            <span v-if="i.open_issues" class="ml-1 text-xs text-muted-foreground"
+                                >{{ i.open_issues }} issue{{ i.open_issues === 1 ? '' : 's' }}</span
+                            >
                         </td>
                         <td class="whitespace-nowrap">
                             <StatusBadge :value="i.status" />
@@ -141,7 +182,9 @@ function remove(i: Row) {
                                 <Button v-if="can('item.items.update')" as-child variant="ghost" size="icon">
                                     <Link :href="route('item.items.edit', i.id)"><Pencil /></Link>
                                 </Button>
-                                <Button v-if="can('item.items.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(i)"><Trash2 /></Button>
+                                <Button v-if="can('item.items.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(i)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>

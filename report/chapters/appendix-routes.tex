@@ -1,0 +1,54 @@
+\chapter{Item Module Routes}
+\label{app:routes}
+
+\Cref{tab:routes} lists every route of the Item module with the permission it needs. Paths are relative to
+\code{/item}; braces mark a record id.
+
+\begingroup\small
+\begin{longtable}{@{}p{1.43cm}p{6.31cm}p{7.26cm}@{}}
+\caption{Item module routes and the permission each needs}\label{tab:routes}\\
+\toprule
+Method & Path & Permission \\
+\midrule\endfirsthead
+\toprule Method & Path & Permission \\ \midrule\endhead
+\multicolumn{3}{@{}l}{\emph{Reference data (the same four routes for each screen)}} \\
+GET & \code{brand}, \code{category}, \code{units}, \code{attribute-sets}, \code{specification-templates} & \code{item.<screen>.view} \\
+POST & the same paths & \code{item.<screen>.create} \\
+PUT & the same paths \code{/\allowbreak{}\{id\}} & \code{item.<screen>.update} \\
+DELETE & the same paths \code{/\allowbreak{}\{id\}} & \code{item.<screen>.delete} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Items}} \\
+GET & \code{items} & \code{item.items.view} \\
+GET & \code{items/\allowbreak{}create} & \code{item.items.create} \\
+POST & \code{items} & \code{item.items.create} \\
+GET & \code{items/\allowbreak{}\{item\}} & \code{item.items.view} \\
+GET & \code{items/\allowbreak{}\{item\}/\allowbreak{}edit} & \code{item.items.update} \\
+PUT & \code{items/\allowbreak{}\{item\}} & \code{item.items.update} \\
+DELETE & \code{items/\allowbreak{}\{item\}} & \code{item.items.delete} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}images} & \code{item.items.update} \\
+PUT & \code{items/\allowbreak{}\{item\}/\allowbreak{}images/\allowbreak{}\{image\}} & \code{item.items.update} \\
+DELETE & \code{items/\allowbreak{}\{item\}/\allowbreak{}images/\allowbreak{}\{image\}} & \code{item.items.update} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Review, publishing and price changes}} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}submit} & \code{item.items.update} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}approve} & \code{item.items.approve} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}request-changes} & \code{item.items.approve} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}review/\allowbreak{}publish-direct} & \code{item.items.publish-direct} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}publish} & \code{item.items.update} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}unpublish} & \code{item.items.update} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}price-changes/\allowbreak{}\{change\}/\allowbreak{}approve} & \code{item.items.approve} \\
+POST & \code{items/\allowbreak{}\{item\}/\allowbreak{}price-changes/\allowbreak{}\{change\}/\allowbreak{}reject} & \code{item.items.approve} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Item Quality}} \\
+GET & \code{quality-dashboard} & \code{item.quality-dashboard.view} \\
+GET & \code{quality-dashboard/\allowbreak{}export/\allowbreak{}\{type\}} & \code{item.quality-dashboard.export} \\
+GET & \code{quality-rules} & \code{item.quality-rules.view} \\
+POST & \code{quality-rules} & \code{item.quality-rules.create} \\
+POST & \code{quality-rules/\allowbreak{}run} & \code{item.quality-rules.run} \\
+PUT & \code{quality-rules/\allowbreak{}\{rule\}} & \code{item.quality-rules.update} \\
+DELETE & \code{quality-rules/\allowbreak{}\{rule\}} & \code{item.quality-rules.delete} \\
+GET & \code{quality-issues} & \code{item.quality-issues.view} \\
+POST & \code{quality-issues/\allowbreak{}\{issue\}/\allowbreak{}assign}, \code{/\allowbreak{}resolve}, \code{/\allowbreak{}dismiss}, \code{/\allowbreak{}reopen}, \code{/\allowbreak{}recheck} & \code{item.quality-issues.update} \\
+\bottomrule
+\end{longtable}
+\endgroup

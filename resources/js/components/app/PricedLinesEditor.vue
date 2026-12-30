@@ -71,13 +71,20 @@ function add() {
 }
 
 function remove(idx: number) {
-    emit('update:modelValue', props.modelValue.filter((_, i) => i !== idx));
+    emit(
+        'update:modelValue',
+        props.modelValue.filter((_, i) => i !== idx),
+    );
 }
 </script>
 
 <template>
     <div class="grid gap-3">
-        <div v-for="(line, idx) in modelValue" :key="idx" class="grid items-start gap-2 rounded-lg border p-3 md:grid-cols-[2fr_1.2fr_0.6fr_0.8fr_0.7fr_auto]">
+        <div
+            v-for="(line, idx) in modelValue"
+            :key="idx"
+            class="grid items-start gap-2 rounded-lg border p-3 md:grid-cols-[2fr_1.2fr_0.6fr_0.8fr_0.7fr_auto]"
+        >
             <label class="grid gap-1 text-xs font-medium">
                 Item
                 <SelectInput :model-value="line.item_id" @update:model-value="pickItem(line, $event)">
@@ -88,7 +95,11 @@ function remove(idx: number) {
             </label>
             <label class="grid gap-1 text-xs font-medium">
                 Variant
-                <SelectInput :model-value="line.item_variant_id" :disabled="!variantsOf(line.item_id).length" @update:model-value="pickVariant(line, $event)">
+                <SelectInput
+                    :model-value="line.item_variant_id"
+                    :disabled="!variantsOf(line.item_id).length"
+                    @update:model-value="pickVariant(line, $event)"
+                >
                     <option value="">{{ variantsOf(line.item_id).length ? 'Select variant…' : 'No variants' }}</option>
                     <option v-for="v in variantsOf(line.item_id)" :key="v.id" :value="v.id">{{ v.name }}</option>
                 </SelectInput>
@@ -96,19 +107,23 @@ function remove(idx: number) {
             </label>
             <label class="grid gap-1 text-xs font-medium">
                 Qty
-                <Input v-model="(line.quantity as number)" type="number" min="1" step="1" />
-                <span v-if="available(line) !== null" class="text-[11px] font-normal" :class="Number(line.quantity) > (available(line) ?? 0) ? 'text-destructive' : 'text-muted-foreground'">
+                <Input v-model="line.quantity as number" type="number" min="1" step="1" />
+                <span
+                    v-if="available(line) !== null"
+                    class="text-[11px] font-normal"
+                    :class="Number(line.quantity) > (available(line) ?? 0) ? 'text-destructive' : 'text-muted-foreground'"
+                >
                     {{ available(line) }} in stock
                 </span>
                 <span v-if="errors?.[`items.${idx}.quantity`]" class="text-destructive">{{ errors[`items.${idx}.quantity`] }}</span>
             </label>
             <label class="grid gap-1 text-xs font-medium">
                 {{ priceLabel }}
-                <Input v-model="(line[priceKey] as number)" type="number" min="0" step="0.01" />
+                <Input v-model="line[priceKey] as number" type="number" min="0" step="0.01" />
             </label>
             <label v-if="showDiscount" class="grid gap-1 text-xs font-medium">
                 Discount
-                <Input v-model="(line.discount as number)" type="number" min="0" step="0.01" />
+                <Input v-model="line.discount as number" type="number" min="0" step="0.01" />
                 <span v-if="errors?.[`items.${idx}.discount`]" class="text-destructive">{{ errors[`items.${idx}.discount`] }}</span>
             </label>
             <div v-else />
@@ -117,7 +132,9 @@ function remove(idx: number) {
                 <Button type="button" variant="ghost" size="icon" class="text-destructive" @click="remove(idx)"><Trash2 /></Button>
             </div>
         </div>
-        <div><Button type="button" variant="outline" size="sm" @click="add"><Plus /> Add line</Button></div>
+        <div>
+            <Button type="button" variant="outline" size="sm" @click="add"><Plus /> Add line</Button>
+        </div>
         <p v-if="errors?.items" class="text-sm text-destructive">{{ errors.items }}</p>
     </div>
 </template>

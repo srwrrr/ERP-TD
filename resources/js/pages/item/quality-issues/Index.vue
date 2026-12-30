@@ -8,8 +8,8 @@ import StatusBadge from '@/components/app/StatusBadge.vue';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatDateTime } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -80,7 +80,7 @@ const cards: { key: Status; label: string }[] = [
                     v-for="c in cards"
                     :key="c.key"
                     type="button"
-                    class="rounded-xl border bg-card shadow-sm p-3 text-left transition-colors hover:bg-accent"
+                    class="rounded-xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-accent"
                     :class="filters.status === c.key ? 'border-primary' : ''"
                     @click="filters.status = filters.status === c.key ? 'live' : c.key"
                 >
@@ -122,12 +122,23 @@ const cards: { key: Status; label: string }[] = [
 
             <DataTable :empty="!issues.data.length" empty-text="No issues match these filters.">
                 <thead>
-                    <tr><th>Item</th><th>Rule</th><th>Problem</th><th>Severity</th><th>Status</th><th>Assignee</th><th>Updated</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Item</th>
+                        <th>Rule</th>
+                        <th>Problem</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Assignee</th>
+                        <th>Updated</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="i in issues.data" :key="i.id">
                         <td class="max-w-56">
-                            <Link :href="route('item.items.show', i.item_id)" class="block truncate font-medium hover:underline">{{ i.item ?? 'Deleted item' }}</Link>
+                            <Link :href="route('item.items.show', i.item_id)" class="block truncate font-medium hover:underline">{{
+                                i.item ?? 'Deleted item'
+                            }}</Link>
                             <div class="text-xs text-muted-foreground">{{ i.sku }}</div>
                         </td>
                         <td>

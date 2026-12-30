@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Stock;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\StockService;
 use Database\Seeders\AclSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -50,7 +51,7 @@ abstract class BaselineTestCase extends TestCase
 
     protected function stock(Warehouse $w, Item $i, int $qty): Stock
     {
-        return app(\App\Services\StockService::class)->change($w->id, $i->id, null, $qty, 'opening');
+        return app(StockService::class)->change($w->id, $i->id, null, $qty, 'opening');
     }
 
     protected function onHand(Warehouse $w, Item $i): int

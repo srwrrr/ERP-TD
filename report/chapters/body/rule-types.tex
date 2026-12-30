@@ -1,87 +1,29 @@
-\subsubsection{What a rule can look at}
-
-The validator never reads the database. Before checking, the item and its relations are flattened into a plain array
-called the \emph{item snapshot}. A rule can name any of its 25 fields:
-\begin{itemize}
-  \item identity: name, SKU, barcode, type, status, unit;
-  \item pricing: selling price, regular price, purchase price, VAT rate;
-  \item logistics: warranty days, weight, length, width, height;
-  \item content: short description, description, key features, meta title, meta description;
-  \item relations, flattened: brand (its name), categories (a list of names), images (a list of their alt texts) and
-        specifications (a list of label and value pairs);
-  \item \code{available\_in\_ecommerce}, turned into the text \code{yes} or \code{no}.
-\end{itemize}
-The last field exists mainly for scoping. Turning the flag into text lets the same scope mechanism that handles
-categories also express ``only items meant for the website''.
-
-\subsubsection{The ten rule types}
-
-\Cref{tab:rule-types} lists the rule types. Each one is a small private function in \code{Validator}, and each failure
-message names the field and the numbers involved, so an editor can act on it without opening the rule. The
-examples in the last column are messages the validator produces for the default rules or for the evaluation data.
+\Cref{tab:rule-types} lists the ten rule types. The validator never reads the database; it checks an \emph{item
+snapshot}, a flat array of 25 fields. Each failure message names the field and numbers, for example ``Name has 38
+characters, minimum is 50''.
 
 {\footnotesize
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.6cm}%
->{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.7cm}%
+>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
 \caption{Rule types of the validator}\label{tab:rule-types}\\
 \toprule
-Type & Parameters & Passes when & Empty value & Example failure message \\
+Type & Parameters & Passes when & Empty value \\
 \midrule\endfirsthead
-\toprule Type & Parameters & Passes when & Empty value & Example failure message \\ \midrule\endhead
-\code{required} & --- & The value is not null, not blank text and not an empty list & Fails & ``Short description is empty'' \\
-\code{length} & min, max & The character count of the plain text is within the bounds & Passes & ``Name has 38 characters, minimum is 50'' \\
-\code{word\_count} & min, max & The word count of the plain text is within the bounds & Passes & ``Description has 25 words, minimum is 60'' \\
-\code{numeric\_range} & min, max & The number is within the bounds & Passes & ``Selling price is 0, minimum is 0.01'' \\
-\code{not\_above\_field} & other & The value is not greater than another field of the same item & Passes (nothing to compare) & ``Selling price (12,100) is above Regular price (11,000)'' \\
-\code{min\_count} & min & A list has at least \emph{min} entries; a single filled-in value counts as one & Counts as 0, so fails & ``Images: 0 given, at least 1 expected'' \\
-\code{allowed\_values} & values & The text is exactly one of the listed values & Passes & ``Unit is `box', expected one of: pcs, kg'' \\
-\code{valid\_url} & --- & The text is a well-formed \code{http} or \code{https} link & Passes & ``\ldots{} is not a valid http(s) link'' \\
-\code{img\_alt} & --- & Every image has non-blank alt text & No images, so passes & ``1 image(s) have no alt text'' \\
-\code{specs\_filled} & --- & There is at least one specification row, and every row has a value & Fails & ``1 of 4 specification rows are empty (Battery)'' \\
+\toprule Type & Parameters & Passes when & Empty value \\ \midrule\endhead
+\code{required} & none & The value is not null, not blank text and not an empty list & Fails \\
+\code{length} & min, max & The character count of the plain text is within the bounds & Passes \\
+\code{word\_count} & min, max & The word count of the plain text is within the bounds & Passes \\
+\code{numeric\_range} & min, max & The number is within the bounds & Passes \\
+\code{not\_above\_field} & other & The value is not greater than another field of the same item & Passes \\
+\code{min\_count} & min & A list has at least \emph{min} entries; a single filled-in value counts as one & Fails \\
+\code{allowed\_values} & values & The text is exactly one of the listed values & Passes \\
+\code{valid\_url} & none & The text is a well-formed \code{http} or \code{https} link & Passes \\
+\code{img\_alt} & none & Every image has non-blank alt text & Passes \\
+\code{specs\_filled} & none & There is at least one specification row, and every row has a value & Fails \\
 \bottomrule
 \end{longtable}
 }
 
-Two details in the table are deliberate.
-\begin{itemize}
-  \item \textbf{Plain text.} Length and word-count rules first strip HTML tags, decode entities such as
-        \code{\&amp;} and collapse runs of white space. A description written with HTML is therefore measured by what
-        the customer reads, not by its markup. One of the decoys in the evaluation tests exactly this.
-  \item \textbf{One problem, one issue.} Apart from \code{required}, \code{min\_count} and \code{specs\_filled}, every
-        type passes on an empty value, as explained above. Emptiness is reported once, by the rule whose job it is.
-\end{itemize}
-\code{valid\_url} and \code{allowed\_values} were carried over from CQARS for completeness. No default rule uses them
-today, but an administrator can add one from the Quality Rules screen.
-
-\subsubsection{Scope, severity and category}
-
-A rule's parameters may include a scope that limits which items it applies to:
-\begin{lstlisting}
-{"scope": {"field": "available_in_ecommerce", "in": ["yes"]}}
-{"scope": {"field": "categories", "not_in": ["Services"]}}
-\end{lstlisting}
-The comparison ignores case and surrounding spaces. For a list field such as categories, \code{in} means that any one
-of the item's values matches, and \code{not\_in} means that none does. If the scope names a field the snapshot does
-not have, the rule applies to every item rather than silently to none. Nine of the 18 default rules carry the
-website scope shown in the first line, so an item that is not meant for the website is not asked for descriptions,
-images or a weight. An item outside a rule's scope is not counted for that rule at all: it neither passes nor fails,
-so its score is not inflated.
-
-Each rule has one of two severities. An \emph{error} blocks submitting for review and keeps the item off the
-website. A \emph{warning} lowers the score and is listed for the reviewer, but never blocks. Each rule also has one
-of six categories (Content, Pricing, Media, Specifications, SEO and Logistics), which group the issues on the
-dashboard.
-
-\subsubsection{Editing rules}
-
-Rules are rows in \code{quality\_rules}, edited on the Quality Rules screen by users with the matching permissions.
-The screen checks the parameters against the chosen type: a range needs a minimum, a maximum or both, and the
-maximum may not be below the minimum; a comparison needs a second field that differs from the first; an allowed-values
-rule needs at least one value; and a scope needs both a field and at least one value. Rule names must be unique.
-Creating or editing a rule writes an audit entry and then re-checks the whole catalogue, so the effect of a change is
-visible at once in scores and issues instead of waiting for the nightly run. Deleting a rule is audited too.
-
-The duplicate rule is \emph{built in}: its logic is code that looks across all items, not a field check. An
-administrator can rename it, change its severity and category, or switch it off, but cannot change its type or
-delete it. Any rule that has ever raised an issue also cannot be deleted, only switched off, so that the history of
-past issues always points to an existing rule.
+Length rules strip HTML first, measuring what the customer reads. An item outside a rule's scope neither passes nor
+fails it, so its score is not inflated. An \emph{error} blocks review and publication; a \emph{warning} only lowers
+the score.

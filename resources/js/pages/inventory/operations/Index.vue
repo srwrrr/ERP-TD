@@ -7,8 +7,8 @@ import StatusBadge from '@/components/app/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatDateTime } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
@@ -51,7 +51,11 @@ const filters = useFilters({ status: props.filters.status ?? '' }, route('invent
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-4">
-                <div v-for="(label, key) in { pending: 'Pending', approved: 'Approved', in_transit: 'In transit', completed: 'Completed' }" :key="key" class="rounded-xl border bg-card shadow-sm p-3">
+                <div
+                    v-for="(label, key) in { pending: 'Pending', approved: 'Approved', in_transit: 'In transit', completed: 'Completed' }"
+                    :key="key"
+                    class="rounded-xl border bg-card p-3 shadow-sm"
+                >
                     <div class="text-xs text-muted-foreground">{{ label }}</div>
                     <div class="text-2xl font-semibold">{{ aggregates[key] }}</div>
                 </div>
@@ -68,12 +72,25 @@ const filters = useFilters({ status: props.filters.status ?? '' }, route('invent
 
             <DataTable :empty="!movements.data.length" empty-text="No transfers yet.">
                 <thead>
-                    <tr><th>Reference</th><th>From</th><th>To</th><th>Lines</th><th>Units</th><th>Status</th><th>Requested by</th><th>When</th></tr>
+                    <tr>
+                        <th>Reference</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Lines</th>
+                        <th>Units</th>
+                        <th>Status</th>
+                        <th>Requested by</th>
+                        <th>When</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="m in movements.data" :key="m.id">
                         <td>
-                            <Link :href="route('inventory.operations.show', m.id)" class="font-mono text-xs font-medium text-primary hover:underline">{{ m.reference }}</Link>
+                            <Link
+                                :href="route('inventory.operations.show', m.id)"
+                                class="font-mono text-xs font-medium text-primary hover:underline"
+                                >{{ m.reference }}</Link
+                            >
                         </td>
                         <td>{{ m.source }}</td>
                         <td>{{ m.destination }}</td>

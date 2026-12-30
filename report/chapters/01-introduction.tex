@@ -2,222 +2,128 @@
 \label{ch:intro}
 
 \section{The company and the internship}
+\label{sec:intro-company}
 
-\company{} sells computer peripherals and accessories (keyboards, mice, headsets, storage, networking) through
-physical outlets and an online shop, and is the official distributor of several brands in Bangladesh. It was
-founded in 2020 and has three outlets and more than 90 staff. \todo{In your own words, 1--2 sentences: which team
-you sat in at the Uttara head office and who you reported to.}
+\company{} sells computer peripherals and accessories through three outlets and an online shop, and is the official
+distributor of several brands in Bangladesh. Founded in 2020, it has more than 90 staff. I sat with the website team
+at the Uttara head office and reported to my company supervisor, \companysupervisor{}.
 
-Day-to-day operations run on \emph{Sors ERP}, an ERP system that the company develops in-house. It covers items,
-inventory, customers, sales, purchasing and the point of sale (POS), and it also publishes product pages to the
-company website.
+The company runs on \emph{Sors ERP}, built in-house, which covers items, inventory, customers, sales, purchasing and
+the point of sale (POS), and publishes product pages to the company website.
 
-During the internship I was assigned the Item module of Sors, and I built the Item module prototype that is now live in Sors
-for senior staff, ahead of its release to all users.
-This report reviews that module, which is my own earlier work, and builds an improved version as a prototype for Sors.
+When I joined, Sors had an older Item module. From 20 October 2026 I built a new one from scratch to replace it. It
+went live for senior staff on 20 November 2026 and already has the controls this report describes: quality rules, a
+stored score, a review step before publication and approval of price changes (\cref{sec:live-module}).
 
-The internship ran from \internshipperiod{} in four phases:
-\begin{description}
-  \item[September (orientation).] Learning how the office works, what the company sells and how, how the ERP is
-    used by different staff, and what my role would be.
-  \item[October (CQARS).] Building CQARS, a Content Quality Assurance and Review System: a rule-based checker,
-    issue tracker and review workflow for product and web content.
-  \item[November (AJAZZ page, ERP rebuild and Item Quality).] Building the AJAZZ product page in the first days of
-    the month, then rebuilding the core of the ERP as a separate application, then studying the Item module in
-    depth and adding CQARS's ideas to it. This is the main subject of the report.
-  \item[December (evaluation and report).] Measuring the result and writing this report.
-\end{description}
+A live ERP cannot be filled with faulty items on purpose, so to measure what these controls achieve I review the older
+module, rebuild it as a baseline in a separate application, add the controls there as Item Quality, and measure the
+difference. Unless the new module is named, ``Sors'' means the older module as I observed it on 20 November 2026.
 
-\section{Software built during the internship}
+The internship ran from 14 September to 15 December 2026 (\cref{fig:gantt}): orientation in September; CQARS in
+October (\cref{sec:other-projects}); the new Sors Item module from 20 October to 20 November; the ERP rebuild, the
+review of the older module and Item Quality in November, the main subject of this report; and the evaluation and
+report in December.
+
+\section{CQARS, the starting point}
 \label{sec:other-projects}
 
-Three pieces of software came out of the internship. This report is about the third; the other two are described
-briefly here because the third builds on what they taught me.
-
-\subsection{CQARS: Content Quality Assurance and Review System}
-
-CQARS\footnote{\url{https://github.com/srwrrr/CQARS--Content-Quality-Assurance-and-Review-System}. It was built
-locally in October and pushed to GitHub in November, so the repository history starts on 3 November.} is a web
-application that reviews the company's website content without ever writing to it. It is written in PHP~8 with a
-MySQL or MariaDB database and no framework. It:
-\begin{itemize}
-  \item imports WooCommerce product exports and other CSV or JSON files, without duplicating items on re-import;
-  \item checks every item against rules that an administrator can edit (required fields, lengths, allowed values,
-        links, image alt text, price sanity, forbidden phrases, specification consistency, SEO fields), and gives
-        each item a completeness score;
-  \item tracks every problem as an issue that can be assigned, resolved, rechecked, dismissed with a reason and
-        reopened, with a permanent history;
-  \item finds possible duplicate products and broken outbound links;
-  \item ranks issues by page views imported from Google Analytics, so the most-visited pages are fixed first;
-  \item produces a WooCommerce import file with safe, deterministic fixes for a person to review and upload;
-  \item reports progress on a dashboard whose figures match its CSV exports.
-\end{itemize}
-It has a role-based interface (administrator, reviewer, content owner), command-line tools for import, validation,
-backups and a weekly summary, continuous integration, and 213 automated tests (version 1.3.0). Its rules, scoring,
-issue lifecycle, review workflow and evaluation method are the design that Item Quality ports into the ERP
-(\cref{ch:body}).
-
-\subsection{AJAZZ Bangladesh product page}
-
-The company is the official distributor of the AJAZZ brand of keyboards, mice and gamepads in Bangladesh. I built a
-single-page promotional website for the AJAZZ range\footnote{\url{https://github.com/srwrrr/AJAZZ-WEBSITE}}. It is
-plain HTML, CSS and JavaScript, with no framework or build step. It has:
-\begin{itemize}
-  \item a hero slider and a product finder by category, with a colour-dot preview of each colourway (product art
-        is drawn as SVG and recoloured in the browser);
-  \item the company's distributor information: warranty and service centre, showrooms, a gamepad discount code and a
-        short FAQ;
-  \item a 30-second typing-speed test and a five-round reaction-time test that suggest a suitable product, with a
-        result card that can be downloaded or shared;
-  \item a ``feel the click'' area where visitors type and hear keyboard sounds with a chosen backlight colour;
-  \item a light and dark theme remembered in the browser.
-\end{itemize}
-Every product action links to the matching page on the company's online shop, which remains the place for prices,
-stock and ordering. The page holds no customer data.
-
-\subsection{Item Quality in the rebuilt ERP}
-
-The main project, and the subject of the rest of this report: a rebuild of the ERP's Item module with a quality
-layer based on CQARS.
+Item Quality is based on CQARS, a Content Quality Assurance and Review System I built in
+October\footnote{\url{https://github.com/srwrrr/CQARS--Content-Quality-Assurance-and-Review-System}. I built it
+locally in October and pushed it to GitHub in November, so the repository history starts on 3 November.}. CQARS
+checks website content against editable rules, scores each item and tracks every problem as an issue; Item Quality
+ports these ideas, with its review workflow and evaluation method, into the ERP (\cref{ch:body}).
 
 \section{Background: how an item moves through the business}
 \label{sec:item-journey}
 
-Every product the company sells starts life as a record in the Item module, and almost every other part of the
-ERP reads that record afterwards. Following one keyboard from the moment it is entered to the moment a customer
-returns it shows why.
+Every product starts as a record in the Item module, and almost every other part of the ERP reads it
+(\cref{fig:item-journey}).
 
-\begin{enumerate}
-  \item \textbf{Creation.} A catalogue editor enters the item: name, SKU, brand, category, unit, warranty and the
-        flags that say whether it can be sold, bought, returned, tracked by serial number and shown on the website.
-  \item \textbf{Pricing.} The editor, or a manager, sets the selling price, the regular (MSRP) price, the purchase
-        price and the VAT rate. In Sors these can be changed at any time, by anyone with edit rights, with no reason
-        recorded.
-  \item \textbf{Website content.} Descriptions, key features, specifications, images and SEO text are added so that
-        the item can have a product page.
-  \item \textbf{Stock.} Purchasing raises an order with a supplier. When the goods arrive, warehouse staff receive
-        them against the order, and the quantity on hand rises in that warehouse.
-  \item \textbf{Sale.} A cashier sells the item at a POS counter, or a customer orders it online. Both read the
-        item's name, price and VAT from the same record.
-  \item \textbf{Return.} If the customer brings it back, the return is checked against the item's returnable flag
-        and warranty, and a supervisor approves the refund.
-\end{enumerate}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  flow/.style={draw,rounded corners,align=center,font=\scriptsize,text width=1.95cm,minimum height=15mm,fill=gray!8},
+  >=Stealth, node distance=3.5mm]
+\node[flow] (a) {\textbf{Create}\\name, SKU, brand, flags};
+\node[flow,right=of a] (b) {\textbf{Price}\\selling, regular, purchase, VAT};
+\node[flow,right=of b] (c) {\textbf{Website}\\text, specs, images, SEO};
+\node[flow,right=of c] (d) {\textbf{Stock}\\purchase and receive};
+\node[flow,right=of d] (e) {\textbf{Sell}\\POS or online shop};
+\node[flow,right=of e] (f) {\textbf{Return}\\checked against flags};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[->] (\x) -- (\y);
+\path ([yshift=2mm]a.north west) coordinate (t);
+\draw[thick] (t) -- (t -| c.east) node[midway,above,font=\scriptsize]{written by editors};
+\draw[thick] (t -| d.west) -- (t -| f.east) node[midway,above,font=\scriptsize]{used by other staff};
+\end{tikzpicture}
+\caption{How an item record moves through the business}
+\label{fig:item-journey}
+\end{figure}
 
-The people who \emph{use} the record (cashiers, warehouse staff, purchasing officers, customers on the website)
-are rarely the people who \emph{wrote} it. A cashier cannot tell that a price is wrong until a customer
-notices, and a warehouse clerk cannot weigh a parcel whose item has no weight. This is what makes the Item
-module \emph{master data}: it is owned in one place and trusted everywhere else, so a mistake is cheap to make
-and expensive to find.
+The people who \emph{use} the record are rarely those who \emph{wrote} it: a cashier cannot tell that a price is wrong
+until a customer notices, and a warehouse clerk cannot weigh a parcel whose item has no weight. The Item module is
+therefore \emph{master data}, owned in one place and trusted everywhere, so a mistake is cheap to make and expensive
+to find.
 
-
-The Item module is the source of truth for every product. Its records are used by:
-\begin{itemize}
-  \item the POS, to sell;
-  \item the warehouse, to count stock;
-  \item purchasing, to reorder;
-  \item the website, to show product pages.
-\end{itemize}
-A single bad record is therefore visible to customers and costly inside the company. A read-only review of the live
-module (\cref{sec:observed}) found that:
-\begin{itemize}
-  \item items were published to the website at a price of \tk0, and one had a sale price above its regular price;
-  \item published items had no images, no weight and no specifications, so shipping cost and product pages were
-        incomplete;
-  \item likely duplicate items existed, one active and one inactive;
-  \item the company's own house style for product content was defined in the system but never checked;
-  \item there was no review step: saving an item published it, and prices could be changed repeatedly with no reason
-        or approval;
-  \item two screens reported different numbers for the same thing (1{,}388 vs 121 out-of-stock items).
-\end{itemize}
-None of these is a rare bug. They come from a module that accepts any data, checks none of it, and lets one person
-both edit and publish.
+In my read-only review of the older module (\cref{sec:observed}) I found items live at \tk0, a sale price above the
+regular price, items with no images, weight or specifications, likely duplicates, an unchecked house style, no review
+step, prices changed repeatedly without a reason, and screens reporting 1{,}388 and 121 out-of-stock items. They come
+from a module that accepts any data, checks none of it, and lets one person both edit and publish.
 
 \section{Motivation}
 
-I had two reasons for choosing this problem. The first is practical. I was assigned the Item module, and parts
-of the version that staff use today are my own work, so its weaknesses are partly mine to fix. Reviewing it with
-fresh eyes, as if someone else had built it, was the honest way to find out what it gets wrong.
-
-The second reason is that I had already solved a similar problem once. In October I built CQARS, which checks
-the website's content from the outside, after it has been published. Working in the ERP showed me that the
-better place for those checks is \emph{before} publication, inside the system where the data is entered. Moving
-CQARS's ideas into the Item module lets a problem be caught when the editor saves the item, not when a customer
-finds it.
-
-A third, smaller reason is that the problem can be measured. A \tk0 price either reaches the website or it does
-not. That made it possible to compare the old behaviour with the new one on the same data, rather than argue
-about which is better.
+First, my assignment was to replace the older module, so I needed to know exactly what was wrong with it. I noticed
+most of its weaknesses while building the replacement from 20~October, and on 20~November, the day the new module
+went live, wrote them down with the counts the screens showed and traced each to a requirement. That list is what the
+prototype measures against. Second, CQARS checks content \emph{after} publication; working in the ERP showed me that
+the better place is \emph{before} it, when the editor saves. Third, the problem can be measured: a \tk0 price either
+reaches the website or it does not.
 
 \section{Objectives}
 
 \begin{enumerate}
-  \item Document the Item module of Sors ERP: its screens, data and weaknesses, observed without changing anything.
-  \item Rebuild the module as a \emph{baseline} that behaves like Sors, including its weaknesses, so that any
-        improvement can be measured fairly.
-  \item Bring the ideas of CQARS into the ERP as a native \emph{Item Quality} layer:
-        \begin{itemize}
-          \item rules, a stored score and issues;
-          \item duplicate detection;
-          \item a review workflow with separation of duties and a publish gate;
-          \item controlled price changes;
-          \item consistent reporting.
-        \end{itemize}
-  \item Evaluate Item Quality against the baseline on data with known defects, and report its limits honestly.
+  \item Document the older Item module's screens, data and weaknesses without changing anything.
+  \item Rebuild it as a \emph{baseline} that behaves like Sors, weaknesses included, for a fair comparison.
+  \item Bring CQARS's ideas into the ERP as an \emph{Item Quality} layer: rules, a stored score and issues, duplicate
+        detection, review with separation of duties and a publish gate, controlled price changes and consistent
+        counts.
+  \item Evaluate Item Quality against the baseline on data with known defects, and report its limits.
 \end{enumerate}
 
 \section{Research questions}
 \label{sec:rq}
 
-The objectives lead to four questions. \Cref{sec:rq-answers} answers each one from the evidence in
-\cref{ch:results}.
+The objectives lead to four questions, answered in \cref{sec:rq-answers}.
 
 \begin{description}[style=nextline,leftmargin=1.2cm]
-  \item[RQ1] What weaknesses does the live Item module of Sors have, and which of them can software prevent?
-  \item[RQ2] Can a rule-based quality layer inside the ERP keep items with error-level defects off the website
-        without blocking items that are correct?
-  \item[RQ3] How completely does that layer detect the defects it is designed for, and does it leave alone valid
-        items that only \emph{look} wrong?
-  \item[RQ4] What does a rule-based approach miss, and what would it take to close those gaps?
+  \item[RQ1] What weaknesses did the older Item module have, and which can software prevent?
+  \item[RQ2] Can a rule-based quality layer keep items with error-level defects off the website without blocking
+        correct items?
+  \item[RQ3] How completely does it detect the defects it is designed for, and does it leave alone valid items that
+        only \emph{look} wrong?
+  \item[RQ4] What does a rule-based approach miss, and what would close those gaps?
 \end{description}
 
 \section{Scope}
 
 In scope is the Item module: categories, brands, units, attribute sets, specification templates, items, images,
-specifications, item history, and the new quality features.
-
-Out of scope are the Sors screens that add nothing new to the argument:
-\begin{itemize}
-  \item promotions, packages, barcode printing, shipping and Q\&A text templates;
-  \item competitor price watching;
-  \item the AI item builder itself (its \emph{house-style settings} are in scope and become quality rules).
-\end{itemize}
-
-The wider rebuilt ERP (inventory, sales, purchasing, POS) appears only where the Item module depends on it. All
-evaluation data is synthetic; the demonstration data is described in \cref{sec:ethics}.
+specifications, history and the new quality features. Out of scope are Sors screens that add nothing to the argument,
+such as promotions, packages, barcodes, templates and the AI item builder (whose \emph{house-style settings} become
+quality rules). The rest of the rebuilt ERP appears only where the Item module depends on it. All evaluation data is
+synthetic (\cref{sec:ethics}).
 
 \section{Contributions}
 
 \begin{itemize}
-  \item Two earlier applications for the company: CQARS, a content review system for the website, and a
-        promotional product page for the AJAZZ range (\cref{sec:other-projects}).
-  \item A written review of the live Item module listing 20 weaknesses with identifiers
-        (\cref{tab:weaknesses}).
-  \item A baseline rebuild and an Item Quality layer, with 197 automated tests.
-  \item A reproducible evaluation tool that plants known defects, decoys and blind spots in a synthetic catalogue,
-        and measures precision, recall and what reaches the website in each mode.
-  \item A small finding in my own baseline: a dashboard card could never show more than six, which is the same kind
-        of counting error as the one seen in Sors (\cref{sec:counts}).
+  \item A new Item module for Sors, live for senior staff since 20 November 2026 (\cref{sec:live-module}).
+  \item A review of the older module listing 20 weaknesses (\cref{tab:weaknesses}).
+  \item A baseline rebuild and an Item Quality layer in a separate prototype, with \testtotal{} automated tests:
+        \testkit{} came with Laravel and \testown{} were written for this project (\cref{sec:testing}).
+  \item A reproducible evaluation tool that plants defects, decoys and blind spots in a synthetic catalogue.
 \end{itemize}
 
 \section{Structure of the report}
 
-\begin{itemize}
-  \item \Cref{ch:literature} reviews related work and the university courses this project drew on.
-  \item \Cref{ch:pm} covers project management: work breakdown, schedule and cost.
-  \item \Cref{ch:method} explains the method.
-  \item \Cref{ch:body} is the main body: requirements, feasibility, design, implementation and testing.
-  \item \Cref{ch:results} presents the evaluation.
-  \item \Cref{ch:impact} discusses sustainability and social impact.
-  \item \Cref{ch:lessons} covers lessons learned.
-  \item \Cref{ch:future} covers future work.
-\end{itemize}
+\Cref{ch:literature} reviews related work, \cref{ch:pm} covers project management and \cref{ch:method} the method.
+\Cref{ch:body}, the main body, covers the new module, requirements, design, implementation and testing.
+\Cref{ch:results} presents the evaluation, \cref{ch:impact} the engineering analysis, \cref{ch:lessons} the lessons,
+and \cref{ch:future} future work and the conclusion.

@@ -6,8 +6,8 @@ import SelectInput from '@/components/app/SelectInput.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatDateTime } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
@@ -36,7 +36,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Inventory', href: '/modules/inventory/stock-summary' },
     { title: 'Stock Adjustments', href: '/modules/inventory/stock-adjustments' },
 ];
-const filters = useFilters({ warehouse_id: props.filters.warehouse_id ?? '', reason: props.filters.reason ?? '' }, route('inventory.adjustments.index'));
+const filters = useFilters(
+    { warehouse_id: props.filters.warehouse_id ?? '', reason: props.filters.reason ?? '' },
+    route('inventory.adjustments.index'),
+);
 </script>
 
 <template>
@@ -63,7 +66,15 @@ const filters = useFilters({ warehouse_id: props.filters.warehouse_id ?? '', rea
 
             <DataTable :empty="!adjustments.data.length" empty-text="No adjustments yet.">
                 <thead>
-                    <tr><th>Reference</th><th>Warehouse</th><th>Reason</th><th>Lines</th><th>Net change</th><th>By</th><th>When</th></tr>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Warehouse</th>
+                        <th>Reason</th>
+                        <th>Lines</th>
+                        <th>Net change</th>
+                        <th>By</th>
+                        <th>When</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="a in adjustments.data" :key="a.id">
@@ -71,7 +82,9 @@ const filters = useFilters({ warehouse_id: props.filters.warehouse_id ?? '', rea
                         <td>{{ a.warehouse }}</td>
                         <td class="capitalize">{{ a.reason }}</td>
                         <td>{{ a.lines }}</td>
-                        <td class="font-semibold tabular-nums" :class="a.net_change < 0 ? 'text-destructive' : 'text-emerald-600'">{{ a.net_change > 0 ? '+' : '' }}{{ a.net_change }}</td>
+                        <td class="font-semibold tabular-nums" :class="a.net_change < 0 ? 'text-destructive' : 'text-emerald-600'">
+                            {{ a.net_change > 0 ? '+' : '' }}{{ a.net_change }}
+                        </td>
                         <td>{{ a.by ?? '—' }}</td>
                         <td class="whitespace-nowrap text-muted-foreground">{{ formatDateTime(a.at) }}</td>
                     </tr>

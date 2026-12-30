@@ -99,12 +99,15 @@ function submit() {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <form class="flex flex-1 flex-col gap-5 p-4" @submit.prevent="submit">
-            <PageHeader :title="role ? `Edit role: ${role.name}` : 'Add role'" :description="`${form.permission_ids.length} of ${totalPerms} permissions selected`">
+            <PageHeader
+                :title="role ? `Edit role: ${role.name}` : 'Add role'"
+                :description="`${form.permission_ids.length} of ${totalPerms} permissions selected`"
+            >
                 <Button variant="outline" as-child type="button"><Link :href="route('acl.roles.index')">Cancel</Link></Button>
                 <Button type="submit" :disabled="form.processing">Save role</Button>
             </PageHeader>
 
-            <div class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
+            <div class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-2">
                 <FormField label="Name" :error="form.errors.name" required>
                     <Input v-model="form.name" placeholder="e.g. Store Keeper" />
                 </FormField>
@@ -123,7 +126,12 @@ function submit() {
                 <header class="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
                     <h2 class="font-medium">{{ m.name }}</h2>
                     <label class="flex items-center gap-2 text-xs text-muted-foreground">
-                        <input type="checkbox" class="size-4 rounded border-input" :checked="allOn(moduleIds(m))" @change="set(moduleIds(m), ($event.target as HTMLInputElement).checked)" />
+                        <input
+                            type="checkbox"
+                            class="size-4 rounded border-input"
+                            :checked="allOn(moduleIds(m))"
+                            @change="set(moduleIds(m), ($event.target as HTMLInputElement).checked)"
+                        />
                         Select all in module
                     </label>
                 </header>
@@ -132,7 +140,9 @@ function submit() {
                         <thead>
                             <tr class="text-left text-xs uppercase tracking-wide text-muted-foreground">
                                 <th class="px-4 py-2 font-medium">Screen</th>
-                                <th v-for="a in columns(m)" :key="a" class="px-3 py-2 text-center font-medium capitalize">{{ a.replace('-', ' ') }}</th>
+                                <th v-for="a in columns(m)" :key="a" class="px-3 py-2 text-center font-medium capitalize">
+                                    {{ a.replace('-', ' ') }}
+                                </th>
                                 <th class="px-3 py-2 text-center font-medium">All</th>
                                 <th class="px-3 py-2 text-left font-medium">Data scope</th>
                             </tr>
@@ -151,7 +161,12 @@ function submit() {
                                     <span v-else class="text-muted-foreground/40">–</span>
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
-                                    <input type="checkbox" class="size-4 rounded border-input" :checked="allOn(screenIds(s))" @change="set(screenIds(s), ($event.target as HTMLInputElement).checked)" />
+                                    <input
+                                        type="checkbox"
+                                        class="size-4 rounded border-input"
+                                        :checked="allOn(screenIds(s))"
+                                        @change="set(screenIds(s), ($event.target as HTMLInputElement).checked)"
+                                    />
                                 </td>
                                 <td class="px-3 py-2.5">
                                     <select

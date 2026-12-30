@@ -1,51 +1,30 @@
 \subsection{Stakeholders and user roles}
 \label{sec:roles}
 
-Several groups of people touch an item record, and each needs different rights. The rebuilt ERP seeds eight roles.
-\Cref{tab:roles} lists what each one may do in the Item module. Permissions are granted to roles, never to single
-users, and every grant also carries a \emph{data scope}:
-\begin{itemize}
-  \item \code{all}: every record (the administrator role);
-  \item \code{branch}: only records of the user's own branches, through the warehouses of those branches (the
-        default for every other role);
-  \item \code{own}: only records the user created (used for a cashier viewing their own invoices).
-\end{itemize}
-The catalogue itself is shared by all branches, so for the Item module the scope matters mainly in the stock figures
-on the item list, which are summed over the warehouses the viewer may see.
+The rebuilt ERP seeds eight roles (\cref{tab:roles}). Permissions go to roles, never to single users, and each grant
+has a \emph{data scope} (all records, the user's branch, or their own), which here mainly affects stock figures.
 
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{11.9cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.76cm}>{\raggedright\arraybackslash}p{10.95cm}@{}}
 \caption{Seeded roles and their rights in the Item module}\label{tab:roles}\\
 \toprule
 Role & What it may do in the Item module \\
 \midrule\endfirsthead
 \toprule Role & What it may do in the Item module \\ \midrule\endhead
-Administrator & Every Item permission except \code{item.items.publish-direct}. Approves publication and price
-  changes, edits quality rules and runs the full check. Data scope \code{all}. \\
-Manager & Every permission of the Item, Inventory, Customer, Sale, Purchase and POS modules, again except
-  \code{item.items.publish-direct}; also views audit logs and users. Can approve, so a manager is the usual
-  reviewer. \\
-Website Moderator & Every Item permission except \code{item.items.approve} and creating, editing or deleting
-  quality rules; in addition, \code{item.items.publish-direct}. Builds item pages and publishes them without a
-  second approver, but the error gate still applies. \\
-Staff & View permissions only (\code{.view}) across Item, Inventory, Customer, Sale and Purchase. Sees items, scores
-  and issues but cannot act on them. \\
-Cashier & \code{item.items.view} only, plus the POS screens. \\
-Sales Supervisor & \code{item.items.view} only, plus sales and customers. \\
-Purchasing & \code{item.items.view} only, plus the purchase screens. \\
-Warehouse Staff & \code{item.items.view} only, plus stock operations and serial numbers. \\
+Administrator & All Item rights except direct publishing; approves, edits rules. \\
+Manager & All rights in every module except direct publishing; the usual reviewer. \\
+Website Moderator & Item rights except approving and rules, plus direct publishing of own items. \\
+Staff & View only. \\
+Cashier, Sales Supervisor, Purchasing, Warehouse Staff & View items, plus their own work screens. \\
 \bottomrule
 \end{longtable}
 
-Direct publishing is the one right that no wildcard hands out. Even a user with full access does not get it, because
-the check reads the permission from the user's role rather than from the full-access flag. This keeps the two-person
-rule for administrators and managers, and makes the exception the company asked for an explicit, visible grant.
+Direct publishing is the one right no wildcard grants, which keeps the two-person rule for administrators and
+managers.
 
 \subsection{Use cases}
 \label{sec:usecases}
 
-\Cref{fig:usecases} shows the main use cases of the Item module with Item Quality, and \cref{tab:usecases}
-describes seven of them step by step. The catalogue editor is any user with \code{item.items.create} or
-\code{item.items.update}; the reviewer is any user with \code{item.items.approve}.
+\Cref{fig:usecases} shows the main use cases and \cref{tab:usecases} describes seven step by step.
 
 \begin{figure}[ht]
 \centering
@@ -89,72 +68,53 @@ everything a catalogue editor can)}
 \end{figure}
 
 {\footnotesize
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.19cm}>{\raggedright\arraybackslash}p{2.29cm}%
->{\raggedright\arraybackslash}p{3.89cm}>{\raggedright\arraybackslash}p{3.69cm}>{\raggedright\arraybackslash}p{2.09cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.02cm}>{\raggedright\arraybackslash}p{2.11cm}%
+>{\raggedright\arraybackslash}p{3.40cm}>{\raggedright\arraybackslash}p{3.30cm}>{\raggedright\arraybackslash}p{2.04cm}@{}}
 \caption{Use case descriptions}\label{tab:usecases}\\
 \toprule
 Use case and actor & Precondition & Main flow & Alternative and failure flows & Postcondition \\
 \midrule\endfirsthead
 \toprule Use case and actor & Precondition & Main flow & Alternative and failure flows & Postcondition \\ \midrule\endhead
 \textbf{UC-1 Create or edit an item.} Catalogue editor &
-Signed in with an active account and \code{item.items.create} or \code{.update}. &
-The editor fills in the form sections and saves. The server validates the input, then stores the item row,
-categories, variants and specification rows in one transaction. Item history records the creation or every changed
-field. The checker scores the item and opens an issue per failed rule; the duplicate scan runs across the catalogue. &
-Invalid input returns the form with messages (for example a SKU already in use, or a variant combination that
-repeats). A price or status change without a reason is refused. If website content changed on an approved or
-in-review item, it goes back to draft and comes off the website. &
-Item saved with a stored score and an up-to-date issue list. \\
+Active account with create or update right. &
+Fill in the form and save; the item is stored with its history, scored and scanned for duplicates. &
+Invalid input returns messages; a price change without a reason is refused. &
+Saved, with score and issues up to date. \\
 \midrule
 \textbf{UC-2 Submit for review.} Catalogue editor &
-Publish gate on; review status is draft or needs changes. &
-The editor presses Submit. The system counts the item's live error-level issues; with none, it creates a pending
-\code{item.publish} approval request and sets the status to in review. &
-With errors: ``Fix the $n$ error-level quality issue(s) before submitting for review.'' A wrong status, or the gate
-switched off, is refused with its own message. &
-Item in review with one pending request. \\
+Gate on; status draft or needs changes. &
+Press Submit; with no error-level issues, a review request is created. &
+With errors: ``Fix the $n$ error-level quality issue(s) before submitting for review.'' &
+In review, one pending request. \\
 \midrule
 \textbf{UC-3 Approve or send back.} Reviewer &
-Item in review with a pending request. &
-The reviewer approves. The system checks the approve permission, that the reviewer is not the requester, that they did
-not edit the item's website content since its last approval, and that no error-level issue is open. The request is
-approved and audited; if the item is marked ``available online'', it goes live. &
-Own request: ``You cannot approve your own request. Ask someone else.'' Recent editor: ``You edited this item since
-its last approval, so someone else must approve it.'' Send back needs a note; the request is rejected and the item
-moves to needs changes. &
-Approved (live if marked online) or needs changes. \\
+Item in review. &
+Approve; the system checks the permission, that the reviewer did not request or edit it, and that no error is open. &
+Own request or recent edit: refused. Send back needs a note. &
+Approved (live if online) or needs changes. \\
 \midrule
 \textbf{UC-4 Publish directly.} Website moderator &
-The role holds \code{item.items.publish-direct}; status is draft, needs changes or in review. &
-The moderator presses Publish. With no error-level issue, the system reuses the pending request or creates one, marks
-it approved with the moderator as the decider, and sets the item to approved; it goes live if marked online. &
-Open errors: ``Fix the $n$ error-level quality issue(s) before publishing.'' A user without the grant: ``Only a
-website moderator can publish without review.'' &
-Approved; history shows who published. \\
+Holds \code{item.items.publish-direct}. &
+Press Publish; with no errors, the moderator is recorded as decider. &
+Open errors or no grant: refused with a message. &
+Approved; history names the moderator. \\
 \midrule
-\textbf{UC-5 Work a quality issue.} User with \code{item.quality-issues.update} &
-The issue is open. &
-The user assigns it to an active user (open $\to$ in progress), fixes the item, and marks it resolved. A recheck runs
-the item's rules: if the rule passes the issue closes, otherwise it returns to in progress. &
-Dismiss with a reason when the rule does not fit; the issue is then not raised again until someone reopens it.
-Saving a fixed item closes the issue without any manual step. &
-Issue closed or dismissed, with every move in its history. \\
+\textbf{UC-5 Work a quality issue.} Issue editor &
+Issue open. &
+Assign, fix, resolve; a recheck closes it if the rule passes. &
+Dismiss with a reason if the rule does not fit. &
+Closed or dismissed, with history. \\
 \midrule
 \textbf{UC-6 Change a price.} Editor, then reviewer &
-Item Quality mode; the item exists. &
-The editor changes a price and gives a reason. A small change is applied at once and the reason is stored next to the
-field in item history. A selling-price change above the limit is parked: the rest of the form is saved, the old price
-stays, and a second person later approves it. &
-No reason: ``Say why you are changing: \ldots''. The requester cannot approve their own change. Rejecting needs a
-comment and keeps the old price. A newer request cancels an older pending one. &
-Price changed with a recorded reason, or unchanged with a decided request. \\
+Item Quality mode. &
+Change the price with a reason; a change above the limit waits for a second person. &
+No reason: refused. Rejection keeps the old price. &
+Changed with a reason, or unchanged. \\
 \midrule
 \textbf{UC-7 Edit quality rules.} Administrator &
-\code{item.quality-rules.create}, \code{.update} or \code{.delete}. &
-The administrator adds or edits a rule: name, field, type, parameters, severity, category and an optional scope. On
-save the whole catalogue is checked again and the result is shown as items checked, issues opened and issues closed. &
-Parameters that do not suit the type are refused. The built-in duplicate rule can be tuned but not retyped or
-deleted. A rule that has raised issues cannot be deleted, only switched off, so the issue history keeps its rule. &
+Rule create, update or delete right. &
+Add or edit a rule; the catalogue is re-checked. &
+Unsuitable parameters refused; rules with issues can only be switched off. &
 Rules, scores and issues agree. \\
 \bottomrule
 \end{longtable}

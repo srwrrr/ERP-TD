@@ -40,7 +40,7 @@ const submit = () => form.post(route('purchase.requisitions.store'));
                 <Button type="submit" :disabled="form.processing">Submit requisition</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-3">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-3">
                 <FormField label="For warehouse" :error="form.errors.warehouse_id" required>
                     <SelectInput v-model="form.warehouse_id">
                         <option value="" disabled>Select warehouse…</option>
@@ -51,7 +51,7 @@ const submit = () => form.post(route('purchase.requisitions.store'));
                 <FormField label="Notes" :error="form.errors.notes"><Input v-model="form.notes" /></FormField>
             </section>
 
-            <section class="rounded-xl border bg-card shadow-sm p-4">
+            <section class="rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="mb-3 font-medium">Items</h2>
                 <LineItemsEditor v-model="form.items" :items="items" qty-key="quantity" qty-label="Quantity" :errors="form.errors" />
             </section>

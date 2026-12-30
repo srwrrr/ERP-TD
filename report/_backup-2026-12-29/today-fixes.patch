@@ -1,0 +1,404 @@
+diff --git a/report/chapters/01-introduction.tex b/report/chapters/01-introduction.tex
+index 60c6a0c..c48ecbd 100644
+--- a/report/chapters/01-introduction.tex
++++ b/report/chapters/01-introduction.tex
+@@ -12,9 +12,18 @@ Day-to-day operations run on \emph{Sors ERP}, an ERP system that the company dev
+ inventory, customers, sales, purchasing and the point of sale (POS), and it also publishes product pages to the
+ company website.
+ 
+-During the internship I was assigned the Item module of Sors, and I built the Item module prototype that is now live in Sors
+-for senior staff, ahead of its release to all users.
+-This report reviews that module, which is my own earlier work, and builds an improved version as a prototype for Sors.
++During the internship I was assigned the Item module of Sors. I built the new Item module that is now live in Sors
++for senior staff, ahead of its release to all users; it was already in use before 20~November 2026. That live module is
++my main deliverable to the company, and \cref{sec:live-module} shows it.
++
++This report then does two things with it, in this order:
++\begin{enumerate}
++  \item On 20~November I reviewed the live module, read-only, as if someone else had built it, and recorded its
++        weaknesses (\cref{sec:observed}).
++  \item From 20 to 24~November I built a separate prototype that copies the module and adds a quality layer aimed at
++        those weaknesses. The prototype is not what staff use; it is where the improvements were built and measured
++        before they are proposed for Sors.
++\end{enumerate}
+ 
+ The internship ran from \internshipperiod{} in four phases:
+ \begin{description}
+@@ -134,9 +143,11 @@ both edit and publish.
+ 
+ \section{Motivation}
+ 
+-I had two reasons for choosing this problem. The first is practical. I was assigned the Item module, and parts
+-of the version that staff use today are my own work, so its weaknesses are partly mine to fix. Reviewing it with
+-fresh eyes, as if someone else had built it, was the honest way to find out what it gets wrong.
++I had two reasons for choosing this problem. The first is practical. I was assigned the Item module, and the
++version that senior staff use today is my own work, so its weaknesses are mine to fix. Once it was in use, reviewing
++it with fresh eyes, as if someone else had built it, was the honest way to find out what it gets wrong. The review
++came first and the prototype second, so every improvement in the prototype answers a weakness found in the module
++that was already live.
+ 
+ The second reason is that I had already solved a similar problem once. In October I built CQARS, which checks
+ the website's content from the outside, after it has been published. Working in the ERP showed me that the
+@@ -200,9 +211,11 @@ evaluation data is synthetic; the demonstration data is described in \cref{sec:e
+ \begin{itemize}
+   \item Two earlier applications for the company: CQARS, a content review system for the website, and a
+         promotional product page for the AJAZZ range (\cref{sec:other-projects}).
++  \item The new Item module in Sors, live for senior staff (\cref{sec:live-module}).
+   \item A written review of the live Item module listing 20 weaknesses with identifiers
+         (\cref{tab:weaknesses}).
+-  \item A baseline rebuild and an Item Quality layer, with 197 automated tests.
++  \item A baseline rebuild and an Item Quality layer in a separate prototype, with \testtotal{} automated tests, of
++        which \testown{} were written for this project and \testkit{} came with Laravel (\cref{sec:test-inventory}).
+   \item A reproducible evaluation tool that plants known defects, decoys and blind spots in a synthetic catalogue,
+         and measures precision, recall and what reaches the website in each mode.
+   \item A small finding in my own baseline: a dashboard card could never show more than six, which is the same kind
+diff --git a/report/chapters/03-project-management.tex b/report/chapters/03-project-management.tex
+index 24712ea..4960055 100644
+--- a/report/chapters/03-project-management.tex
++++ b/report/chapters/03-project-management.tex
+@@ -204,7 +204,7 @@ Risk & Likelihood & Impact & Response \\
+ Changes to the live system & Low & High & Improvements built in a separate prototype; the live system only observed, read-only, screen by screen \\
+ Company data in the project & Medium & High & No internal records copied; evaluation data fully invented; demo uses only public brand and product listings \\
+ Scope creep (whole ERP) & High & Medium & One module studied in depth; other modules only where needed \\
+-Changes breaking earlier work & High & Medium & Automated tests from the first day (197 at the end) \\
++Changes breaking earlier work & High & Medium & Automated tests from the first day (\testtotal{} at the end, \testown{} of them written for this project) \\
+ Over-claiming results & Medium & High & Blind spots added to the evaluation; threats to validity stated in \cref{sec:validity} \\
+ Docker Desktop stopping during work & Medium & Low & Happened several times; restarted it and re-ran the interrupted command. No data was lost because the database runs in a named volume \\
+ Front-end dev server freezing the browser & Medium & Low & Happened early on; switched to production builds of the front end, with the dev server kept as an optional profile \\
+diff --git a/report/chapters/04-methodology.tex b/report/chapters/04-methodology.tex
+index bf1215b..04948d0 100644
+--- a/report/chapters/04-methodology.tex
++++ b/report/chapters/04-methodology.tex
+@@ -109,7 +109,7 @@ Three principles guided the design.
+     \begin{itemize}
+       \item Every rule type has a unit test.
+       \item Every workflow transition and permission has a feature test that goes through HTTP, as a user would.
+-      \item The suite has 197 tests and 1{,}257 assertions, and was run after every change.
++      \item The suite has \testtotal{} tests and 1{,}257 assertions, and was run after every change. \testkit{} of the tests came with Laravel (sign-in tests and two placeholders); the other \testown{} were written for this project.
+     \end{itemize}
+   \item \textbf{Small, reviewed commits} with plain messages, so the history doubles as a project log
+         (\cref{fig:gantt}).
+@@ -192,6 +192,44 @@ Docker Compose & Identical local environment for app, database, queue and front-
+ PHPUnit & Unit and feature tests \\
+ Git & Version control \\
+ \LaTeX{}, TikZ, pgfgantt & This report and its diagrams \\
++Claude Code (Anthropic) & AI assistant for code, tests and report drafts (\cref{sec:ai-use}) \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
++
++\section{Use of AI tools}
++\label{sec:ai-use}
++
++I used one AI tool, Claude Code, Anthropic's coding assistant, in Visual Studio Code. I used no other AI tool. This
++section states what it did and what I did, so that the speed of the build can be read correctly: the ERP core was
++committed on 14--15~November, the Item baseline on 20~November and the Item Quality layer on 23--24~November
++(\cref{fig:gantt}). That pace was possible because the assistant wrote most of the code.
++
++\paragraph{What the assistant did.}
++\begin{itemize}
++  \item \textbf{Code and tests.} It wrote most of the source code of the prototype (the rebuilt ERP core, the Item
++        baseline and Item Quality) and most of the \testown{} project tests, from my instructions, and it ran the
++        test suite and the evaluation tool.
++  \item \textbf{Report.} It drafted large parts of the text of this report, its tables and its diagrams, from my
++        notes, the code and the evaluation outputs. I edited and checked the drafts.
++  \item \textbf{Observation.} On 20~November it navigated and read the live Item module in my own logged-in browser
++        session, read-only, while I watched, and it helped record the counts in \cref{tab:weaknesses}. It also took
++        the screenshots in \cref{sec:live-module}. Nothing was created, edited or saved, and no data was bulk
++        downloaded.
++\end{itemize}
++
++\paragraph{What I did.}
++\begin{itemize}
++  \item built the Item module that is live in Sors (\cref{sec:live-module});
++  \item chose the Item module as the subject, limited the work to that one module, and decided to port CQARS into
++        the ERP;
++  \item made the main design decisions: \todo{name two or three decisions you made yourself and can defend in the
++        viva, for example keeping the baseline's weaknesses for a fair comparison};
++  \item reviewed the generated code, ran it, and committed it myself;
++  \item checked the results and the claims in this report, and wrote \todo{list the sections you wrote yourself,
++        for example the acknowledgement and \cref{ch:lessons}}.
++\end{itemize}
++\todo{Check every point above and correct anything that is not accurate. State whether Claude Code was also used for
++the live Sors Item module, CQARS and the AJAZZ page (\cref{sec:other-projects}), and for what. Then check the
++wording against the university's policy on AI use.}
++
+diff --git a/report/chapters/05-body.tex b/report/chapters/05-body.tex
+index 0c6f028..ba479fb 100644
+--- a/report/chapters/05-body.tex
++++ b/report/chapters/05-body.tex
+@@ -1,12 +1,88 @@
+ \chapter{Analysis, Design and Implementation}
+ \label{ch:body}
+ 
++% ═══════════════════════════════════════════════════════════════════════════
++\section{The Item module I built for Sors}
++\label{sec:live-module}
++
++The new Item module in Sors is my deliverable to the company. It was in use by senior staff before 20~November
++2026 and is due to be released to all users. \todo{One or two sentences in your own words: when it went live, who
++the senior staff are (roles, how many), and what they use it for day to day.}
++
++\Cref{fig:sors-list,fig:sors-dashboard,fig:sors-form,fig:sors-item} show it as it was on 29~December 2026. They
++were taken read-only from my own account and are shown with the company's permission. \todo{Get written approval
++from the company supervisor for these screenshots and for \cref{tab:weaknesses}, then delete this note.}
++
++\begin{description}
++  \item[Items list (\cref{fig:sors-list}).] Summary cards for total, active, low-stock and out-of-stock items; a
++    search by name or SKU; filters for type, category, brand, status and stock; and per-row actions to view, edit,
++    open the product page on the website, activate or deactivate, and delete. Export, import and barcode tools sit
++    above the list.
++  \item[Items dashboard (\cref{fig:sors-dashboard}).] Totals for a chosen period (7, 14 or 28 days), new items by
++    day and by weekday, the split between active and inactive items, and the catalogue by item type.
++  \item[Item form (\cref{fig:sors-form}).] Three steps: ERP data, website data, and review and save. A completeness
++    bar updates while the editor types; the SKU field shows the company's SKU format; behaviour flags (purchasable,
++    saleable, track inventory, returnable, serialised, non-stockable, bundle) are set on the first step. An item can
++    be saved as a draft.
++  \item[Item page (\cref{fig:sors-item}).] Summary cards for stock, selling and regular price, variants, reviews and
++    images, then tabs for the overview, variants, specifications, video reviews, shipping and returns, drivers,
++    related products, customer reviews and the field-level change history.
++\end{description}
++
++The dashboard counts all 1{,}552 current items as created in mid-December, and the list shows 1{,}552 items where
++the review below counted 2{,}194. \todo{Say why: for example, a re-import of the catalogue in mid-December.} The
++counts in \cref{sec:observed} are therefore the 20~November figures, not today's.
++
++\paragraph{How the prototype differs.} The prototype built in the rest of this chapter copies the live module's
++data model and main screens, and adds what the live module does not have:
++\begin{itemize}
++  \item quality rules, a stored quality score and an issue queue (\cref{sec:design});
++  \item duplicate detection;
++  \item a review step in which a second person approves publication, and a publish gate that refuses items with
++        errors;
++  \item a reason for every price change, and a second person's approval for large ones;
++  \item one shared source for the counts that the dashboard and lists show.
++\end{itemize}
++In the other direction, the live module has screens that the prototype leaves out because they add nothing to the
++argument: video reviews, drivers, related products, shipping and Q\&A templates, promotions, packages, barcode tools,
++price drops, the AI item builder and the user guide. The live module runs on the company's real catalogue; the
++prototype has only invented and demonstration data.
++
++\paragraph{In use.} \todo{Add one line from your company supervisor or a senior staff member confirming that the
++module is in use, with their name and role and the date, for example as a short quotation.}
++
++\begin{figure}[p]
++\centering
++\includegraphics[width=\textwidth]{figures/sors-items-list.jpg}
++\caption{The live Item module in Sors: items list (29 December 2026)}
++\label{fig:sors-list}
++\vspace{6mm}
++\includegraphics[width=\textwidth]{figures/sors-items-dashboard.jpg}
++\caption{The live Item module in Sors: items dashboard}
++\label{fig:sors-dashboard}
++\end{figure}
++
++\begin{figure}[p]
++\centering
++\includegraphics[width=\textwidth]{figures/sors-item-form.jpg}
++\caption{The live Item module in Sors: first step of the item form, with the completeness bar}
++\label{fig:sors-form}
++\vspace{6mm}
++\includegraphics[width=\textwidth]{figures/sors-item-page.jpg}
++\caption{The live Item module in Sors: item page}
++\label{fig:sors-item}
++\end{figure}
++
+ % ═══════════════════════════════════════════════════════════════════════════
+ \section{The Item module as observed in Sors ERP}
+ \label{sec:observed}
+ 
+-The live Item module was reviewed on 20~November 2026 through my own account, read-only. Counts below are what the
+-screens showed that day. Product names are left out on purpose.
++The live Item module described in \cref{sec:live-module} was already in use by senior staff when I reviewed it on
++20~November 2026, through my own account and read-only. The review was not used to design that module, which was
++built before it. It was used to design the prototype, which I started the same day and finished on 24~November
++(\cref{fig:gantt}). Counts below are what the screens showed on 20~November. Product names are left out of the table
++on purpose. \todo{Confirm that the company agrees to this table being published in a report that will be kept in
++the university library.}
+ 
+ \subsection{Screens and data}
+ 
+@@ -160,6 +236,7 @@ The baseline keeps Sors's gaps on purpose:
+ 
+ % ═══════════════════════════════════════════════════════════════════════════
+ \section{Design}
++\label{sec:design}
+ 
+ \subsection{Architecture}
+ 
+@@ -551,7 +628,7 @@ the demonstration data (\cref{sec:ethics}).
+ \section{Testing}
+ \label{sec:testing}
+ 
+-The whole application has 197 automated tests with 1{,}257 assertions, all passing. \Cref{tab:tests} lists those for
++The whole application has \testtotal{} automated tests with 1{,}257 assertions, all passing. Of these, \testkit{} came with Laravel: 21 sign-in and account tests from the starter kit and 2 placeholders (\cref{tab:test-inventory}); the other \testown{} were written for this project. \Cref{tab:tests} lists those for
+ the Item module.
+ \begin{itemize}
+   \item Feature tests go through HTTP as a signed-in user with a real role, so they also test permissions.
+diff --git a/report/chapters/06-results.tex b/report/chapters/06-results.tex
+index 4ee0d63..aae2093 100644
+--- a/report/chapters/06-results.tex
++++ b/report/chapters/06-results.tex
+@@ -133,9 +133,22 @@ Total live & 912 & 771 \\
+ \end{tabular}
+ \end{table}
+ 
+-\Cref{tab:publishing} gives the main practical result. In the baseline every item marked online went live, including
+-all 141 with an error such as a \tk0 price or no images. With Item Quality none of them did: all 141 were refused at
+-``submit for review'', before any reviewer's time was spent. No clean item was blocked.
++In the baseline every item marked online went live, including all 141 with an error such as a \tk0 price or no
++images. With Item Quality none of them did: all 141 were refused at ``submit for review'', before any reviewer's time
++was spent. No clean item was blocked.
++
++These numbers are largely true by design, and should be read that way. The baseline is built to publish everything,
++and the gate is built to refuse any item with an open error. Once detection is perfect, as it is on this data
++(\cref{tab:detection}), the result had to be 141 against 0. \Cref{tab:publishing} is therefore not a measured
++improvement. What it does show is narrower:
++\begin{itemize}
++  \item the gate works end to end through the real code (saving, checking, submitting, approving and publishing),
++        not only in unit tests;
++  \item it blocks no clean item, so it does not get in the way of correct work;
++  \item warnings and blind spots pass through unchanged, so the gate is only as good as the rules behind it.
++\end{itemize}
++How many real error items the gate would stop depends on real-world detection, which this evaluation does not
++measure (\cref{sec:validity}).
+ 
+ Items with only warning-level problems (house style, missing weight, alt text) went live in both modes. That is the
+ design: warnings lower the score and are visible to the reviewer, but do not stop sales.
+@@ -191,7 +204,7 @@ FR-Q10 & One counting service on four screens; test with tricky stock data & Met
+ NFR-1, NFR-2 & Permission per route; append-only issue events; audit log & Met \\
+ NFR-3 & 11.4\,s for 1{,}569 items; about 40\,s estimated for 5{,}000 & Met (estimated) \\
+ NFR-4 & Plain-language messages; responsive layout & Met (not user-tested) \\
+-NFR-5 & 197 tests; evaluation tool & Met \\
++NFR-5 & \testtotal{} tests (\testown{} written for this project, \testkit{} from Laravel); evaluation tool & Met \\
+ NFR-6 & Synthetic data throughout & Met \\
+ \bottomrule
+ \end{tabularx}
+@@ -302,7 +315,9 @@ warning catches items with no brand, but brands placed inside the category tree
+   \item[RQ2] \emph{Can a rule-based layer keep error items off the website without blocking correct ones?}
+     On the synthetic catalogue, yes. None of the 141 items with an error-level defect went live, against all 141
+     in the baseline, and all 486 clean items were published (\cref{tab:publishing}). The same held in the larger
+-    run of 1{,}569 items, where none of the 283 error items went live.
++    run of 1{,}569 items, where none of the 283 error items went live. Because detection on this data is perfect,
++    this result follows from the design; it shows that the gate works end to end and blocks no clean item, not how
++    many real error items it would stop.
+   \item[RQ3] \emph{How completely are the designed-for defects detected, and are decoys left alone?}
+     All 464 expected flags were raised and none of the 155 decoys was flagged (\cref{tab:detection}). Because the
+     same person wrote the rules and the data, this shows that the rules are implemented correctly, not how well
+@@ -320,7 +335,8 @@ warning catches items with no brand, but brands placed inside the category tree
+   \item \textbf{The same person wrote the rules and the test data.} The planted defects are exactly the kinds of
+     problem the rules were written for. The perfect detection scores therefore show that the rules are
+     \emph{implemented correctly} and do not fire on look-alike valid data. They do \emph{not} show how many real
+-    problems in the Sors catalogue the rules would catch.
++    problems in the Sors catalogue the rules would catch. The same applies to \cref{tab:publishing}: with perfect
++    detection, 141 against 0 follows from how the two modes are built.
+   \item \textbf{Blind spots are real.} Four common kinds of problem were invisible to the rule set: filler text,
+     wrong categories, meaningless alt text and cross-brand duplicates. All 78 such items went live in both modes.
+   \item \textbf{Synthetic evaluation data.} No company data was used in the evaluation. Only one house-style value (a name of 50--60
+diff --git a/report/chapters/07-impact.tex b/report/chapters/07-impact.tex
+index 5f459f7..6e1dee3 100644
+--- a/report/chapters/07-impact.tex
++++ b/report/chapters/07-impact.tex
+@@ -91,4 +91,7 @@ own account, and automated scraping was avoided.
+   \item The demonstration data uses the company's public brand list and the names and prices of 20 keyboards and
+         mice from its public website. I copied these by hand so the demo would look familiar to staff. All other
+         demo products, and all people in the software, are invented.
++  \item The screenshots of the live module in \cref{sec:live-module} show real product names, SKUs and prices as
++        they appear on staff screens. They are included with the company's permission, and no other record from
++        the live system is reproduced.
+ \end{itemize}
+diff --git a/report/chapters/body/testing-detail.tex b/report/chapters/body/testing-detail.tex
+index bc82d94..b365f07 100644
+--- a/report/chapters/body/testing-detail.tex
++++ b/report/chapters/body/testing-detail.tex
+@@ -34,7 +34,9 @@ I ran the whole suite after every change. A change was finished only when every
+ 
+ \Cref{tab:test-inventory} lists every test file in the project, grouped by purpose. The counts are test methods.
+ Some methods run several cases through a data provider, so the number of test cases that PHPUnit reports,
+-\testtotal{}, is larger than the 177 methods listed here.
++\testtotal{}, is larger than the 177 methods listed here. Of the 177 methods, \testkit{} were not written by me: 21
++came with the Laravel starter kit (sign-in and account) and 2 are the framework's example placeholders. Every data
++provider case belongs to my own tests, so the project's own share of the \testtotal{} cases is \testown{}.
+ 
+ \begingroup\small
+ \begin{longtable}{@{}p{5.35cm}p{1.15cm}p{8.51cm}@{}}
+diff --git a/report/frontmatter/abstract.tex b/report/frontmatter/abstract.tex
+index 330e79c..9bcf0a7 100644
+--- a/report/frontmatter/abstract.tex
++++ b/report/frontmatter/abstract.tex
+@@ -3,8 +3,9 @@
+ 
+ Product data in an enterprise resource planning (ERP) system feeds the shop counter, the warehouse and the company
+ website at the same time, so a mistake in one item record spreads everywhere. This report studies one module of the
+-ERP used at \company{}, the Item module, which holds 2{,}194 products. A read-only review of the live system found
+-recurring problems:
++ERP used at \company{}, the Item module, which held 2{,}194 products when it was reviewed. I built the current
++version of this module during the internship, and senior staff already use it. A read-only review of the live module
++on 20~November 2026 found recurring problems:
+ \begin{itemize}
+   \item items published to the website at a price of zero, or with a sale price above the regular price;
+   \item missing images, weights and specifications, and likely duplicate items;
+@@ -30,8 +31,8 @@ The system was evaluated on a synthetic catalogue of 941 items with 437 planted
+ raised all 464 expected flags with no false alarms on 155 valid items designed to look suspicious. It kept all 141
+ items with error-level defects off the website, where the baseline published every one of them, and it blocked none
+ of the 486 clean items. It did not detect four kinds of problem for which no rule exists (78 items). Because the
+-same person wrote the rules and the test data, these figures show that the rules are implemented correctly, not how
+-well they would do on real data. A reviewed sample of real items is the main next step.
++same person wrote the rules and the test data, these figures show that the rules and the publish gate work
++correctly end to end, not how well they would do on real data. A reviewed sample of real items is the main next step.
+ 
+ \bigskip
+ \noindent\textbf{Keywords:} ERP, product information, data quality, rule-based validation, separation of duties,
+diff --git a/report/frontmatter/attestation.tex b/report/frontmatter/attestation.tex
+index fd5b6bd..a152163 100644
+--- a/report/frontmatter/attestation.tex
++++ b/report/frontmatter/attestation.tex
+@@ -5,12 +5,16 @@ I declare that this internship report, \emph{\reporttitle}, is my own work, carr
+ \company{}. Where I used the work of others it is cited. The report has not been submitted for any other degree or
+ qualification.
+ 
+-The software described here was written for this project. AI coding assistance was used during development and
+-writing; I reviewed, tested and take responsibility for all of the work presented. \todo{Check your university's
+-policy on disclosing AI assistance and adjust this sentence to match it.}
++The software described here was written for this project. I used one AI tool, Claude Code (Anthropic). It wrote
++most of the prototype's code and tests from my instructions, drafted large parts of this report, and operated my
++browser, read-only, when the live module was observed and photographed. \Cref{sec:ai-use} states in detail what it did
++and what I did. I reviewed, tested and take responsibility for all of the work presented. \todo{Check this against
++your university's policy on disclosing AI assistance.}
+ 
+-No confidential company data, source code or customer information appears in this report. Observations of the
+-company's ERP were made read-only through my own account, and all figures quoted from it are screen totals, not records.
++No customer information or company source code appears in this report. Observations of the company's ERP were made
++read-only through my own account. Figures quoted from it are screen totals; the screenshots in
++\cref{sec:live-module} show the live module, including some product names, with the company's permission.
++\todo{Get that permission in writing before submission.}
+ 
+ \vspace{2cm}
+ \noindent\rule{6cm}{0.4pt}\\
+diff --git a/report/frontmatter/transmittal.tex b/report/frontmatter/transmittal.tex
+index 7b939aa..428023f 100644
+--- a/report/frontmatter/transmittal.tex
++++ b/report/frontmatter/transmittal.tex
+@@ -25,7 +25,8 @@ synthetic catalogue.
+ 
+ The evaluation uses an invented catalogue. The demonstration data uses the company's public brand list and the
+ names and prices of 20 products from its public website; everything else is invented. No internal records or
+-customer data were copied.
++customer data were copied. Screenshots of the live Item module, which I built and which senior staff now use, are
++included with the company's permission.
+ 
+ I hope the report meets the requirements of the internship programme. I would be glad to explain any part of it.
+ 
+diff --git a/report/main.tex b/report/main.tex
+index f765b23..e7d3806 100644
+--- a/report/main.tex
++++ b/report/main.tex
+@@ -50,6 +50,8 @@
+ }
+ \ExplSyntaxOff
+ \newcommand{\testtotal}{197}            % PHPUnit test cases (php artisan test, 22 Dec 2026)
++\newcommand{\testkit}{23}               % of those, shipped with Laravel: 21 starter-kit sign-in tests + 2 ExampleTest placeholders
++\newcommand{\testown}{174}              % written for this project (\testtotal - \testkit)
+ \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+ \newcolumntype{L}{>{\raggedright\arraybackslash}X}
+ 

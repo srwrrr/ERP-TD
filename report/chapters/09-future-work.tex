@@ -3,111 +3,66 @@
 
 \section{Future work}
 
-Each item below says what would be done and how its effect would be measured, so that the next round of work
-can be judged in the same way as this one.
+Each item says what would be done and how its effect would be measured.
 
 \begin{enumerate}
-  \item \textbf{Audit a real sample.} With the supervisor's permission, review about 30 real items by hand,
-    record every problem, and compare with what Item Quality flags. This gives a real-world recall figure, the main
-    gap in \cref{sec:validity}.
-
-    \emph{Measured by:} the share of problems found by hand that Item Quality also flags (real-world recall), and
-    the share of its flags that the reviewer agrees with (real-world precision). The audit should be done by a
-    person who did not write the rules.
-  \item \textbf{Close the blind spots.}
-    \begin{itemize}
-      \item A placeholder-text rule: a list of filler phrases, and a check for repeated sentences.
-      \item A category-fit check: specifications compared with the category's template.
-      \item An alt-text rule that rejects file names.
-      \item Cross-brand duplicate matching on normalised model numbers.
-      \item A suffix-aware duplicate test that ignores words such as ``version 2'', ``v2'' or ``new'' before
-            comparing names, so the IQ-5 pattern seen in Sors is caught.
-    \end{itemize}
-    Each would be measured with new planted defects.
-
-    \emph{Measured by:} moving each blind-spot type into the planted defects of the evaluation tool and checking
-    that it is now caught, while the existing decoys still raise no flags. A new decoy should be added for each
-    new rule, for example a description that legitimately repeats a phrase.
-  \item \textbf{Keep the approved version live.} Today, editing a live item takes it offline until it is approved
-    again. Versioning the website content would let the approved version stay live while a draft is reviewed.
-
-    \emph{Measured by:} the time an item spends offline because of an edit, taken from the audit log of
-    unpublishing, before and after the change. The target is zero for items whose new draft has no errors.
-  \item \textbf{Cumulative price limits.} The 20\% approval limit can be avoided with several small changes; a limit
-    on the total change over, say, seven days would close that gap.
-
-    \emph{Measured by:} a test that makes three 10\% cuts in a row and expects the third to wait for approval, and
-    a count of price changes that needed approval in the first month of use.
-  \item \textbf{Scale.} Duplicate matching compares pairs within a brand. A trigram index in PostgreSQL would keep it
-    fast for very large catalogues, and a multibyte-aware edit distance would handle Bangla names.
-
-    \emph{Measured by:} the existing evaluation timings at 5{,}000 and 20{,}000 items, run to completion (the
-    5{,}000-item run failed in the test-data generator, not the checker), and new planted duplicates with Bangla
-    names.
-  \item \textbf{Usability.} Run a short session with catalogue editors to test the issue messages and the review
-    step.
-
-    \emph{Measured by:} asking three to five editors to fix a set of flagged items while thinking aloud, and
-    recording how many they fix without help and which messages they misread.
-  \item \textbf{Remaining observations.} The category and brand edit forms, the import format, per-role permissions
-    and the website mapping of Sors were not reviewed, and could add requirements.
-
-    \emph{Measured by:} new weakness entries, in the same format as \cref{tab:weaknesses}, each traced to a
-    requirement or marked ``reported only''.
+  \item \textbf{Audit a real sample.} With the supervisor's permission, someone who did not write the rules reviews
+    about 30 real items and compares with what Item Quality flags. \emph{Measured by:} real-world recall and
+    precision.
+  \item \textbf{Close the blind spots} with a filler-text rule, a category-fit check against the specification
+    template, an alt-text rule rejecting file names, cross-brand duplicate matching on model numbers, and a duplicate
+    test that ignores ``version 2'' (IQ-5). \emph{Measured by:} planting each type in the evaluation while decoys stay
+    unflagged.
+  \item \textbf{Keep the approved version live} while an edit is reviewed, by versioning website content.
+    \emph{Measured by:} time items spend offline after edits, from the audit log.
+  \item \textbf{Cumulative price limits,} so the 20\% limit cannot be dodged with small steps. \emph{Measured by:} a
+    test where the third of three 10\% cuts waits for approval.
+  \item \textbf{Scale.} Comparing a saved item only with its brand would bring a save under 500\,ms, and a trigram
+    index would keep the full scan fast. \emph{Measured by:} save time and completed runs at 5{,}000 and 20{,}000 items.
+  \item \textbf{Usability.} \emph{Measured by:} three to five editors fixing flagged items while thinking aloud.
 \end{enumerate}
 
-\section{Plan for moving Item Quality into Sors}
+\section{Plan for releasing the new module to all users}
 \label{sec:adoption}
 
-Item Quality was built as a prototype so that it could be tested without risk to the live system. Moving it into
-Sors should be just as careful. The plan below introduces it in five phases. Each phase can be stopped or reversed
-without losing data, because the review workflow and the price controls are switched by one setting
-(\code{QUALITY\_PUBLISH\_GATE}).
+The new module is live for senior staff but not yet for everyone. \Cref{fig:adoption} is my suggested plan for the
+rest of the release; the company has not adopted it. Tuning the rules and fixing old records first means that, when
+all staff arrive, the rules that block publishing are rules editors agree with.
 
-\begin{longtable}{@{}p{3.1cm}p{5.9cm}p{4.9cm}@{}}
-\caption{Phased plan for taking Item Quality into Sors}\label{tab:adoption}\\
-\toprule
-Phase & What happens & What the company must provide \\
-\midrule\endfirsthead
-\toprule Phase & What happens & What the company must provide \\ \midrule\endhead
-1. Shadow mode & Rules, scores and issues run on the real catalogue with the gate switched off, so publishing
-  works exactly as it does today. Nobody is blocked; the dashboard shows how many items would be. & Approval from
-  management to add the quality tables to Sors; a time for the nightly check \\
-2. Tune the rules & Catalogue editors go through the issues for a few weeks. Thresholds and severities are adjusted
-  on the Quality Rules screen, which needs no deployment. The real-sample audit is done in this phase. & One or two
-  editors' time; the supervisor's sign-off on which rules are errors \\
-3. One category & The gate is switched on for a single, well-kept category first. The switch is global today, so
-  this needs a small change: a list of categories the gate applies to. & A named reviewer with the approve
-  permission; at least one website moderator, if the company wants that role \\
-4. Full rollout & The gate is switched on for the whole catalogue. Items already marked for the website are recorded
-  as live when the review columns are added, as the prototype's migration already does, so nothing disappears on the
-  first day. Live items with error-level issues come off at the next check, so those errors should be fixed in
-  phases 1--3. & A short note to staff on the new review step; a day chosen outside a sales campaign \\
-5. Monitor & The Quality Dashboard is checked weekly: average score, items blocked, open errors and warnings. Its CSV
-  exports and the audit log of unpublished items show where editors need help. & Someone who owns the dashboard
-  and reports on it \\
-\bottomrule
-\end{longtable}
-
-The order matters. Shadow mode first means the company sees the size of the problem on its own data before anyone's
-work is blocked. Tuning before enforcing means the rules that block publishing are rules the editors agree with.
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  phase/.style={draw,rounded corners,align=center,font=\scriptsize,text width=1.95cm,minimum height=15mm,fill=gray!8},
+  need/.style={font=\tiny,align=center,text width=2.2cm,anchor=north},
+  >=Stealth, node distance=3.5mm]
+\node[phase] (a) {\textbf{1. Learn}\\senior staff report problems};
+\node[phase,right=of a] (b) {\textbf{2. Tune rules}\\limits, severity, sample audit};
+\node[phase,right=of b] (c) {\textbf{3. Fix old records}\\live items first};
+\node[phase,right=of c] (d) {\textbf{4. One group}\\one team or outlet};
+\node[phase,right=of d] (e) {\textbf{5. All users}\\old module\\closed};
+\node[phase,right=of e] (f) {\textbf{6. Monitor}\\scores and blocks weekly};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[->] (\x) -- (\y);
+\node[need] at ([yshift=-1.5mm]a.south) {needs: a feedback owner};
+\node[need] at ([yshift=-1.5mm]b.south) {needs: supervisor sign-off};
+\node[need] at ([yshift=-1.5mm]c.south) {needs: editors' time};
+\node[need] at ([yshift=-1.5mm]d.south) {needs: a reviewer and a moderator};
+\node[need] at ([yshift=-1.5mm]e.south) {needs: a note to staff};
+\node[need] at ([yshift=-1.5mm]f.south) {needs: a figures owner};
+\end{tikzpicture}
+\caption{Suggested plan for releasing the new Item module to all users, with what the company must provide}
+\label{fig:adoption}
+\end{figure}
 
 \section{Conclusion}
 
-The Item module of the company's ERP accepts any data and lets one person edit and publish. Observing it found 20
-weaknesses, including \tk0 prices on the website, missing content, duplicates, unchecked house style, ungated price
-changes and contradictory counts.
+The older Item module accepted any data and let one person edit and publish. I found 20 weaknesses, including \tk0
+prices on the website, missing content, duplicates, unapproved price changes and contradictory counts, and built its
+replacement, now live for senior staff.
 
-Rebuilding the module and adding Item Quality changed this. Rules give each item a stored score and a list of
-specific issues. A second person must approve publication, except for designated website moderators. Items with errors cannot go live. Large price changes need
-approval, and every count comes from one place.
+To measure what such controls achieve, I rebuilt the older module in a separate prototype and added Item Quality:
+rules give each item a stored score and specific issues, a second person approves publication, items with errors
+cannot go live, large price changes need approval, and every count comes from one place.
 
-On a synthetic catalogue of 941 items:
-\begin{itemize}
-  \item every planted defect was flagged, with no false alarms;
-  \item every item with an error-level defect was kept off the website, where the baseline published all of them;
-  \item no clean item was blocked.
-\end{itemize}
-
-The evaluation also shows the limit of the approach: problems no rule describes pass straight through. The next
-step is to measure it on real data.
+On a synthetic catalogue of 941 items, every planted defect was flagged with no false alarms, every error item was
+kept off the website where the baseline published them all, and no clean item was blocked. The evaluation also shows
+the limit: problems no rule describes pass straight through. The next step is to measure the approach on real data.

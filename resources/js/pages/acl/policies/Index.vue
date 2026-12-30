@@ -40,7 +40,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 const draft = reactive<Record<number, string>>(Object.fromEntries(props.policies.map((p) => [p.id, p.threshold ?? ''])));
 
-const save = (p: Policy) => router.put(route('acl.policies.update', p.id), { threshold: draft[p.id] === '' ? null : draft[p.id] }, { preserveScroll: true });
+const save = (p: Policy) =>
+    router.put(route('acl.policies.update', p.id), { threshold: draft[p.id] === '' ? null : draft[p.id] }, { preserveScroll: true });
 </script>
 
 <template>
@@ -48,21 +49,32 @@ const save = (p: Policy) => router.put(route('acl.policies.update', p.id), { thr
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-1 flex-col gap-5 p-4">
-            <PageHeader title="Approval Policies" description="Who may approve what. Nobody can approve their own request. Amounts above the limit need the senior permission." />
+            <PageHeader
+                title="Approval Policies"
+                description="Who may approve what. Nobody can approve their own request. Amounts above the limit need the senior permission."
+            />
 
             <div class="grid gap-4">
-                <div v-for="p in policies" :key="p.id" class="grid gap-3 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-[1fr_auto]">
+                <div v-for="p in policies" :key="p.id" class="grid gap-3 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-[1fr_auto]">
                     <div>
                         <h2 class="font-medium">{{ p.label }}</h2>
                         <p class="mt-1 text-sm text-muted-foreground">
-                            Up to the limit: <code class="text-xs">{{ p.standard_permission }}</code><br />
+                            Up to the limit: <code class="text-xs">{{ p.standard_permission }}</code
+                            ><br />
                             Above the limit: <code class="text-xs">{{ p.high_permission ?? 'same as above (single tier)' }}</code>
                         </p>
                     </div>
                     <form class="flex items-end gap-2" @submit.prevent="save(p)">
                         <label class="text-xs text-muted-foreground">
                             Limit (৳), empty = single tier
-                            <Input v-model="draft[p.id]" type="number" min="0" step="1" class="mt-1 w-44" :disabled="!can('acl.approval-policies.update')" />
+                            <Input
+                                v-model="draft[p.id]"
+                                type="number"
+                                min="0"
+                                step="1"
+                                class="mt-1 w-44"
+                                :disabled="!can('acl.approval-policies.update')"
+                            />
                         </label>
                         <Button v-if="can('acl.approval-policies.update')" type="submit">Save</Button>
                     </form>
@@ -71,7 +83,17 @@ const save = (p: Policy) => router.put(route('acl.policies.update', p.id), { thr
 
             <h2 class="text-sm font-medium">Recent decisions</h2>
             <DataTable :empty="!history.length" empty-text="No approvals yet.">
-                <thead><tr><th>Request</th><th class="text-right">Amount</th><th>Tier</th><th>Status</th><th>Requested by</th><th>Decided by</th><th>When</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Request</th>
+                        <th class="text-right">Amount</th>
+                        <th>Tier</th>
+                        <th>Status</th>
+                        <th>Requested by</th>
+                        <th>Decided by</th>
+                        <th>When</th>
+                    </tr>
+                </thead>
                 <tbody>
                     <tr v-for="h in history" :key="h.id">
                         <td class="font-mono text-xs">{{ h.subject }}</td>

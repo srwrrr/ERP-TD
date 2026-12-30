@@ -1,102 +1,28 @@
-% Screen-by-screen description (Implementation section, after the screenshots).
-\subsection{Screen-by-screen description}
+% What the main screens show (Implementation section, after the screenshots).
+\subsection{What the main screens show}
 \label{sec:screens-detail}
 
-The Item module appears in the sidebar as one group with nine entries. A user sees only the entries whose
-\emph{view} permission their role holds. The descriptions below say who normally uses each screen, what it shows
-and what can be done from it. ``Staff'' means the read-only staff role; ``editor'' means a user who may create and
-update items.
+The Item module appears in the side menu as one group with nine entries, and users see only the entries their role
+allows. Five of them hold reference data (\cref{sec:baseline-impl}). The others are described here, and
+\cref{app:user-guide} gives step-by-step instructions for using them.
 
-\paragraph{Categories.} Used by catalogue managers. A searchable table shows each category with its parent, its
-number of items and whether it is active. \emph{Add category} opens a dialog with the name and an optional parent.
-Deleting is refused while a category still has items or sub-categories.
-
-\paragraph{Brands.} Used by catalogue managers. The table shows each brand, its number of items and its status.
-Brands are added and renamed in a dialog. A brand with items cannot be deleted. The brand count cards come from
-the shared counting service, so active plus inactive always equals the total (\cref{sec:counts}).
-
-\paragraph{Units.} Used by administrators and managers. The table lists each unit with its code, plural name, base
-unit, multiplier, number of items and status. The dialog asks for the name, code, plural name, base unit and
-multiplier. The guards described in \cref{sec:baseline-impl} show as plain messages, for example ``Items use this
-unit. Change them first.''
-
-\paragraph{Attribute Sets.} Used by catalogue managers. Each set is shown with its code, its values, whether it is
-required and whether it is active. The dialog has a text box for the values, one per line, so a long list can be
-pasted in at once.
-
-\paragraph{Specification Templates.} Used by catalogue managers. Each template is shown with its description, its
-number of rows and its groups. The dialog lists the rows; each row has an optional group and a label, and rows can
-be added or removed.
-
-\paragraph{Items list.} Used by everyone with access to items, including staff, who can only look. The top of the
-page has summary cards: total items, active items, out of stock, low stock, live on the website and awaiting
-review. All of them come from \code{CatalogCounts}, so they match the dashboard and the stock screen exactly. Below
-the cards are a search box (name, SKU or barcode) and filters for brand, category, status and review state. The
-review filter offers draft, in review, needs changes, approved and live. Each row shows the item, its brand, price,
-stock, status and a \emph{Quality} column with the stored score and the number of open issues. Fifteen items are
-shown per page.
-
-\paragraph{Item form.} Used by editors to add or change an item. The sections are described in
-\cref{sec:baseline-impl}. Two parts of the form belong to Item Quality. When an editor changes a price or the
-status, a \emph{reason} box appears and the form says which fields need it. When the new selling price differs from
-the old one by more than the approval limit, the form warns that the new price will wait for someone else's
-approval and that the current price stays in force until then.
-
-\paragraph{Item page.} The item page is where most of the work happens. From top to bottom it has:
-\begin{itemize}
-  \item a header with the item's name, SKU, status and an \emph{Edit item} button;
-  \item the \emph{review bar}, which shows the review state, whether the item is live, and, when it is not live,
-    the reason in plain words, such as ``The item has not been approved''. The bar shows only the buttons that make
-    sense for this user and this state: \emph{Submit for review}, \emph{Approve}, \emph{Request changes},
-    \emph{Publish} or \emph{Unpublish}, and the direct-publish button for website moderators. When a user may not
-    approve, the bar says why, for example ``You cannot approve your own request. Ask someone else.'';
-  \item a \emph{price-change banner}, when a large price change is waiting, with the old and new price, the reason
-    and who asked. A second person sees \emph{Approve} and \emph{Reject change}; the requester sees why they cannot
-    decide it;
-  \item summary cards for the quality score (with the number of open issues and errors), stock, selling price,
-    regular price, number of images and number of variants;
-  \item six tabs.
-\end{itemize}
-The tabs are:
 \begin{description}
-  \item[Overview.] The item's classification, prices, warranty, weight, size, flags and website content.
-  \item[Quality.] The score with a one-line explanation of how it is calculated and when it was last checked, then
-    every issue that is not closed, errors first. Each issue shows its rule, category, message and status, and can
-    expand to show its full history. Users who may act on issues can assign or dismiss them here. An item with no
-    issues shows ``This item passes every rule that applies to it.''
-  \item[Specifications.] The specification rows, grouped.
-  \item[Images.] The images with their alt text, the \emph{Add images} button and a remove button on each image.
-  \item[Variants.] The variants with their SKU, price, status and which one is the default.
-  \item[History.] Every recorded change, newest first: who, which field, old and new value, when, and the reason
-    where one was given.
+  \item[Items list.] Summary cards show total, active, out-of-stock, low-stock, live and awaiting-review items. All
+    of them come from \code{CatalogCounts}, so they match the dashboard and the stock screen. The list can be
+    searched and filtered, for example by review state, and each row shows the stored score and the number of open
+    issues.
+  \item[Item page.] The review bar at the top shows the review state, whether the item is live and, if not, the
+    reason in plain words. It offers only the buttons that suit this user and this state. A banner appears when a
+    large price change is waiting. Six tabs hold the overview, quality issues, specifications, images, variants and
+    history.
+  \item[Item form.] When an editor changes a price or the status, a reason box appears. If the new selling price is
+    beyond the approval limit, the form warns that it will wait for someone else's approval.
+  \item[Quality Rules.] Administrators see what each rule checks, which items it applies to, its severity and its
+    open issues. Saving a rule checks the whole catalogue again, so the effect is visible straight away.
+  \item[Quality Issues.] A queue of all issues, filtered by status, severity, rule or item. The actions on each row
+    follow the issue lifecycle (\cref{fig:issue-states}).
+  \item[Quality Dashboard.] It answers ``how good is the catalogue, and what is stopping items from going live?''
+    It shows the average score, items by score band, issues opened and closed per week, open issues by rule, and the
+    items that are marked for the website but not live, with the reason for each. Two CSV files can be downloaded.
+    They use the same methods as the screen, so the numbers always agree.
 \end{description}
-
-\paragraph{Quality Rules.} Used by administrators. The table lists each rule with what it checks, which items it
-applies to, its severity, the number of open issues and whether it is on. \emph{Add rule} opens a dialog whose
-fields change with the rule type: minimum and maximum for length rules, the other field for a comparison, a list
-for allowed values, and an optional scope. Saving a rule re-checks the whole catalogue at once, so the effect is
-visible straight away. The built-in duplicate rule can be switched off or given another severity, but not deleted
-or changed into another type. A rule that has raised issues cannot be deleted either; it can be switched off, which
-keeps its history. \emph{Run all checks} starts a full check by hand.
-
-\paragraph{Quality Issues.} Used by catalogue editors and their managers. Status cards across the top (needs
-attention, open, in progress, resolved, dismissed, closed) show how many issues are in each state, and clicking a
-card filters the list. Further filters are severity, rule and a search on item name or SKU. Each row shows the
-item, the rule, the problem in plain words, the severity, the status, the assignee and when it last changed. The
-row's actions follow the issue lifecycle (\cref{fig:issue-states}): assign, resolve, recheck, dismiss with a reason,
-and reopen. Staff can see the queue but cannot act on it.
-
-\paragraph{Quality Dashboard.} Used by managers. It answers ``how good is the catalogue, and what is stopping
-items from going live?'' It shows:
-\begin{itemize}
-  \item cards for the average score, open errors, open warnings and items live on the website;
-  \item a chart of items by score band: 0--49, 50--69, 70--89, 90--99 and 100, plus items no rule applies to.
-    The bands add up to the total number of items;
-  \item issues opened and closed per week, as a chart or, with one click, as a table;
-  \item open issues by rule, so the most common problems stand out;
-  \item a list of items that are marked for the website but are not live, each with its score, review state and
-    the reason it is not live.
-\end{itemize}
-Two buttons download CSV files: one row per item, or one row per issue that needs attention. The screen and the
-files are produced by the same methods of \code{QualityReport}, so a number on the screen is always the number in
-the file. The files start with a UTF-8 byte-order mark so that Excel shows the Taka sign and Bangla text correctly.

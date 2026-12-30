@@ -76,9 +76,17 @@ function applyTemplate() {
 /** Shown while editing, as in Sors. It is not stored or enforced anywhere (that comes with Item Quality). */
 const completeness = computed(() => {
     const checks = [
-        !!form.name, !!form.sku, form.brand_id !== '', form.category_ids.length > 0, Number(form.selling_price) > 0,
-        !!form.short_description, !!form.description, form.key_features.some((f) => f.trim()), form.specifications.some((s) => s.value),
-        Number(form.weight_kg) > 0, !!form.meta_title,
+        !!form.name,
+        !!form.sku,
+        form.brand_id !== '',
+        form.category_ids.length > 0,
+        Number(form.selling_price) > 0,
+        !!form.short_description,
+        !!form.description,
+        form.key_features.some((f) => f.trim()),
+        form.specifications.some((s) => s.value),
+        Number(form.weight_kg) > 0,
+        !!form.meta_title,
     ];
     return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 });
@@ -120,8 +128,13 @@ const flags: [string, string][] = [
 
 function addVariant() {
     form.variants.push({
-        name: '', combination: null, sku: form.sku ? `${form.sku}-V${form.variants.length + 1}` : '', barcode: '', selling_price: '',
-        is_active: true, is_default: !form.variants.length,
+        name: '',
+        combination: null,
+        sku: form.sku ? `${form.sku}-V${form.variants.length + 1}` : '',
+        barcode: '',
+        selling_price: '',
+        is_active: true,
+        is_default: !form.variants.length,
     });
 }
 
@@ -170,7 +183,7 @@ function submit() {
                 <Button type="submit" :disabled="form.processing">Save item</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-2">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-2">
                 <h2 class="font-medium md:col-span-2">Basics</h2>
                 <FormField label="Name" :error="form.errors.name" required class="md:col-span-2"><Input v-model="form.name" /></FormField>
                 <FormField label="SKU" :error="form.errors.sku" required><Input v-model="form.sku" /></FormField>
@@ -202,20 +215,39 @@ function submit() {
                 </FormField>
             </section>
 
-            <div class="rounded-xl border bg-card shadow-sm p-3">
-                <div class="mb-1 flex justify-between text-xs text-muted-foreground"><span>Completeness</span><span>{{ completeness }}%</span></div>
-                <div class="h-2 overflow-hidden rounded bg-muted"><div class="h-full bg-primary transition-all" :style="{ width: `${completeness}%` }" /></div>
+            <div class="rounded-xl border bg-card p-3 shadow-sm">
+                <div class="mb-1 flex justify-between text-xs text-muted-foreground">
+                    <span>Completeness</span><span>{{ completeness }}%</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded bg-muted">
+                    <div class="h-full bg-primary transition-all" :style="{ width: `${completeness}%` }" />
+                </div>
             </div>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-3">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-3">
                 <h2 class="font-medium md:col-span-3">Pricing and stock</h2>
-                <FormField label="Selling price (৳)" :error="form.errors.selling_price" required><Input v-model="form.selling_price" type="number" step="0.01" min="0" /></FormField>
-                <FormField label="Regular / MSRP price (৳)" :error="form.errors.regular_price"><Input v-model="form.regular_price" type="number" step="0.01" min="0" /></FormField>
-                <FormField label="Purchase price (৳)" :error="form.errors.purchasing_price" required><Input v-model="form.purchasing_price" type="number" step="0.01" min="0" /></FormField>
-                <FormField label="Selling VAT (%)" :error="form.errors.vat_rate"><Input v-model="form.vat_rate" type="number" step="0.01" min="0" max="100" /></FormField>
-                <FormField label="Reorder level" :error="form.errors.reorder_level" hint="Low-stock alert at or below this."><Input v-model="form.reorder_level" type="number" min="0" /></FormField>
-                <FormField label="Warranty (days)" :error="form.errors.warranty_days" hint="0 for none, 365 for one year."><Input v-model="form.warranty_days" type="number" min="0" /></FormField>
-                <div v-if="gate && i && (sensitiveChanged.length || form.errors.change_reason)" class="grid gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 md:col-span-3">
+                <FormField label="Selling price (৳)" :error="form.errors.selling_price" required
+                    ><Input v-model="form.selling_price" type="number" step="0.01" min="0"
+                /></FormField>
+                <FormField label="Regular / MSRP price (৳)" :error="form.errors.regular_price"
+                    ><Input v-model="form.regular_price" type="number" step="0.01" min="0"
+                /></FormField>
+                <FormField label="Purchase price (৳)" :error="form.errors.purchasing_price" required
+                    ><Input v-model="form.purchasing_price" type="number" step="0.01" min="0"
+                /></FormField>
+                <FormField label="Selling VAT (%)" :error="form.errors.vat_rate"
+                    ><Input v-model="form.vat_rate" type="number" step="0.01" min="0" max="100"
+                /></FormField>
+                <FormField label="Reorder level" :error="form.errors.reorder_level" hint="Low-stock alert at or below this."
+                    ><Input v-model="form.reorder_level" type="number" min="0"
+                /></FormField>
+                <FormField label="Warranty (days)" :error="form.errors.warranty_days" hint="0 for none, 365 for one year."
+                    ><Input v-model="form.warranty_days" type="number" min="0"
+                /></FormField>
+                <div
+                    v-if="gate && i && (sensitiveChanged.length || form.errors.change_reason)"
+                    class="grid gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 md:col-span-3"
+                >
                     <FormField
                         :label="`Why are you changing the ${sensitiveChanged.join(', ') || 'price or status'}?`"
                         :error="form.errors.change_reason"
@@ -225,21 +257,29 @@ function submit() {
                         <Input v-model="form.change_reason" maxlength="255" placeholder="e.g. Supplier raised cost by 8%" />
                     </FormField>
                     <p v-if="bigPriceChange" class="text-xs text-amber-700 dark:text-amber-400">
-                        This changes the selling price by {{ bigPriceChange }}%, above the {{ priceApprovalPercent }}% limit. The current price stays until
-                        someone else approves the new one.
+                        This changes the selling price by {{ bigPriceChange }}%, above the {{ priceApprovalPercent }}% limit. The current price stays
+                        until someone else approves the new one.
                     </p>
                 </div>
             </section>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 sm:grid-cols-2 md:grid-cols-4">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 md:grid-cols-4">
                 <h2 class="font-medium sm:col-span-2 md:col-span-4">Weight and size</h2>
-                <FormField label="Weight (kg)" :error="form.errors.weight_kg"><Input v-model="form.weight_kg" type="number" step="0.001" min="0" /></FormField>
-                <FormField label="Length (cm)" :error="form.errors.length_cm"><Input v-model="form.length_cm" type="number" step="0.01" min="0" /></FormField>
-                <FormField label="Width (cm)" :error="form.errors.width_cm"><Input v-model="form.width_cm" type="number" step="0.01" min="0" /></FormField>
-                <FormField label="Height (cm)" :error="form.errors.height_cm"><Input v-model="form.height_cm" type="number" step="0.01" min="0" /></FormField>
+                <FormField label="Weight (kg)" :error="form.errors.weight_kg"
+                    ><Input v-model="form.weight_kg" type="number" step="0.001" min="0"
+                /></FormField>
+                <FormField label="Length (cm)" :error="form.errors.length_cm"
+                    ><Input v-model="form.length_cm" type="number" step="0.01" min="0"
+                /></FormField>
+                <FormField label="Width (cm)" :error="form.errors.width_cm"
+                    ><Input v-model="form.width_cm" type="number" step="0.01" min="0"
+                /></FormField>
+                <FormField label="Height (cm)" :error="form.errors.height_cm"
+                    ><Input v-model="form.height_cm" type="number" step="0.01" min="0"
+                /></FormField>
             </section>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="font-medium">Website content</h2>
                 <FormField label="Short description" :error="form.errors.short_description" hint="One line, shown on product cards.">
                     <Input v-model="form.short_description" maxlength="500" />
@@ -251,18 +291,29 @@ function submit() {
                     <div class="grid gap-2">
                         <div v-for="(_, k) in form.key_features" :key="k" class="flex gap-2">
                             <Input v-model="form.key_features[k]" :placeholder="`Feature ${k + 1}`" maxlength="200" />
-                            <Button type="button" variant="ghost" size="icon" :aria-label="`Remove feature ${k + 1}`" @click="form.key_features.splice(k, 1)"><X /></Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                :aria-label="`Remove feature ${k + 1}`"
+                                @click="form.key_features.splice(k, 1)"
+                                ><X
+                            /></Button>
                         </div>
-                        <Button type="button" variant="outline" size="sm" class="justify-self-start" @click="form.key_features.push('')"><Plus /> Add feature</Button>
+                        <Button type="button" variant="outline" size="sm" class="justify-self-start" @click="form.key_features.push('')"
+                            ><Plus /> Add feature</Button
+                        >
                     </div>
                 </FormField>
                 <div class="grid gap-4 md:grid-cols-2">
                     <FormField label="SEO title" :error="form.errors.meta_title"><Input v-model="form.meta_title" maxlength="120" /></FormField>
-                    <FormField label="SEO description" :error="form.errors.meta_description"><Input v-model="form.meta_description" maxlength="300" /></FormField>
+                    <FormField label="SEO description" :error="form.errors.meta_description"
+                        ><Input v-model="form.meta_description" maxlength="300"
+                    /></FormField>
                 </div>
             </section>
 
-            <section class="grid gap-3 rounded-xl border bg-card shadow-sm p-4">
+            <section class="grid gap-3 rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="font-medium">Specifications</h2>
                 <div class="flex flex-wrap items-end gap-2">
                     <FormField label="Template" :error="form.errors.specification_template_id" class="min-w-60">
@@ -271,31 +322,48 @@ function submit() {
                             <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
                         </SelectInput>
                     </FormField>
-                    <Button type="button" variant="outline" :disabled="form.specification_template_id === ''" @click="applyTemplate">Use template rows</Button>
+                    <Button type="button" variant="outline" :disabled="form.specification_template_id === ''" @click="applyTemplate"
+                        >Use template rows</Button
+                    >
                 </div>
-                <p v-if="!form.specifications.length" class="text-sm text-muted-foreground">No specifications. Pick a template and use its rows, or add rows by hand.</p>
+                <p v-if="!form.specifications.length" class="text-sm text-muted-foreground">
+                    No specifications. Pick a template and use its rows, or add rows by hand.
+                </p>
                 <div v-for="(s, k) in form.specifications" :key="k" class="grid items-start gap-2 md:grid-cols-[1fr_1.2fr_1.6fr_auto]">
-                    <Input v-model="(s.group as string)" placeholder="Group" />
+                    <Input v-model="s.group as string" placeholder="Group" />
                     <Input v-model="s.label" placeholder="Label" :aria-invalid="!!(form.errors as any)[`specifications.${k}.label`]" />
-                    <Input v-model="(s.value as string)" placeholder="Value" />
-                    <Button type="button" variant="ghost" size="icon" :aria-label="`Remove row ${k + 1}`" @click="form.specifications.splice(k, 1)"><X /></Button>
+                    <Input v-model="s.value as string" placeholder="Value" />
+                    <Button type="button" variant="ghost" size="icon" :aria-label="`Remove row ${k + 1}`" @click="form.specifications.splice(k, 1)"
+                        ><X
+                    /></Button>
                 </div>
-                <Button type="button" variant="outline" size="sm" class="justify-self-start" @click="form.specifications.push({ group: form.specifications.at(-1)?.group ?? '', label: '', value: '' })">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="justify-self-start"
+                    @click="form.specifications.push({ group: form.specifications.at(-1)?.group ?? '', label: '', value: '' })"
+                >
                     <Plus /> Add row
                 </Button>
             </section>
 
-            <section class="rounded-xl border bg-card shadow-sm p-4">
+            <section class="rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="mb-3 font-medium">Categories</h2>
                 <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                     <label v-for="c in categories" :key="c.id" class="flex items-center gap-2">
-                        <input type="checkbox" class="size-4 rounded border-input" :checked="form.category_ids.includes(c.id)" @change="toggleCategory(c.id, ($event.target as HTMLInputElement).checked)" />
+                        <input
+                            type="checkbox"
+                            class="size-4 rounded border-input"
+                            :checked="form.category_ids.includes(c.id)"
+                            @change="toggleCategory(c.id, ($event.target as HTMLInputElement).checked)"
+                        />
                         {{ c.name }}
                     </label>
                 </div>
             </section>
 
-            <section class="rounded-xl border bg-card shadow-sm p-4">
+            <section class="rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="mb-3 font-medium">Options</h2>
                 <div class="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     <label v-for="[key, label] in flags" :key="key" class="flex items-center gap-2">
@@ -303,13 +371,13 @@ function submit() {
                     </label>
                 </div>
                 <p v-if="gate" class="mt-2 text-xs text-muted-foreground">
-                    “Available online” marks the item for the website. It goes live once someone who did not edit it approves it
-                    (website moderators publish their own items directly). Changing its website content later takes it off the
-                    website until it is approved or published again.
+                    “Available online” marks the item for the website. It goes live once someone who did not edit it approves it (website moderators
+                    publish their own items directly). Changing its website content later takes it off the website until it is approved or published
+                    again.
                 </p>
             </section>
 
-            <section class="rounded-xl border bg-card shadow-sm p-4">
+            <section class="rounded-xl border bg-card p-4 shadow-sm">
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="font-medium">Variants</h2>
                     <Button type="button" variant="outline" size="sm" @click="addVariant"><Plus /> Add variant</Button>
@@ -319,7 +387,11 @@ function submit() {
                     <p class="mb-2 text-sm font-medium">Build from attribute sets</p>
                     <div class="mb-2 flex flex-wrap gap-x-4 gap-y-1">
                         <label v-for="s in attributeSets" :key="s.code" class="flex items-center gap-2 text-sm">
-                            <input type="checkbox" :checked="s.code in builder.picked" @change="builder.toggleSet(s.code, ($event.target as HTMLInputElement).checked)" />
+                            <input
+                                type="checkbox"
+                                :checked="s.code in builder.picked"
+                                @change="builder.toggleSet(s.code, ($event.target as HTMLInputElement).checked)"
+                            />
                             {{ s.name }}<span v-if="s.required" class="text-muted-foreground">(required)</span>
                         </label>
                     </div>
@@ -337,12 +409,19 @@ function submit() {
                         </div>
                     </div>
                     <div class="flex items-center gap-3">
-                        <Button type="button" size="sm" variant="outline" :disabled="!builder.count.value || builder.count.value > MAX_VARIANTS" @click="generateVariants">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            :disabled="!builder.count.value || builder.count.value > MAX_VARIANTS"
+                            @click="generateVariants"
+                        >
                             Generate variants
                         </Button>
                         <span class="text-sm text-muted-foreground">
-                            {{ builder.count.value }} combination(s)<template v-if="builder.count.value > MAX_VARIANTS">: too many, the limit is {{ MAX_VARIANTS }}</template>.
-                            Rows already in the list are kept; delete the ones you don't sell.
+                            {{ builder.count.value }} combination(s)<template v-if="builder.count.value > MAX_VARIANTS"
+                                >: too many, the limit is {{ MAX_VARIANTS }}</template
+                            >. Rows already in the list are kept; delete the ones you don't sell.
                         </span>
                     </div>
                 </div>
@@ -357,12 +436,22 @@ function submit() {
                         {{ (form.errors as any)[`variants.${idx}.combination`] }}
                     </p>
                     <div class="grid items-start gap-2 md:grid-cols-[1.4fr_1fr_1fr_0.8fr_auto_auto]">
-                        <FormField label="Name" :error="(form.errors as any)[`variants.${idx}.name`]"><Input v-model="v.name" placeholder="e.g. Black / Red switch" /></FormField>
+                        <FormField label="Name" :error="(form.errors as any)[`variants.${idx}.name`]"
+                            ><Input v-model="v.name" placeholder="e.g. Black / Red switch"
+                        /></FormField>
                         <FormField label="SKU" :error="(form.errors as any)[`variants.${idx}.sku`]"><Input v-model="v.sku" /></FormField>
-                        <FormField label="Barcode" :error="(form.errors as any)[`variants.${idx}.barcode`]"><Input v-model="(v.barcode as string)" /></FormField>
-                        <FormField label="Price (optional)"><Input v-model="(v.selling_price as string)" type="number" step="0.01" min="0" /></FormField>
-                        <label class="mt-8 flex items-center gap-1 text-sm"><input type="radio" name="default-variant" :checked="v.is_default" @change="makeDefault(idx)" /> Default</label>
-                        <Button type="button" variant="ghost" size="icon" class="mt-6 text-destructive" @click="form.variants.splice(idx, 1)"><Trash2 /></Button>
+                        <FormField label="Barcode" :error="(form.errors as any)[`variants.${idx}.barcode`]"
+                            ><Input v-model="v.barcode as string"
+                        /></FormField>
+                        <FormField label="Price (optional)"
+                            ><Input v-model="v.selling_price as string" type="number" step="0.01" min="0"
+                        /></FormField>
+                        <label class="mt-8 flex items-center gap-1 text-sm"
+                            ><input type="radio" name="default-variant" :checked="v.is_default" @change="makeDefault(idx)" /> Default</label
+                        >
+                        <Button type="button" variant="ghost" size="icon" class="mt-6 text-destructive" @click="form.variants.splice(idx, 1)"
+                            ><Trash2
+                        /></Button>
                     </div>
                 </div>
             </section>

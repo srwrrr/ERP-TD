@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Quality\QualityChecker;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -15,6 +16,6 @@ class DatabaseSeeder extends Seeder
             QualityRuleSeeder::class,
         ]);
 
-        app(\App\Quality\QualityChecker::class)->checkAll();
+        app(QualityChecker::class)->checkAll();
     }
 }

@@ -62,8 +62,8 @@ such as ``Cannot move an issue from closed to open.'' Each move, by a person or 
 shown on screen as ``System''.
 
 {\footnotesize
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.3cm}%
->{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{5.4cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.12cm}>{\raggedright\arraybackslash}p{2.12cm}%
+>{\raggedright\arraybackslash}p{2.12cm}>{\raggedright\arraybackslash}p{1.47cm}>{\raggedright\arraybackslash}p{4.97cm}@{}}
 \caption{Issue transitions}\label{tab:issue-transitions}\\
 \toprule
 From & Action & To & By & Condition and comment stored \\
@@ -83,7 +83,7 @@ open, in progress, resolved & rule off or out of scope & closed & checker & ``Ru
 open, in progress, resolved & item deleted & closed & system & ``Item deleted''; issue counts then never include items
   nobody can see. \\
 open, in progress, resolved & duplicate no longer matches & closed & checker & ``No longer a duplicate''. \\
-dismissed & check fails again & dismissed & --- & Left alone: a person has already decided the rule does not fit. \\
+dismissed & check fails again & dismissed & nobody & Left alone: a person has already decided the rule does not fit. \\
 \bottomrule
 \end{longtable}
 }

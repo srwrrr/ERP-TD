@@ -5,6 +5,9 @@ namespace Tests\Feature\Quality;
 use App\Models\ApprovalRequest;
 use App\Models\Item;
 use App\Models\QualityRule;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Tests\Feature\Baseline\BaselineTestCase;
 
 /** Review workflow, separation of duties and the publish gate (FR-Q6, FR-Q7; fixes IP-1, IQ-2/IP-4 going live). */
@@ -76,7 +79,7 @@ class ReviewWorkflowTest extends BaselineTestCase
 
         // ... and neither can a second person who edited the content but did not submit.
         $coEditor = $this->userWithRole('manager');
-        $this->actingAs($coEditor)->post("{$this->base($item)}/images", ['images' => [\Illuminate\Http\UploadedFile::fake()->image('a.jpg')]]);
+        $this->actingAs($coEditor)->post("{$this->base($item)}/images", ['images' => [UploadedFile::fake()->image('a.jpg')]]);
         $this->assertSame('draft', $item->fresh()->review_status, 'adding an image is a content change: back to draft');
         $this->actingAs($editor)->post("{$this->base($item)}/review/submit");
         $this->actingAs($coEditor)->post("{$this->base($item)}/review/approve")->assertSessionHas('error', 'You edited this item since its last approval, so someone else must approve it.');
@@ -192,8 +195,8 @@ class ReviewWorkflowTest extends BaselineTestCase
     public function test_managers_and_full_access_admins_do_not_get_direct_publishing(): void
     {
         $item = $this->create();
-        $fullAccess = \App\Models\User::factory()->create(['has_full_access' => true, 'status' => 'active',
-            'role_id' => \App\Models\Role::where('slug', 'admin')->value('id')]);
+        $fullAccess = User::factory()->create(['has_full_access' => true, 'status' => 'active',
+            'role_id' => Role::where('slug', 'admin')->value('id')]);
 
         $this->assertFalse($this->userWithRole('manager')->canPublishDirectly());
         $this->assertFalse($fullAccess->canPublishDirectly());

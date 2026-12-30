@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Improvements;
 
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\SaleReturn;
 use App\Models\User;
 use Tests\Feature\Baseline\BaselineTestCase;
 
@@ -113,7 +115,7 @@ class DataScopeTest extends BaselineTestCase
         $this->actingAs($alice)->post('/modules/sale/returns', [
             'invoice_id' => $invoice->id, 'reason' => 'other', 'items' => [['invoice_item_id' => $invoice->items->first()->id, 'quantity' => 1]],
         ])->assertRedirect();
-        $return = \App\Models\SaleReturn::firstOrFail();
+        $return = SaleReturn::firstOrFail();
         $this->setScope('manager', 'sale.returns.view', 'own');
         $this->setScope('manager', 'sale.returns.approve', 'own');
 
@@ -144,7 +146,7 @@ class DataScopeTest extends BaselineTestCase
         $this->assertSame('own', $role->permissions()->first()->pivot->data_scope);
 
         $this->actingAs($admin)->put("/modules/acl/role-management/{$role->id}", ['name' => 'Temp', 'permission_ids' => [$view], 'scopes' => [$view => 'all']]);
-        $log = \App\Models\AuditLog::where('event', 'role.updated')->latest('id')->first();
+        $log = AuditLog::where('event', 'role.updated')->latest('id')->first();
         $this->assertSame('own → all', $log->properties['scope_changed']['sale.direct-invoices.view']);
     }
 

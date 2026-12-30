@@ -55,7 +55,11 @@ function remove(role: Role) {
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-4">
-                <div v-for="(label, key) in { total: 'Total roles', system: 'System roles', custom: 'Custom roles', default: 'Default roles' }" :key="key" class="rounded-xl border bg-card shadow-sm p-3">
+                <div
+                    v-for="(label, key) in { total: 'Total roles', system: 'System roles', custom: 'Custom roles', default: 'Default roles' }"
+                    :key="key"
+                    class="rounded-xl border bg-card p-3 shadow-sm"
+                >
                     <div class="text-xs text-muted-foreground">{{ label }}</div>
                     <div class="text-2xl font-semibold">{{ stats[key] }}</div>
                 </div>
@@ -96,7 +100,13 @@ function remove(role: Role) {
                                 <Button v-if="can('acl.role-management.update')" as-child variant="ghost" size="icon">
                                     <Link :href="route('acl.roles.edit', r.id)"><Pencil /></Link>
                                 </Button>
-                                <Button v-if="can('acl.role-management.delete') && !r.is_system" variant="ghost" size="icon" class="text-destructive" @click="remove(r)">
+                                <Button
+                                    v-if="can('acl.role-management.delete') && !r.is_system"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(r)"
+                                >
                                     <Trash2 />
                                 </Button>
                             </div>

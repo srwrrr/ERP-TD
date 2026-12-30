@@ -5,8 +5,8 @@ import Pagination from '@/components/app/Pagination.vue';
 import SelectInput from '@/components/app/SelectInput.vue';
 import { Input } from '@/components/ui/input';
 import { useFilters } from '@/composables/useFilters';
-import { formatDateTime } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head } from '@inertiajs/vue3';
 
@@ -61,10 +61,14 @@ const filters = useFilters({ search: props.filters.search ?? '', event: props.fi
                     <tr v-for="l in logs.data" :key="l.id">
                         <td class="whitespace-nowrap text-muted-foreground">{{ formatDateTime(l.at) }}</td>
                         <td>{{ l.user ?? 'System' }}</td>
-                        <td><code class="rounded bg-muted px-1.5 py-0.5 text-xs">{{ l.event }}</code></td>
+                        <td>
+                            <code class="rounded bg-muted px-1.5 py-0.5 text-xs">{{ l.event }}</code>
+                        </td>
                         <td class="max-w-md">
                             <div>{{ l.description }}</div>
-                            <div v-if="l.properties" class="truncate text-xs text-muted-foreground" :title="JSON.stringify(l.properties)">{{ JSON.stringify(l.properties) }}</div>
+                            <div v-if="l.properties" class="truncate text-xs text-muted-foreground" :title="JSON.stringify(l.properties)">
+                                {{ JSON.stringify(l.properties) }}
+                            </div>
                         </td>
                         <td class="whitespace-nowrap">{{ l.subject ?? '—' }}</td>
                         <td class="text-muted-foreground">{{ l.ip }}</td>

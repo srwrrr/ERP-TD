@@ -1,7 +1,9 @@
-\chapter{Default Quality Rules}
+\chapter{Default Quality Rules and Reproducing the Results}
 \label{app:rules}
 
-\begin{longtable}{@{}p{5.2cm}p{4.6cm}p{1.6cm}p{2.6cm}@{}}
+\section{Default quality rules}
+
+\begin{longtable}{@{}p{4.79cm}p{4.23cm}p{1.47cm}p{2.39cm}@{}}
 \caption{The 18 default rules (\code{QualityRuleSeeder})}\\
 \toprule
 Rule & Check & Severity & Applies to \\
@@ -14,8 +16,8 @@ Has a category & at least 1 category & error & all items \\
 Has a brand & brand filled in & warning & all items \\
 Short description & filled in & error & website items \\
 Full description & filled in & error & website items \\
-Name length (house style) & 50--60 characters & warning & website items \\
-Short description length (house style) & 15--50 words & warning & website items \\
+Name length (house style) & 50 to 60 characters & warning & website items \\
+Short description length (house style) & 15 to 50 words & warning & website items \\
 Full description length (house style) & at least 60 words & warning & website items \\
 Key features (house style) & at least 3 & warning & website items \\
 At least one image & at least 1 image & error & website items \\
@@ -23,12 +25,13 @@ Images have alt text & every image has alt text & warning & all items \\
 Shipping weight & weight filled in & warning & website items \\
 Specifications filled in & every row has a value & warning & website items \\
 Meta title length & at most 60 characters & warning & all items \\
-Meta description length & 50--160 characters & warning & all items \\
+Meta description length & 50 to 160 characters & warning & all items \\
 Possible duplicate (built in) & see \cref{sec:duplicates} & warning & all items \\
 \bottomrule
 \end{longtable}
 
-\chapter{Reproducing the Results}
+\section{Reproducing the results}
+\label{app:reproduce}
 
 \begin{lstlisting}[language=bash]
 docker compose up -d

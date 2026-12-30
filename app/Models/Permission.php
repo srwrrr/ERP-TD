@@ -18,9 +18,4 @@ class Permission extends Model
     {
         return $this->belongsTo(Module::class);
     }
-
-    public function subModule(): BelongsTo
-    {
-        return $this->belongsTo(SubModule::class);
-    }
 }

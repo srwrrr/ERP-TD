@@ -5,8 +5,8 @@ import PricedLinesEditor from '@/components/app/PricedLinesEditor.vue';
 import SelectInput from '@/components/app/SelectInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatBDT } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatBDT } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus, Trash2 } from 'lucide-vue-next';
@@ -14,7 +14,15 @@ import { computed } from 'vue';
 
 const props = defineProps<{
     warehouses: { id: number; name: string; code: string; branch_id: number | null }[];
-    customers: { id: number; name: string; customer_code: string; phone: string | null; is_walk_in: boolean; credit_limit: string; current_balance: string }[];
+    customers: {
+        id: number;
+        name: string;
+        customer_code: string;
+        phone: string | null;
+        is_walk_in: boolean;
+        credit_limit: string;
+        current_balance: string;
+    }[];
     items: any[];
     stock: Record<string, number>;
     methods: string[];
@@ -63,12 +71,14 @@ const submit = () => form.post(route('sale.invoices.store'));
                 <Button type="submit" :disabled="form.processing">Create invoice</Button>
             </PageHeader>
 
-            <section class="grid gap-4 rounded-xl border bg-card shadow-sm p-4 md:grid-cols-3">
+            <section class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm md:grid-cols-3">
                 <FormField label="Customer" :error="form.errors.customer_id" required>
                     <SelectInput v-model="form.customer_id">
                         <option v-for="c in customers" :key="c.id" :value="c.id">{{ c.name }}{{ c.phone ? ` · ${c.phone}` : '' }}</option>
                     </SelectInput>
-                    <span v-if="customer && !customer.is_walk_in" class="text-xs text-muted-foreground">Credit available: {{ formatBDT(available) }}</span>
+                    <span v-if="customer && !customer.is_walk_in" class="text-xs text-muted-foreground"
+                        >Credit available: {{ formatBDT(available) }}</span
+                    >
                 </FormField>
                 <FormField label="Warehouse" :error="form.errors.warehouse_id" required>
                     <SelectInput v-model="form.warehouse_id">
@@ -78,46 +88,83 @@ const submit = () => form.post(route('sale.invoices.store'));
                 </FormField>
                 <FormField label="Date" :error="form.errors.sale_date" required><Input v-model="form.sale_date" type="date" /></FormField>
                 <FormField label="Notes" :error="form.errors.notes" class="md:col-span-2"><Input v-model="form.notes" /></FormField>
-                <label class="flex items-center gap-2 self-end text-sm"><input v-model="form.is_cod" type="checkbox" class="size-4 rounded border-input" /> Cash on delivery</label>
+                <label class="flex items-center gap-2 self-end text-sm"
+                    ><input v-model="form.is_cod" type="checkbox" class="size-4 rounded border-input" /> Cash on delivery</label
+                >
             </section>
 
-            <section class="rounded-xl border bg-card shadow-sm p-4">
+            <section class="rounded-xl border bg-card p-4 shadow-sm">
                 <h2 class="mb-3 font-medium">Items</h2>
-                <PricedLinesEditor v-model="form.items" :items="items" price-key="unit_price" price-label="Unit price" show-discount :stock="stock" :warehouse-id="form.warehouse_id" :errors="form.errors" />
+                <PricedLinesEditor
+                    v-model="form.items"
+                    :items="items"
+                    price-key="unit_price"
+                    price-label="Unit price"
+                    show-discount
+                    :stock="stock"
+                    :warehouse-id="form.warehouse_id"
+                    :errors="form.errors"
+                />
             </section>
 
             <div class="grid gap-5 lg:grid-cols-2">
-                <section class="rounded-xl border bg-card shadow-sm p-4">
+                <section class="rounded-xl border bg-card p-4 shadow-sm">
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-medium">Payments</h2>
                         <div class="flex gap-2">
                             <Button type="button" variant="outline" size="sm" @click="payRest">Pay in full</Button>
-                            <Button type="button" variant="outline" size="sm" @click="form.payments.push({ method: 'cash', amount: 0, reference: '' })"><Plus /> Add</Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                @click="form.payments.push({ method: 'cash', amount: 0, reference: '' })"
+                                ><Plus /> Add</Button
+                            >
                         </div>
                     </div>
                     <div v-for="(p, idx) in form.payments" :key="idx" class="mb-2 grid grid-cols-[1fr_1fr_1.2fr_auto] items-end gap-2">
-                        <SelectInput v-model="p.method" class="capitalize"><option v-for="m in methods" :key="m" :value="m">{{ m }}</option></SelectInput>
+                        <SelectInput v-model="p.method" class="capitalize"
+                            ><option v-for="m in methods" :key="m" :value="m">{{ m }}</option></SelectInput
+                        >
                         <Input v-model="p.amount" type="number" min="0" step="0.01" placeholder="Amount" />
                         <Input v-model="p.reference" placeholder="Reference (optional)" />
-                        <Button v-if="form.payments.length > 1" type="button" variant="ghost" size="icon" class="text-destructive" @click="form.payments.splice(idx, 1)"><Trash2 /></Button>
+                        <Button
+                            v-if="form.payments.length > 1"
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            class="text-destructive"
+                            @click="form.payments.splice(idx, 1)"
+                            ><Trash2
+                        /></Button>
                         <span v-else />
                     </div>
                     <p v-if="form.errors.payments" class="text-sm text-destructive">{{ form.errors.payments }}</p>
                     <p v-if="form.errors.customer_id" class="text-sm text-destructive">{{ form.errors.customer_id }}</p>
                 </section>
 
-                <section class="rounded-xl border bg-card shadow-sm p-4">
+                <section class="rounded-xl border bg-card p-4 shadow-sm">
                     <h2 class="mb-3 font-medium">Totals</h2>
                     <dl class="grid gap-2 text-sm">
-                        <div class="flex justify-between"><dt class="text-muted-foreground">Subtotal</dt><dd class="tabular-nums">{{ formatBDT(subtotal) }}</dd></div>
+                        <div class="flex justify-between">
+                            <dt class="text-muted-foreground">Subtotal</dt>
+                            <dd class="tabular-nums">{{ formatBDT(subtotal) }}</dd>
+                        </div>
                         <div class="flex items-center justify-between gap-4">
                             <dt class="text-muted-foreground">Invoice discount</dt>
                             <dd class="w-32"><Input v-model="form.discount" type="number" min="0" step="0.01" class="h-8 text-right" /></dd>
                         </div>
-                        <div class="flex justify-between border-t pt-2 text-base font-semibold"><dt>Total</dt><dd class="tabular-nums">{{ formatBDT(total) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-muted-foreground">Paid</dt><dd class="tabular-nums">{{ formatBDT(paid) }}</dd></div>
+                        <div class="flex justify-between border-t pt-2 text-base font-semibold">
+                            <dt>Total</dt>
+                            <dd class="tabular-nums">{{ formatBDT(total) }}</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="text-muted-foreground">Paid</dt>
+                            <dd class="tabular-nums">{{ formatBDT(paid) }}</dd>
+                        </div>
                         <div class="flex justify-between font-medium" :class="due > 0 ? 'text-amber-600' : due < 0 ? 'text-destructive' : ''">
-                            <dt>{{ due < 0 ? 'Overpaid' : 'Due' }}</dt><dd class="tabular-nums">{{ formatBDT(Math.abs(due)) }}</dd>
+                            <dt>{{ due < 0 ? 'Overpaid' : 'Due' }}</dt>
+                            <dd class="tabular-nums">{{ formatBDT(Math.abs(due)) }}</dd>
                         </div>
                     </dl>
                 </section>

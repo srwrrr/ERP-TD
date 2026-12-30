@@ -3,126 +3,108 @@
 
 \section{Work breakdown structure}
 
-The work was split into five packages. \Cref{fig:wbs} shows them with their main deliverables.
+I split the work into six packages. \Cref{fig:wbs} shows them with their main deliverables.
 
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
-  node distance=4mm and 3mm,
+  node distance=4mm and 2mm,
   root/.style={draw,rounded corners,fill=gray!15,font=\small\bfseries,align=center,minimum height=8mm},
-  pkg/.style={draw,rounded corners,font=\scriptsize\bfseries,align=center,text width=2.5cm,minimum height=9mm},
-  leaf/.style={font=\scriptsize,align=left,text width=2.5cm}]
-\node[root] (r) {Item Quality internship project};
-\node[pkg, below=10mm of r, xshift=-62mm] (p1) {1. Orientation \& discovery};
-\node[pkg, right=of p1] (p2) {2. CQARS \& AJAZZ page};
-\node[pkg, right=of p2] (p3) {3. ERP and Item baseline};
-\node[pkg, right=of p3] (p4) {4. Item Quality};
-\node[pkg, right=of p4] (p5) {5. Evaluation \& report};
-\foreach \p in {p1,p2,p3,p4,p5} \draw (r.south) -- ++(0,-4mm) -| (\p.north);
-\node[leaf, below=2mm of p1] {1.1 Company and roles\\1.2 How the ERP is used\\1.3 Read-only review of the Item module\\1.4 Weakness list};
-\node[leaf, below=2mm of p2] {2.1 Rules and validator\\2.2 Score and issues\\2.3 Review workflow\\2.4 Evaluation script\\2.5 AJAZZ product page};
-\node[leaf, below=2mm of p3] {3.1 ERP core (stock, sales, purchase, POS)\\3.2 Units, attributes, spec templates\\3.3 Item content, images, history};
-\node[leaf, below=2mm of p4] {4.1 Rules engine \& score\\4.2 Issues\\4.3 Duplicates\\4.4 Review \& publish gate\\4.5 Price-change control\\4.6 Dashboard \& counts};
-\node[leaf, below=2mm of p5] {5.1 Defect generator\\5.2 Precision / recall\\5.3 Baseline vs Item Quality\\5.4 Report};
+  pkg/.style={draw,rounded corners,font=\scriptsize\bfseries,align=center,text width=1.95cm,minimum height=9mm},
+  leaf/.style={font=\scriptsize,align=left,text width=1.95cm}]
+\node[root] (r) {Internship project};
+\node[pkg, below=10mm of r, xshift=-60mm] (p1) {1. Orientation};
+\node[pkg, right=of p1] (p2) {2. CQARS (design source)};
+\node[pkg, right=of p2] (p3) {3. New Sors Item module};
+\node[pkg, right=of p3] (p4) {4. ERP and Item baseline};
+\node[pkg, right=of p4] (p5) {5. Item Quality};
+\node[pkg, right=of p5] (p6) {6. Evaluation \& report};
+\foreach \p in {p1,p2,p3,p4,p5,p6} \draw (r.south) -- ++(0,-4mm) -| (\p.north);
+\node[leaf, below=2mm of p1] {1.1 Company and roles\\1.2 How the ERP is used};
+\node[leaf, below=2mm of p2] {2.1 Rules and validator\\2.2 Score and issues\\2.3 Review workflow\\2.4 Evaluation script};
+\node[leaf, below=2mm of p3] {3.1 New module built from scratch\\3.2 Quality and review controls\\3.3 Release to senior staff};
+\node[leaf, below=2mm of p4] {4.1 Read-only review of the older module\\4.2 Weakness list\\4.3 ERP core\\4.4 Item baseline};
+\node[leaf, below=2mm of p5] {5.1 Rules \& score\\5.2 Issues\\5.3 Duplicates\\5.4 Review \& publish gate\\5.5 Price control\\5.6 Dashboard \& counts};
+\node[leaf, below=2mm of p6] {6.1 Defect generator\\6.2 Precision / recall\\6.3 Baseline vs Item Quality\\6.4 Report};
 \end{tikzpicture}
 \caption{Work breakdown structure}
 \label{fig:wbs}
 \end{figure}
 
-Each package had its own deliverables:
-\begin{description}
-  \item[1. Orientation and discovery.] In September I learnt how the company sells, how staff in different roles use
-    Sors, and where the Item module sits among the other modules. The lasting output of this package is the
-    read-only review of the live Item module and its list of 20 weaknesses (\cref{tab:weaknesses}), which every
-    later package depends on.
-  \item[2. CQARS and the AJAZZ page.] CQARS was a working content review system with its own rules, score, issue
-    lifecycle, review workflow and evaluation script. It is the design that package~4 ports. The AJAZZ page was a
-    separate request from the company and is listed for completeness; it does not feed the main project.
-  \item[3. ERP and Item baseline.] A rebuilt ERP core (access control, stock, sales, purchasing, POS) and an Item
-    module that behaves like Sors, including its weaknesses. The deliverables were the running application, its
-    database schema and the baseline tests that pin the copied weaknesses.
-  \item[4. Item Quality.] The quality layer, built one requirement at a time: rules and score, issues, duplicate
-    detection, review and publish gate, price-change control, and the dashboard with shared counts. Each step was
-    delivered with its own tests.
-  \item[5. Evaluation and report.] A generator for a synthetic catalogue with known defects, the measurement of both
-    modes on the same data, and this report.
-\end{description}
+Package~2 supplied the design that package~5 ports; package~4 pins the older module's 20 weaknesses
+(\cref{tab:weaknesses}) in a baseline, so package~6 can measure the difference.
 
 \section{Schedule}
 
-\Cref{fig:gantt} shows the actual schedule. Dates from 14~November onwards are taken from the project's version
-control history. CQARS was developed locally during October and first committed to its repository on
-3~November 2026, so its commit history starts later than the work it records.
+\Cref{fig:gantt} shows the actual schedule; prototype dates come from its version control history.
 
 \begin{figure}[ht]
 \centering
 \begin{ganttchart}[
   hgrid, vgrid={*6{draw=none}, dotted},
   time slot format=isodate,
-  x unit=1.05mm, y unit chart=6mm, y unit title=6mm,
+  x unit=0.8mm, y unit chart=5.5mm, y unit title=6mm,
   title height=1, bar height=0.55, group height=0.35,
   bar label font=\scriptsize, group label font=\scriptsize\bfseries, milestone label font=\scriptsize\itshape,
   title label font=\scriptsize,
   bar/.append style={fill=blue!45}, group/.append style={fill=black!70},
   milestone/.append style={fill=orange!80!black}
-]{2026-09-14}{2026-12-20}
+]{2026-09-14}{2027-01-26}
 \gantttitlecalendar{month=name} \\
 \ganttgroup{Orientation}{2026-09-14}{2026-09-30} \\
 \ganttbar{Company, roles, ERP use}{2026-09-14}{2026-09-30} \\
 \ganttgroup{CQARS}{2026-10-01}{2026-10-31} \\
 \ganttbar{Build CQARS}{2026-10-01}{2026-10-31} \\
 \ganttmilestone{CQARS working}{2026-10-31} \\
-\ganttbar{AJAZZ product page}{2026-11-01}{2026-11-04} \\
+\ganttgroup{New Sors Item module}{2026-10-20}{2026-11-20} \\
+\ganttbar{Build new module}{2026-10-20}{2026-11-20} \\
+\ganttmilestone{Live for senior staff}{2026-11-20} \\
 \ganttgroup{ERP rebuild}{2026-11-01}{2026-11-20} \\
 \ganttbar{Sors assessment, spec}{2026-11-01}{2026-11-14} \\
 \ganttbar{ERP core baseline}{2026-11-14}{2026-11-18} \\
-\ganttbar{Item module review}{2026-11-20}{2026-11-20} \\
+\ganttbar{Review of older module}{2026-11-20}{2026-11-20} \\
 \ganttbar{Item baseline}{2026-11-20}{2026-11-20} \\
 \ganttgroup{Item Quality}{2026-11-23}{2026-11-24} \\
 \ganttbar{Rules to dashboard}{2026-11-23}{2026-11-24} \\
 \ganttbar{Evaluation}{2026-11-24}{2026-11-24} \\
-\ganttbar{CQARS 1.3 updates}{2026-11-25}{2026-11-25} \\
-\ganttgroup{Report}{2026-11-24}{2026-12-20} \\
-\ganttbar{Writing, review}{2026-11-24}{2026-12-20} \\
-\ganttmilestone{Report due}{2026-12-20}
+\ganttgroup{Report}{2026-11-24}{2027-01-26} \\
+\ganttbar{Writing and revision}{2026-11-24}{2027-01-24} \\
+\ganttmilestone{Approval and signatures due}{2027-01-24} \\
+\ganttmilestone{Hard copy due}{2027-01-26}
 \end{ganttchart}
-\caption{Project schedule, 14 September to 20 December 2026}
+\caption{Project schedule, 14 September 2026 to 26 January 2027}
 \label{fig:gantt}
 \end{figure}
 
-The Item Quality work looks short on the chart because most of the design had already been done twice:
-\begin{itemize}
-  \item once in CQARS (rules, scoring, issue lifecycle, review workflow, evaluation script);
-  \item once in the Sors review and the requirements (\cref{sec:requirements}).
-\end{itemize}
-The November work was mainly porting and integrating that design into the ERP, with tests. The ERP core it builds on
-was built in the middle of November.
+Item Quality looks short because its design already existed in CQARS and in the requirements
+(\cref{sec:requirements}); the work was mainly porting it, with tests, onto the ERP core.
 
 \section{Milestones}
 \label{sec:pm-milestones}
 
-\Cref{tab:pm-milestones} lists the milestones of the internship and what shows that each was reached. Where a
-milestone is backed by a commit, the date is the commit date.
+Where a commit backs a milestone in \cref{tab:pm-milestones}, the date is the commit date.
 
 \begin{table}[ht]
 \centering
 \caption{Milestones and their evidence}
 \label{tab:pm-milestones}
 \small
-\begin{tabularx}{\textwidth}{@{}p{2.4cm}p{4.8cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}p{2.21cm}p{4.42cm}L@{}}
 \toprule
 Date & Milestone & Evidence \\
 \midrule
-14 Sep 2026 & Internship starts & Start of the orientation month \\
-31 Oct 2026 & CQARS working & Local build of CQARS; first pushed to its repository on 3~Nov \\
-1--4 Nov 2026 & AJAZZ product page built & AJAZZ repository \\
-14 Nov 2026 & ERP core baseline runs & First commit of this project; baseline tests passing \\
-20 Nov 2026 & Sors Item module reviewed; Item baseline built & Weakness list (\cref{tab:weaknesses}); Item reference data and content commits \\
-23 Nov 2026 & Item Quality layer complete & Rules, issues, duplicates, review, price control and dashboard commits, each with tests \\
-24 Nov 2026 & Evaluation run on three seeds & Result files kept with the source code (\cref{ch:results}) \\
-5 Dec 2026 & Variant builder added & Commit with its unit and feature tests \\
-15 Dec 2026 & Internship ends & --- \\
-24 Jan 2027 & Report submitted & This report \\
+14 Sep 2026 & Internship starts & Orientation begins \\
+20 Oct 2026 & New Sors module work starts & Company assignment \\
+31 Oct 2026 & CQARS working & Local build; pushed 3~Nov \\
+14 Nov 2026 & ERP core baseline runs & First commit; tests pass \\
+20 Nov 2026 & New Item module live in Sors & In use by senior staff \\
+20 Nov 2026 & Older module reviewed; baseline built & \Cref{tab:weaknesses}; commits \\
+23 Nov 2026 & Item Quality layer complete & Commits with tests \\
+24 Nov 2026 & Evaluation run on three seeds & Result files (\cref{ch:results}) \\
+5 Dec 2026 & Variant builder added & Commit with tests \\
+15 Dec 2026 & Internship ends & Internship end \\
+24 Jan 2027 & Supervisor approval due & Signatures \\
+26 Jan 2027 & Hard copy due & Department office \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -130,31 +112,15 @@ Date & Milestone & Evidence \\
 \section{Resources}
 \label{sec:pm-resources}
 
-\begin{description}
-  \item[Hardware.] One personal laptop running Windows~11. All development, testing and evaluation ran on it in
-    Docker containers. No company hardware or server was used.
-  \item[Software.] PHP, Laravel, Vue, TypeScript, PostgreSQL, Docker Desktop, Git, PHPUnit, Visual Studio Code and
-    \LaTeX{} (\cref{tab:tools}). All are free to use for this purpose.
-  \item[Access.] My own user account on Sors, used read-only for the review of the live module.
-  \item[People.] My academic supervisor, \academicsupervisor{}, and my company supervisor,
-    \companysupervisor{}. \todo{Add how supervision worked in practice: how often you met or reported, what you
-    showed them, and any decision they made (for example the website moderator role).}
-\end{description}
+One personal Windows~11 laptop ran everything in Docker, with free software only (\cref{tab:tools}). I used my own
+Sors account read-only for the review; the new module was part of my assigned duties. I reported daily to my company
+supervisor, \companysupervisor{}, with a weekly meeting, and was supervised academically by \academicsupervisor{}.
 
 \section{Costing}
 
-All software used is free and open source:
-\begin{itemize}
-  \item PHP, Laravel, Vue, PostgreSQL, Docker;
-  \item the testing tools;
-  \item \LaTeX{}.
-\end{itemize}
-Development ran on my own laptop in local Docker containers, so there was no hosting cost.
-\Cref{tab:cost} estimates what the same work would cost the company if done by a junior developer.
-
-The hours are my own estimates of the time spent on each part. The rate is based on junior Laravel developer job postings in Dhaka in December 2026, which offer
-about \tk18{,}000--30{,}000 a month. Taking \tk25{,}000 a month over 176 working hours gives about \tk140 an hour.
-Orientation (September) and the AJAZZ product page are not counted because they are not part of this project.
+With free software and local hosting there were no licence or hosting costs. \Cref{tab:cost} estimates the cost
+for a junior developer, using my own hour estimates: Dhaka job postings (December 2026) offer about \tk18{,}000 to
+30{,}000 a month, and \tk25{,}000 over 176 hours is about \tk140 an hour.
 
 \begin{table}[ht]
 \centering
@@ -162,53 +128,45 @@ Orientation (September) and the AJAZZ product page are not counted because they 
 \label{tab:cost}
 \begin{tabular}{@{}llrr@{}}
 \toprule
-Work & Dates & Hours & Cost (\tk) \\
+Work & Dates & Hours & Cost (Tk) \\
 \midrule
-CQARS, the system Item Quality is ported from & Oct & 50 & 7{,}000 \\
-Item module: review, specification, baseline, & 5 Nov -- 5 Dec & 170 & 23{,}800 \\
+CQARS (design source) & Oct & 50 & 7{,}000 \\
+New Item module in Sors & 20 Oct to 20 Nov & 140 & 19{,}600 \\
+Prototype: review, specification, baseline, & 5 Nov to 5 Dec & 170 & 23{,}800 \\
 \quad Item Quality and evaluation & & & \\
-Report and documentation & 6--15 Dec & 55 & 7{,}700 \\
-Software licences & --- & --- & 0 \\
-Hosting (local Docker) & --- & --- & 0 \\
+Report and documentation & From 24 Nov & 55 & 7{,}700 \\
+Software licences & n/a & n/a & 0 \\
+Hosting (local Docker) & n/a & n/a & 0 \\
 \midrule
-\textbf{Total} & & \textbf{275} & \textbf{38{,}500} \\
+\textbf{Total} & & \textbf{415} & \textbf{58{,}100} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-For comparison, the actual cost to the company was my internship stipend of \tk10{,}000 a month, or \tk30{,}000
-for the three months, which also covered orientation and the AJAZZ page.
-
-The more important cost for the company is the cost of \emph{not} doing it:
-\begin{itemize}
-  \item every item sold online at \tk0 is a direct loss;
-  \item every published item without weight or images costs staff time when an order arrives.
-\end{itemize}
-These costs cannot be measured without the company's sales data, so they are not estimated here.
+The actual cost was my stipend of \tk10{,}000 a month (\tk30{,}000). The larger cost is that of \emph{not} doing
+it: every item sold at \tk0 is a direct loss, though without sales data it cannot be estimated.
 
 \section{Risks}
 
-\Cref{tab:risks} is the risk register. Likelihood and impact are my own judgement at the start of the work, rated
-low, medium or high. The last three rows are problems that actually happened during development, and the response
-column says how each was handled.
+\Cref{tab:risks} is the risk register, rated by my own judgement at the start; the last three risks happened.
 
 \begin{table}[ht]
 \centering
 \caption{Risk register}
 \label{tab:risks}
 \small
-\begin{tabularx}{\textwidth}{@{}p{3.2cm}p{1.6cm}p{1.2cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}p{2.94cm}p{1.47cm}p{1.10cm}L@{}}
 \toprule
 Risk & Likelihood & Impact & Response \\
 \midrule
-Changes to the live system & Low & High & Improvements built in a separate prototype; the live system only observed, read-only, screen by screen \\
-Company data in the project & Medium & High & No internal records copied; evaluation data fully invented; demo uses only public brand and product listings \\
-Scope creep (whole ERP) & High & Medium & One module studied in depth; other modules only where needed \\
-Changes breaking earlier work & High & Medium & Automated tests from the first day (197 at the end) \\
-Over-claiming results & Medium & High & Blind spots added to the evaluation; threats to validity stated in \cref{sec:validity} \\
-Docker Desktop stopping during work & Medium & Low & Happened several times; restarted it and re-ran the interrupted command. No data was lost because the database runs in a named volume \\
-Front-end dev server freezing the browser & Medium & Low & Happened early on; switched to production builds of the front end, with the dev server kept as an optional profile \\
-Tests wiping the development database & Low & High & Happened once, when a database setting in the container overrode the test settings; fixed by running tests against a separate \code{erp\_test} database and removing that setting, then reseeding the development data \\
+Experiments affecting the live system & Low & High & Separate prototype; read-only review \\
+Real records changed or exposed & Medium & High & Invented and public data only \\
+Scope creep (whole ERP) & High & Medium & One module in depth \\
+Changes breaking earlier work & High & Medium & Automated tests from day one \\
+Over-claiming results & Medium & High & Blind spots and threats stated \\
+Docker Desktop stopping & Medium & Low & Restarted; no data lost \\
+Dev server freezing the browser & Medium & Low & Production builds \\
+Tests wiping the development database & Low & High & Separate test database \\
 \bottomrule
 \end{tabularx}
 \end{table}

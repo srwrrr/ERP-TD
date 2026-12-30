@@ -10,8 +10,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatBDT, formatDate } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatBDT, formatDate } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Trash2 } from 'lucide-vue-next';
@@ -50,7 +50,13 @@ const open = ref(false);
 const form = useForm({ item_id: '' as string | number, serial_number: '', warehouse_id: '' as string | number, warranty_expiry: '', cost: '' });
 
 function submit() {
-    form.post(route('inventory.serials.store'), { preserveScroll: true, onSuccess: () => { open.value = false; form.reset(); } });
+    form.post(route('inventory.serials.store'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            open.value = false;
+            form.reset();
+        },
+    });
 }
 
 function setStatus(s: Row, status: string) {
@@ -85,23 +91,46 @@ function remove(s: Row) {
 
             <DataTable :empty="!serials.data.length" empty-text="No serial numbers found.">
                 <thead>
-                    <tr><th>Serial</th><th>Item</th><th>Warehouse</th><th>Cost</th><th>Warranty until</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Serial</th>
+                        <th>Item</th>
+                        <th>Warehouse</th>
+                        <th>Cost</th>
+                        <th>Warranty until</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="s in serials.data" :key="s.id">
                         <td class="font-mono text-xs font-medium">{{ s.serial_number }}</td>
-                        <td><div class="font-medium">{{ s.item }}</div><div class="text-xs text-muted-foreground">{{ s.sku }}</div></td>
+                        <td>
+                            <div class="font-medium">{{ s.item }}</div>
+                            <div class="text-xs text-muted-foreground">{{ s.sku }}</div>
+                        </td>
                         <td>{{ s.warehouse ?? '—' }}</td>
                         <td class="whitespace-nowrap">{{ s.cost ? formatBDT(s.cost) : '—' }}</td>
                         <td class="whitespace-nowrap">{{ formatDate(s.warranty_expiry) }}</td>
                         <td>
-                            <SelectInput v-if="can('inventory.serial-numbers.update')" :model-value="s.status" class="h-8 w-32 text-xs" @update:model-value="setStatus(s, $event)">
+                            <SelectInput
+                                v-if="can('inventory.serial-numbers.update')"
+                                :model-value="s.status"
+                                class="h-8 w-32 text-xs"
+                                @update:model-value="setStatus(s, $event)"
+                            >
                                 <option v-for="st in statuses" :key="st" :value="st">{{ st.replace('_', ' ') }}</option>
                             </SelectInput>
                             <StatusBadge v-else :value="s.status" />
                         </td>
                         <td class="text-right">
-                            <Button v-if="can('inventory.serial-numbers.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(s)"><Trash2 /></Button>
+                            <Button
+                                v-if="can('inventory.serial-numbers.delete')"
+                                variant="ghost"
+                                size="icon"
+                                class="text-destructive"
+                                @click="remove(s)"
+                                ><Trash2
+                            /></Button>
                         </td>
                     </tr>
                 </tbody>
@@ -127,8 +156,12 @@ function remove(s: Row) {
                         </SelectInput>
                     </FormField>
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <FormField label="Warranty until" :error="form.errors.warranty_expiry"><Input v-model="form.warranty_expiry" type="date" /></FormField>
-                        <FormField label="Cost (৳)" :error="form.errors.cost"><Input v-model="form.cost" type="number" step="0.01" min="0" /></FormField>
+                        <FormField label="Warranty until" :error="form.errors.warranty_expiry"
+                            ><Input v-model="form.warranty_expiry" type="date"
+                        /></FormField>
+                        <FormField label="Cost (৳)" :error="form.errors.cost"
+                            ><Input v-model="form.cost" type="number" step="0.01" min="0"
+                        /></FormField>
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>

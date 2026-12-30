@@ -27,8 +27,8 @@ are others, for example: ``Possible duplicate of EVAL-12 Zentro Wireless Gaming 
 \Cref{tab:dup-examples} applies the tests to five invented pairs, all of the same brand.
 
 {\footnotesize
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.4cm}%
->{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.05cm}>{\raggedright\arraybackslash}p{4.05cm}%
+>{\raggedright\arraybackslash}p{1.20cm}>{\raggedright\arraybackslash}p{4.05cm}@{}}
 \caption{Duplicate tests on example name pairs}\label{tab:dup-examples}\\
 \toprule
 Name A & Name B & Match & Why \\
@@ -47,7 +47,7 @@ Zentro Mechanical Keyboard K7 & Zentro Mechanical Keyboard K7 version 2 & no & D
 }
 
 The last row is worth stating plainly. It has the same shape as the ``version 2'' pair seen in Sors (IQ-5), and none
-of the three tests catches it. The tests were designed to avoid false alarms between real sibling models, and this
+of the three tests catches it. I designed the tests to avoid false alarms between real sibling models, and this
 pair looks, to them, exactly like a sibling. The planted duplicates in the evaluation are reordered words or a single
 typo, so they do not cover this shape. It is a known gap, of the same kind as the blind spots in \cref{ch:results}.
 
@@ -60,7 +60,7 @@ is
 \]
 which is much smaller than $n(n-1)/2$ when items are spread across many brands. In the worst case, a catalogue with a
 single brand, it becomes quadratic. Within a pair, the edit distance is the only expensive step, and the digit and
-length checks before it discard most pairs. In the evaluation the scan took 22--40\,ms for about 310 items and
+length checks before it discard most pairs. In the evaluation the scan took 22 to 40\,ms for about 310 items and
 0.54\,s for 1{,}569 items (\cref{ch:results}).
 
 \paragraph{A limit for Bangla names.}

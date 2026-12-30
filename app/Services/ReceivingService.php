@@ -11,9 +11,7 @@ use Illuminate\Validation\ValidationException;
 /** BASELINE goods receiving: stock is added the moment a receipt is saved; partial receipts are allowed. */
 class ReceivingService
 {
-    public function __construct(private StockService $stock)
-    {
-    }
+    public function __construct(private StockService $stock) {}
 
     /** @param array<int,array{purchase_order_item_id:int, quantity:int}> $lines */
     public function receive(PurchaseOrder $order, User $user, array $lines, ?string $challan = null): GoodsReceipt

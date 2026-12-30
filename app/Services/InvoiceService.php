@@ -16,9 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 class InvoiceService
 {
-    public function __construct(private StockService $stock)
-    {
-    }
+    public function __construct(private StockService $stock) {}
 
     /**
      * @param array{customer_id:int, warehouse_id:int, sale_date?:string, discount?:float, notes?:?string, is_cod?:bool,

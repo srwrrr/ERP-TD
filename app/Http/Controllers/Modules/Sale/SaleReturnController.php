@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Modules\Sale;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApprovalRequest;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\SaleReturn;
-use App\Models\ApprovalRequest;
 use App\Services\ApprovalService;
 use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;

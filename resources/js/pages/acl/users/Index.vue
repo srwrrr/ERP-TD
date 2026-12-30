@@ -10,8 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useFilters } from '@/composables/useFilters';
-import { formatDateTime } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDateTime } from '@/lib/format';
 import type { BreadcrumbItem, Paginated, SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-vue-next';
@@ -148,7 +148,13 @@ function toggleBranch(id: number, on: boolean) {
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('acl.user-management.update')" variant="ghost" size="icon" @click="openEdit(u)"><Pencil /></Button>
-                                <Button v-if="can('acl.user-management.delete') && u.id !== me.id" variant="ghost" size="icon" class="text-destructive" @click="remove(u)">
+                                <Button
+                                    v-if="can('acl.user-management.delete') && u.id !== me.id"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-destructive"
+                                    @click="remove(u)"
+                                >
                                     <Trash2 />
                                 </Button>
                             </div>
@@ -164,7 +170,9 @@ function toggleBranch(id: number, on: boolean) {
             <DialogContent class="max-w-lg">
                 <DialogHeader>
                     <DialogTitle>{{ editing ? 'Edit user' : 'Add user' }}</DialogTitle>
-                    <DialogDescription>{{ editing ? 'Leave the password empty to keep it unchanged.' : 'The user can sign in right away.' }}</DialogDescription>
+                    <DialogDescription>{{
+                        editing ? 'Leave the password empty to keep it unchanged.' : 'The user can sign in right away.'
+                    }}</DialogDescription>
                 </DialogHeader>
                 <form class="grid gap-3" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" /></FormField>
@@ -190,7 +198,12 @@ function toggleBranch(id: number, on: boolean) {
                         <span class="font-medium">Branches</span>
                         <div class="flex flex-wrap gap-3">
                             <label v-for="b in branches" :key="b.id" class="flex items-center gap-2">
-                                <input type="checkbox" class="size-4 rounded border-input" :checked="form.branch_ids.includes(b.id)" @change="toggleBranch(b.id, ($event.target as HTMLInputElement).checked)" />
+                                <input
+                                    type="checkbox"
+                                    class="size-4 rounded border-input"
+                                    :checked="form.branch_ids.includes(b.id)"
+                                    @change="toggleBranch(b.id, ($event.target as HTMLInputElement).checked)"
+                                />
                                 {{ b.name }}
                             </label>
                         </div>

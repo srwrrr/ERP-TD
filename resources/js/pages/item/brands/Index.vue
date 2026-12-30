@@ -72,16 +72,30 @@ function remove(b: Brand) {
             </PageHeader>
 
             <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Total brands</div><div class="text-2xl font-semibold">{{ stats.total }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Active</div><div class="text-2xl font-semibold">{{ stats.active }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Inactive</div><div class="text-2xl font-semibold">{{ stats.inactive }}</div></div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Total brands</div>
+                    <div class="text-2xl font-semibold">{{ stats.total }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Active</div>
+                    <div class="text-2xl font-semibold">{{ stats.active }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Inactive</div>
+                    <div class="text-2xl font-semibold">{{ stats.inactive }}</div>
+                </div>
             </div>
 
             <Input v-model="filters.search" placeholder="Search brands…" class="max-w-xs" />
 
             <DataTable :empty="!brands.data.length" empty-text="No brands yet.">
                 <thead>
-                    <tr><th>Brand</th><th>Items</th><th>Status</th><th class="text-right">Actions</th></tr>
+                    <tr>
+                        <th>Brand</th>
+                        <th>Items</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="b in brands.data" :key="b.id">
@@ -91,7 +105,9 @@ function remove(b: Brand) {
                         <td class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button v-if="can('item.brand.update')" variant="ghost" size="icon" @click="openEdit(b)"><Pencil /></Button>
-                                <Button v-if="can('item.brand.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(b)"><Trash2 /></Button>
+                                <Button v-if="can('item.brand.delete')" variant="ghost" size="icon" class="text-destructive" @click="remove(b)"
+                                    ><Trash2
+                                /></Button>
                             </div>
                         </td>
                     </tr>
@@ -102,10 +118,14 @@ function remove(b: Brand) {
 
         <Dialog v-model:open="open">
             <DialogContent class="max-w-md">
-                <DialogHeader><DialogTitle>{{ editing ? 'Edit brand' : 'Add brand' }}</DialogTitle></DialogHeader>
+                <DialogHeader
+                    ><DialogTitle>{{ editing ? 'Edit brand' : 'Add brand' }}</DialogTitle></DialogHeader
+                >
                 <form class="grid gap-3" @submit.prevent="submit">
                     <FormField label="Name" :error="form.errors.name" required><Input v-model="form.name" /></FormField>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label>
+                    <label class="flex items-center gap-2 text-sm"
+                        ><input v-model="form.is_active" type="checkbox" class="size-4 rounded border-input" /> Active</label
+                    >
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                         <Button type="submit" :disabled="form.processing">Save</Button>

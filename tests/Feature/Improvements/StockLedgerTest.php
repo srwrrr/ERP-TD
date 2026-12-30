@@ -4,9 +4,11 @@ namespace Tests\Feature\Improvements;
 
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\Permission;
 use App\Models\StockLedger;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Baseline\BaselineTestCase;
 
 /** Improvement I-2: every stock change is an immutable ledger row, and stock can be proven against it. Fixes W-ledger. */
@@ -72,7 +74,7 @@ class StockLedgerTest extends BaselineTestCase
     }
 
     /** @dataProvider forbiddenStatements */
-    #[\PHPUnit\Framework\Attributes\DataProvider('forbiddenStatements')]
+    #[DataProvider('forbiddenStatements')]
     public function test_the_database_refuses_to_change_history(string $how): void
     {
         $this->sell();
@@ -133,6 +135,6 @@ class StockLedgerTest extends BaselineTestCase
 
     public function test_the_ledger_has_only_a_view_permission(): void
     {
-        $this->assertSame(['inventory.stock-ledger.view'], \App\Models\Permission::where('slug', 'like', 'inventory.stock-ledger.%')->pluck('slug')->all());
+        $this->assertSame(['inventory.stock-ledger.view'], Permission::where('slug', 'like', 'inventory.stock-ledger.%')->pluck('slug')->all());
     }
 }

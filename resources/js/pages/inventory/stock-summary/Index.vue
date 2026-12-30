@@ -5,8 +5,8 @@ import Pagination from '@/components/app/Pagination.vue';
 import SelectInput from '@/components/app/SelectInput.vue';
 import { Input } from '@/components/ui/input';
 import { useFilters } from '@/composables/useFilters';
-import { formatNumber } from '@/lib/format';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatNumber } from '@/lib/format';
 import type { BreadcrumbItem, Paginated } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import { ChevronDown, ChevronRight } from 'lucide-vue-next';
@@ -55,11 +55,24 @@ const expanded = reactive<Record<number, boolean>>({});
             <PageHeader title="Stock Summary" description="On-hand quantity per item and warehouse." />
 
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Units on hand</div><div class="text-2xl font-semibold">{{ formatNumber(totals.units) }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Out of stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock) }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3"><div class="text-xs text-muted-foreground">Low stock (items)</div><div class="text-2xl font-semibold">{{ formatNumber(totals.low_stock) }}</div></div>
-                <div class="rounded-xl border bg-card shadow-sm p-3" title="Item–warehouse pairs with zero on hand. Not the same as out-of-stock items: an item can be empty in one warehouse and stocked in another.">
-                    <div class="text-xs text-muted-foreground">Empty warehouse slots</div><div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock_lines) }}</div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Units on hand</div>
+                    <div class="text-2xl font-semibold">{{ formatNumber(totals.units) }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Out of stock (items)</div>
+                    <div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock) }}</div>
+                </div>
+                <div class="rounded-xl border bg-card p-3 shadow-sm">
+                    <div class="text-xs text-muted-foreground">Low stock (items)</div>
+                    <div class="text-2xl font-semibold">{{ formatNumber(totals.low_stock) }}</div>
+                </div>
+                <div
+                    class="rounded-xl border bg-card p-3 shadow-sm"
+                    title="Item–warehouse pairs with zero on hand. Not the same as out-of-stock items: an item can be empty in one warehouse and stocked in another."
+                >
+                    <div class="text-xs text-muted-foreground">Empty warehouse slots</div>
+                    <div class="text-2xl font-semibold">{{ formatNumber(totals.out_of_stock_lines) }}</div>
                 </div>
             </div>
 
@@ -83,18 +96,27 @@ const expanded = reactive<Record<number, boolean>>({});
                     <template v-for="r in rows.data" :key="r.id">
                         <tr>
                             <td>
-                                <button v-if="r.variants.length" type="button" class="mr-1 inline-flex align-middle text-muted-foreground" @click="expanded[r.id] = !expanded[r.id]">
+                                <button
+                                    v-if="r.variants.length"
+                                    type="button"
+                                    class="mr-1 inline-flex align-middle text-muted-foreground"
+                                    @click="expanded[r.id] = !expanded[r.id]"
+                                >
                                     <component :is="expanded[r.id] ? ChevronDown : ChevronRight" class="size-4" />
                                 </button>
                                 <span class="font-medium">{{ r.name }}</span>
-                                <div class="text-xs text-muted-foreground" :class="r.variants.length ? 'pl-5' : ''">{{ r.sku }}<span v-if="r.brand"> · {{ r.brand }}</span></div>
+                                <div class="text-xs text-muted-foreground" :class="r.variants.length ? 'pl-5' : ''">
+                                    {{ r.sku }}<span v-if="r.brand"> · {{ r.brand }}</span>
+                                </div>
                             </td>
                             <td v-for="w in warehouses" :key="w.id" class="text-right tabular-nums">{{ r.by_warehouse[w.id] ?? 0 }}</td>
                             <td class="text-right font-semibold tabular-nums" :class="r.low ? 'text-destructive' : ''">{{ r.total }}</td>
                         </tr>
                         <template v-if="expanded[r.id]">
                             <tr v-for="v in r.variants" :key="v.id" class="bg-muted/20 text-muted-foreground">
-                                <td class="pl-10">{{ v.name }} <span class="text-xs">({{ v.sku }})</span></td>
+                                <td class="pl-10">
+                                    {{ v.name }} <span class="text-xs">({{ v.sku }})</span>
+                                </td>
                                 <td v-for="w in warehouses" :key="w.id" class="text-right tabular-nums">{{ v.by_warehouse[w.id] ?? 0 }}</td>
                                 <td class="text-right tabular-nums">{{ v.total }}</td>
                             </tr>

@@ -5,12 +5,16 @@ namespace Tests\Feature\Baseline;
 use App\Models\Counter;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\Item;
 use App\Models\Outlet;
 use App\Models\PosSession;
+use App\Models\User;
+use App\Models\Warehouse;
+use Illuminate\Testing\TestResponse;
 
 class PosTest extends BaselineTestCase
 {
-    /** @return array{0:\App\Models\User,1:Counter,2:\App\Models\Warehouse,3:\App\Models\Item} */
+    /** @return array{0:User,1:Counter,2:Warehouse,3:Item} */
     private function setupStore(): array
     {
         $cashier = $this->userWithRole('cashier', ['FS']);
@@ -23,7 +27,7 @@ class PosTest extends BaselineTestCase
         return [$cashier, $counter, $w, $item];
     }
 
-    private function sale($cashier, $item, array $payments, array $extra = []): \Illuminate\Testing\TestResponse
+    private function sale($cashier, $item, array $payments, array $extra = []): TestResponse
     {
         return $this->actingAs($cashier)->post('/modules/pos/terminal', [...[
             'items' => [['item_id' => $item->id, 'quantity' => 2, 'unit_price' => 1000]], 'payments' => $payments,

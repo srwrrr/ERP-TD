@@ -50,7 +50,7 @@ the limit. Only the selling price is ever parked; the other sensitive fields nee
 \caption{Examples of the price-change rule with a 20\% limit}
 \label{tab:price-examples}
 {\footnotesize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}r>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.87cm}r>{\raggedright\arraybackslash}X@{}}
 \toprule
 Change on save & Size & Outcome \\
 \midrule
@@ -58,12 +58,12 @@ Selling price \tk1{,}000 $\to$ \tk1{,}150 & 15\% & Reason required; applied at o
 Selling price \tk1{,}000 $\to$ \tk1{,}200 & 20\% & Reason required; applied at once (not above the limit) \\
 Selling price \tk1{,}000 $\to$ \tk700 & 30\% & Reason required; the rest of the form is saved, the price stays
   \tk1{,}000 until a second person approves \tk700 \\
-Selling price \tk0 $\to$ \tk1{,}500 & --- & Reason required; applied at once, because a first price never needs
+Selling price \tk0 $\to$ \tk1{,}500 & n/a & Reason required; applied at once, because a first price never needs
   approval \\
 Regular price \tk1{,}000 $\to$ \tk2{,}000 & 100\% & Reason required; applied at once (only the selling price is
   parked) \\
-Status active $\to$ inactive & --- & Reason required; applied at once \\
-Any change, Sors mode & --- & No reason, no approval \\
+Status active $\to$ inactive & n/a & Reason required; applied at once \\
+Any change, Sors mode & n/a & No reason, no approval \\
 \bottomrule
 \end{tabularx}
 }

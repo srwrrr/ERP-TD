@@ -1,17 +1,29 @@
 % Internship report: Item Quality for an ERP item module
-% Build: pdfLaTeX + Biber (Overleaf default: set compiler to pdfLaTeX, it runs biber automatically),
-%        or locally: latexmk -pdf main.tex
+% Build: XeLaTeX + Biber, so the text is set in Times New Roman (latexmk -xelatex main.tex;
+%        on Overleaf set the compiler to XeLaTeX). pdfLaTeX also works and falls back to a Times clone.
 \documentclass[12pt,a4paper,oneside]{report}
 
 \input{config}
 
 % ── Packages ────────────────────────────────────────────────────────────────
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{lmodern}
-\usepackage[margin=1in]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage{mathptmx}     % pdfLaTeX: Times clone for text and maths
+\else
+  \usepackage{mathptmx}     % Times-style maths
+  \usepackage{fontspec}
+  \IfFontExistsTF{times.ttf}
+    {\setmainfont{times.ttf}[BoldFont=timesbd.ttf,ItalicFont=timesi.ttf,BoldItalicFont=timesbi.ttf]}
+    {\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}}
+  \setmonofont{Latin Modern Mono}
+\fi
+\usepackage[left=1.5in,right=1in,top=1in,bottom=1in]{geometry} % 1.5in left for binding
 \usepackage{setspace}
 \onehalfspacing
+\setlength{\parskip}{6pt plus 1pt} % 6 pt after each paragraph
 \setlength{\emergencystretch}{3em} % lets long code names wrap instead of running into the margin
 \usepackage{amsmath}
 \usepackage{graphicx}
@@ -21,16 +33,36 @@
 \usepackage{array}
 \usepackage{enumitem}
 \setlist{itemsep=2pt,topsep=4pt}
+\setlist[itemize,2]{label=$\circ$}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds,quotes}
 \usepackage{pgfgantt}
 \usepackage{listings}
-\usepackage{caption}
+\usepackage[font=small]{caption} % captions 11 pt (\small in a 12 pt document)
+% Headings: chapter 16 pt bold, section 14 pt bold, subsections 12 pt bold, all black.
+\makeatletter
+\def\@makechapterhead#1{{\parindent\z@\raggedright\normalfont
+  \ifnum\c@secnumdepth>\m@ne
+    \fontsize{16}{19}\selectfont\bfseries\@chapapp\space\thechapter\par\nobreak\vskip 6\p@
+  \fi
+  \interlinepenalty\@M\fontsize{16}{19}\selectfont\bfseries #1\par\nobreak\vskip 18\p@}}
+\def\@makeschapterhead#1{{\parindent\z@\raggedright\normalfont
+  \interlinepenalty\@M\fontsize{16}{19}\selectfont\bfseries #1\par\nobreak\vskip 18\p@}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}%
+  {\normalfont\fontsize{14}{17}\selectfont\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
 \usepackage[style=ieee,backend=biber]{biblatex}
 \addbibresource{references.bib}
 \usepackage[hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do\-\do\.}
 \usepackage[nameinlink]{cleveref}
+\crefname{appendix}{Appendix}{Appendices}
+\Crefname{appendix}{Appendix}{Appendices}
 
 \lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible,
   keywordstyle=\bfseries,showstringspaces=false}
@@ -50,6 +82,8 @@
 }
 \ExplSyntaxOff
 \newcommand{\testtotal}{197}            % PHPUnit test cases (php artisan test, 22 Dec 2026)
+\newcommand{\testkit}{23}               % of those, shipped with Laravel: 21 starter-kit sign-in tests + 2 ExampleTest placeholders
+\newcommand{\testown}{174}              % written for this project (\testtotal - \testkit)
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
@@ -61,11 +95,15 @@
 \input{frontmatter/transmittal}
 \input{frontmatter/attestation}
 \input{frontmatter/acknowledgement}
+\input{frontmatter/evaluation}
 \input{frontmatter/abstract}
 
+\setcounter{tocdepth}{1}   % chapters and sections only, to keep the contents short
+{\setlength{\parskip}{0pt}
 \tableofcontents
 \listoffigures
 \listoftables
+}
 \clearpage
 
 % ── Chapters ────────────────────────────────────────────────────────────────
@@ -83,7 +121,8 @@
 \printbibliography[heading=bibintoc,title={Bibliography}]
 
 \appendix
+\crefalias{chapter}{appendix}
 \input{chapters/appendix}
-\input{chapters/appendix-extra}
+\input{frontmatter/final-approval}
 
 \end{document}

@@ -49,7 +49,7 @@ Column & Type & Null / default & Meaning \\
 \code{meta\_\allowbreak{}title} & varchar(120) & null & Title for search engines \\
 \code{meta\_\allowbreak{}description} & varchar(300) & null & Description for search engines \\
 \code{specification\_\allowbreak{}template\_\allowbreak{}id} & bigint & null & Template used for the specification rows \\
-\code{quality\_\allowbreak{}score} & numeric(5,2) & null, indexed & Stored 0--100 score; empty when no rule applies \\
+\code{quality\_\allowbreak{}score} & numeric(5,2) & null, indexed & Stored 0 to 100 score; empty when no rule applies \\
 \code{quality\_\allowbreak{}checked\_\allowbreak{}at} & timestamp & null & When the item was last checked \\
 \code{review\_\allowbreak{}status} & varchar(20) & \code{draft}, indexed & draft, in\_\allowbreak{}review, needs\_\allowbreak{}changes or approved \\
 \code{published\_\allowbreak{}at} & timestamp & null, indexed & \emph{Actually} live since; set only by the review workflow \\

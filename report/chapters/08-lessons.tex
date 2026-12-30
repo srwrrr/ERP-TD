@@ -1,27 +1,39 @@
 \chapter{Lessons Learned}
 \label{ch:lessons}
 
-\todo{These are drafted from the project record. Rewrite them in your own voice and add personal ones,
-especially from the September orientation: what you learned about how the company works and your role in it.}
+\section{Problems faced and how they were solved}
+\label{sec:problems}
 
 \begin{enumerate}
-  \item \textbf{Depth beats breadth.} The first plan was to rebuild a whole ERP. Narrowing the focus to one module
-    made it possible to observe it properly, trace every weakness to a requirement, and measure the result.
-  \item \textbf{Build the ``before'' on purpose.} Reproducing Sors's weaknesses in the baseline, and pinning them with
-    tests, felt odd at first. Without it, though, there would be nothing fair to compare against, and every
-    improvement would be a claim rather than a measurement.
-  \item \textbf{Two meanings in one field cause real bugs.} Sors used one flag for ``meant for the website'' and
-    ``live on the website''. Splitting them was the single design decision that made the publish gate possible. The
-    same lesson appeared in the counts: ``out of stock'' meant items on one screen and warehouse lines on another.
-  \item \textbf{Counting is harder than it looks.} I made the same class of mistake I had criticised: my dashboard
-    card counted a six-row preview list. One shared counting service with written definitions fixed it, and a test
-    keeps it fixed.
-  \item \textbf{A perfect score is a warning sign.} The first full evaluation gave 100\% precision and recall. Instead
-    of reporting that alone, I added blind spots to show what the system cannot do. The honest result is more useful
-    to the company than the flattering one.
-  \item \textbf{Test data needs tests.} The one miss in the first evaluation run was a bug in the generator, not in the
-    checker.
-  \item \textbf{Reuse earlier work.} Porting CQARS was faster than designing from scratch because its rules, scoring
-    and issue lifecycle had already been thought through and tested. Rebuilding it inside the ERP also showed which
-    CQARS decisions did not fit, such as the double issue for an empty field and the ``manual'' check result.
+  \item \textbf{The tests erased my development data.} \emph{Problem:} a container database setting overrode the test
+    settings. \emph{Solution:} tests now use a separate database, \code{erp\_test}, and I reloaded the demonstration
+    data.
+  \item \textbf{The front-end server froze the browser.} \emph{Solution:} I build the front end once and serve the
+    result; the hot-reload server is now optional.
+  \item \textbf{Docker Desktop stopped during work.} \emph{Solution:} restarting was enough; no data was lost, because
+    the database lives in a named volume.
+  \item \textbf{My own dashboard counted wrongly.} \emph{Problem:} the low-stock card counted its six-row preview
+    list, the same kind of mistake I had just criticised in Sors. \emph{Solution:} one shared counting service feeds
+    every card, and a test compares the screens.
+  \item \textbf{The evaluation reported a miss that was not real.} \emph{Problem:} two defects planted on the same
+    field overwrote each other. \emph{Solution:} the generator no longer combines defects on one field.
+  \item \textbf{The largest evaluation run failed.} \emph{Problem:} a 5{,}000-item run stopped on an error in the
+    generator. \emph{Solution:} not solved; I measured 1{,}569 items and marked the 5{,}000 figure as an estimate.
+\end{enumerate}
+
+\section{What I learned}
+\label{sec:learned}
+
+\begin{enumerate}
+  \item \textbf{Depth beats breadth.} The first plan was a whole ERP. Focusing on one module let me observe it
+    properly, trace every weakness to a requirement, and measure the result.
+  \item \textbf{Build the ``before'' on purpose.} Reproducing the older module's weaknesses felt odd, but without it
+    every improvement would be a claim, not a measurement.
+  \item \textbf{Two meanings in one field cause real bugs.} One flag meant both ``meant for the website'' and ``live
+    on the website''; splitting it made the publish gate possible. ``Out of stock'' meaning items on one screen and
+    warehouse lines on another was the same lesson.
+  \item \textbf{A perfect score is a warning sign.} When precision and recall reached 100\%, I added blind spots to
+    show what the system cannot do. The honest result is more useful than the flattering one.
+  \item \textbf{Reuse earlier work.} Porting CQARS was faster than starting from scratch, and rebuilding it in the ERP
+    showed which decisions did not fit, such as raising two issues for one empty field.
 \end{enumerate}

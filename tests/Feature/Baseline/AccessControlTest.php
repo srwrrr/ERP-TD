@@ -5,6 +5,7 @@ namespace Tests\Feature\Baseline;
 use App\Models\AuditLog;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
 use App\Support\ModuleRegistry;
 
 class AccessControlTest extends BaselineTestCase
@@ -103,6 +104,6 @@ class AccessControlTest extends BaselineTestCase
     /** BASELINE WEAKNESS W5: two-factor authentication is not available. */
     public function test_baseline_nobody_has_two_factor_enabled(): void
     {
-        $this->assertSame(0, \App\Models\User::whereNotNull('two_factor_confirmed_at')->count());
+        $this->assertSame(0, User::whereNotNull('two_factor_confirmed_at')->count());
     }
 }
